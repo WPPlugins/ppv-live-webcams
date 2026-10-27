@@ -1,0 +1,301 @@
+.vws-config-editor {
+  margin: 16px 0 28px;
+}
+
+.vws-config-editor__summary {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  margin-bottom: 14px;
+}
+
+.vws-config-editor__summary-card {
+  background: #fff;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.vws-config-editor__summary-card--status.is-valid {
+  border-color: #00a32a;
+  box-shadow: inset 4px 0 0 #00a32a;
+}
+
+.vws-config-editor__summary-card--status.is-invalid {
+  border-color: #d63638;
+  box-shadow: inset 4px 0 0 #d63638;
+}
+
+.vws-config-editor__summary-label {
+  color: #50575e;
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.vws-config-editor__summary-value {
+  display: block;
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+
+.vws-config-editor__summary-note {
+  color: #50575e;
+  display: block;
+  line-height: 1.45;
+}
+
+.vws-config-editor__tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.vws-config-editor__tabs .button.is-active {
+  background: #2271b1;
+  border-color: #2271b1;
+  color: #fff;
+}
+
+.vws-config-editor__message {
+  border-left: 4px solid #72aee6;
+  background: #f0f6fc;
+  margin-bottom: 12px;
+  padding: 12px 14px;
+}
+
+.vws-config-editor__message.is-error {
+  background: #fcf0f1;
+  border-left-color: #d63638;
+}
+
+.vws-config-editor__message.is-success {
+  background: #f0f6f0;
+  border-left-color: #00a32a;
+}
+
+.vws-config-editor__code-shell {
+  align-items: stretch;
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  border-radius: 8px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  margin-bottom: 8px;
+  overflow: hidden;
+}
+
+.vws-config-editor__code-gutter {
+  background: #f6f7f7;
+  border-right: 1px solid #dcdcde;
+  color: #646970;
+  overflow: hidden;
+  padding: 12px 10px;
+  text-align: right;
+  user-select: none;
+}
+
+.vws-config-editor__code-lines,
+.vws-config-editor__code-textarea {
+  font-family: Consolas, Monaco, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.vws-config-editor__code-lines {
+  margin: 0;
+  white-space: pre;
+}
+
+.vws-config-editor__code-textarea.large-text.code {
+  background: #fff;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  margin: 0;
+  min-height: 320px;
+  outline: none;
+  padding: 12px 14px;
+  resize: vertical;
+}
+
+.vws-config-editor__code-textarea.large-text.code:focus {
+  box-shadow: none;
+}
+
+.vws-config-editor__layout {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(260px, 320px) minmax(0, 1fr);
+  margin-bottom: 12px;
+}
+
+.vws-config-editor__list-panel,
+.vws-config-editor__form-panel {
+  background: #fff;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.vws-config-editor__panel-heading {
+  align-items: center;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.vws-config-editor__panel-heading h4 {
+  margin: 0;
+}
+
+.vws-config-editor__list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+}
+
+.vws-config-editor__list-empty,
+.vws-config-editor__list-item {
+  align-items: center;
+  background: #f6f7f7;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  list-style: none;
+  padding: 10px 12px;
+}
+
+.vws-config-editor__list-item.is-active {
+  border-color: #2271b1;
+  box-shadow: inset 0 0 0 1px #2271b1;
+  background: #eef6ff;
+}
+
+.vws-config-editor__list-select {
+  color: #1d2327;
+  font-weight: 600;
+  text-align: left;
+}
+
+.vws-config-editor__status-badge {
+  background: #dcdcde;
+  border-radius: 999px;
+  color: #50575e;
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 600;
+  margin-left: 8px;
+  padding: 2px 8px;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.vws-config-editor__list-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.vws-config-editor__grid {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.vws-config-editor__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vws-config-editor__field--full {
+  grid-column: 1 / -1;
+}
+
+.vws-config-editor__checkbox {
+  align-items: flex-start;
+  display: flex;
+  gap: 8px;
+}
+
+.vws-config-editor__checkbox input {
+  margin-top: 3px;
+}
+
+.vws-config-editor__defaults {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.vws-config-editor__restore-prompt {
+  align-items: center;
+  background: #f0f6f0;
+  border: 1px solid #b8d8ba;
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 0 0 14px;
+  padding: 12px 14px;
+}
+
+.vws-config-editor__restore-text {
+  color: #1d2327;
+  flex: 1 1 320px;
+  line-height: 1.45;
+}
+
+.vws-config-editor__default-code {
+  background: #f6f7f7;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  margin: 0 0 14px;
+  max-height: 320px;
+  overflow: auto;
+  padding: 12px 14px;
+  white-space: pre-wrap;
+}
+
+.vws-config-editor__reference {
+  margin-bottom: 12px;
+}
+
+.vws-config-editor__reference summary {
+  cursor: pointer;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.vws-config-editor__tips {
+  background: #fff;
+  border: 1px solid #dcdcde;
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.vws-config-editor__tips strong {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.vws-config-editor__tips ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+@media (max-width: 960px) {
+  .vws-config-editor__layout {
+    grid-template-columns: 1fr;
+  }
+}

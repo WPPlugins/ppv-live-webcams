@@ -1,4 +1,10 @@
 // VideoWhisper.com WebRTC implemetation
+// Translated labels are provided by PHP (wp_localize_script) as vwrtcPlaybackI18n; English fallbacks are used when missing.
+function vwrtcPlaybackText( key, fallback ) {
+	var labels = ( typeof vwrtcPlaybackI18n !== 'undefined' && vwrtcPlaybackI18n ) ? vwrtcPlaybackI18n : {};
+	return ( typeof labels[ key ] === 'string' && labels[ key ] !== '' ) ? labels[ key ] : fallback;
+}
+
 let startTime;
 var remoteVideo          = null;
 var peerConnection       = null;
@@ -165,7 +171,7 @@ function wsConnect(url)
 			if (repeaterRetryCount < 10) {
 				setTimeout( sendPlayGetOffer, 500 );
 			} else {
-				jQuery( "#sdpDataTag" ).html( 'Live stream repeater timeout: ' + streamName );
+				jQuery( "#sdpDataTag" ).html( vwrtcPlaybackText( 'repeaterTimeout', 'Live stream repeater timeout: %s' ).replace( '%s', streamName ) );
 				stopPlay();
 			}
 		} else if (msgStatus != 200) {
@@ -230,7 +236,7 @@ function wsConnect(url)
 	{
 		console.log( "wsConnection.onerror: " + JSON.stringify( evt ) );
 
-		jQuery( "#sdpDataTag" ).html( 'WebSocket connection failed: ' + wsURL );
+		jQuery( "#sdpDataTag" ).html( vwrtcPlaybackText( 'websocketFailed', 'WebSocket connection failed: %s' ).replace( '%s', wsURL ) );
 	}
 }
 

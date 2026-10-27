@@ -7,9 +7,9 @@ Plugin URI: https://paidvideochat.com/
 Donate link: https://consult.videowhisper.com 
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
-Tags: videochat, webcam, conference, pay per minute, video call
-Requires at least: 5.1
-Tested up to: 6.7
+Tags: videochat, webcam, pay per minute, video call, pay per view
+Requires at least: 5.7
+Tested up to: 7.1
 Stable tag: trunk
 
 Launch a PPV live webcam platform with real-time interaction and robust monetization for performers.
@@ -57,6 +57,13 @@ This type of solution requires specific live streaming server services. For quic
 * multi-view with RTSP IP camera re-streaming support (can switch live between webcam and streams)
 * scale 1 to many using Wowza SE as relay and/or use P2P WebRTC + STUN/TURN (new)
 * generates & uploads camera snapshots (and no longer relies on FFmpeg as external streams)
+
+= Webcam App Integration (Simple Broadcast) =
+PPV Live Webcams includes a simple WebRTC broadcast interface powered by the VideoWhisper Webcam Streaming App for performers that need a streamlined live workflow.
+
+* Webcam App repository: [Webcam-Streaming-WebRTC on GitHub](https://github.com/videowhisper/Webcam-Streaming-WebRTC)
+* Webcam App demo: [Live demo](https://demo.videowhisper.com/Webcam-Streaming-WebRTC/)
+* Performers can use group modes configured with `interface=webcamapp` (Simple Broadcast)
 
 = Turnkey Site =
 * Custom (editable) frontend registration types: Performer/Teacher/Broadcaster/Tutor/Consultant/Model, Client/Student/Viewer/Fan, Studio/Company/Brand/Clinic/School
@@ -107,6 +114,15 @@ This type of solution requires specific live streaming server services. For quic
 * Custom menus for performer, client, studio or regular members
 * SightEngine integration for live streaming moderation based on stream snapshots (detect nudity, weapons, drugs, violence, etc)
 
+= VideoWhisper Site Manager Agent Integration =
+When VideoWhisper Site Manager is active, PPV Live Webcams registers structured agent instructions and role-limited tools for ChatGPT Actions, Claude MCP, Codex MCP, and Turnkey remote workflows.
+
+* Administrators with Site Manager Pro can list/read/update the whitelisted `VWliveWebcamsOptions` option and call `ppv_live_webcams_settings_updated` so the plugin can refresh derived settings such as room rewrite rules and parsed profile/record/group-mode configuration.
+* Administrators can retrieve PaidVideochat platform status, counters, main plugin pages, role labels, custom post type slug, profile fields, administrative record fields, and current group chat modes.
+* Moderators can use free Site Manager access to list pending performers/providers, review administrative records, approve users, reject users with a message, and set suspended status.
+* Performer roles can list/get/update their own webcam rooms through controlled room setup and profile meta fields.
+* Example use case: an administrator can ask an agent to reconfigure a site for fitness trainers and clients. The agent can update role labels, room/class terminology, profile fields such as fitness objectives and training style, trainer administrative record fields, and then notify `settings_updated` for follow-up adjustments.
+
 
 = Hosting Requirements =
 * This plugin has [requirements](https://videowhisper.com/?p=Requirements "Live Streaming Requirements") beyond regular WordPress hosting specifications: specific live streaming servers, certificates, licensing, tools and configuration for HTML5 live camera streaming.
@@ -137,12 +153,23 @@ WooWallet supports free and premium payment gateways: PayPal (Standard, Checkout
 
 Payouts can be made manually by site owner, with the Payout Tool that generates mass CSV payout lists (for processors like Paypal, Skrill) or with 3rd party plugins/addons. 
 
+= External Services =
 
+This plugin can optionally connect to VideoWhisper Remote Connect when an administrator clicks Connect in the VideoWhisper account settings. The default service URL is `https://consult.videowhisper.com`.
+
+Remote Connect is a free registration-based onboarding service for testing and low-friction setup. It can register or log in a VideoWhisper contact, create/select a free streaming server account, import WebRTC/RTMP/HLS configuration, and push this site's stream, notify, and Webcam App login URLs so the plugin can be tested without manual server configuration.
+
+Data sent to the service can include the plugin identifier, WordPress site URL/domain, administrator-entered contact name/email, registration form answers, confirmation PINs, selected account token, and generated stream/notification/login URLs needed for automated configuration.
+
+Using Remote Connect is optional. Administrators can instead enter compatible streaming server settings manually or configure a separate compatible CRM/streaming service URL.
+
+Terms of Use: https://consult.videowhisper.com/terms-of-use/
+Privacy Policy: https://consult.videowhisper.com/privacy-policy/
 
 == Installation ==
 This plugin has [requirements](https://videowhisper.com/?p=Requirements "Live Streaming Requirements") beyond regular WordPress hosting specifications: specific live streaming servers, certificates, licensing, tools and configuration for HTML5 live camera streaming. HTML5 live streaming is not possible without specific HTML5 live streaming server services and configuration.
 
-A new [VideoWhisper WebRTC](https://github.com/videowhisper/videowhisper-webrtc) signaling server is available for basic live streaming functionality using TURN servers. It's in early development stage and not recommended for production use.
+[VideoWhisper WebRTC](https://github.com/videowhisper/videowhisper-webrtc) signaling server is available for live streaming functionality using STUN/TURN servers. 
 
 Before trying to install, make sure you have all Hosting Requirements. Then see [Quick Setup Tutorial for a Paid Videochat Site](https://paidvideochat.com/features/quick-setup-tutorial/) .
 
@@ -153,13 +180,15 @@ Before trying to install, make sure you have all Hosting Requirements. Then see 
 * From Appearance > Menus add Webcams and optionally the Performer Dashboard pages to main site menu
 
 == Screenshots ==
-1. HTML5 Video Call - Client View
-2. HTML5 Video Conference - Split Screen
-3. Browse Live Experts - AJAX Live Updates
-4. Role selection on signup: performer, client (customizable).
-5. Private Video Call Room Setup
-6. HTML5 Videochat Streaming Settings
-7. Paid Questions / Messages
+1. Simple Video Call - Webcam App
+2. Simple Broadcast - Webcam App
+3. Client View - HTML5 Video Call
+4. Split Screen - HTML5 Video Conference
+5. Live Cams - Full Row
+6. Live Cams - Grid
+7. Private Video Call Room Setup
+8. HTML5 Videochat Streaming Settings
+9. Paid Questions / Messages
 
 == Demos ==
 WordPress turnkey site demos on:
@@ -171,11 +200,81 @@ Simplified demonstrative setups for testing videochat app without registration:
 * [Video Call PHP / HTML5 Videochat on VideoWhisper WebRTC](https://demo.videowhisper.com/p2p-html5-videocall/)
 * [Live Streaming PHP / HTML5 Videochat on Wowza SE](https://demo.videowhisper.com/html5-videochat-php/)
 * [Live Streaming PHP / HTML5 Videochat on VideoWhisper WebRTC](https://demo.videowhisper.com/vws-html5-livestreaming/)
+* [Webcam App (Simple Broadcast) Demo](https://demo.videowhisper.com/Webcam-Streaming-WebRTC/)
 * [Cam/Mic Recorder HTML5 - Standalone](https://demo.videowhisper.com/cam-recorder-html5-video-audio/)
 * [Random Videochat](https://2wayvideochat.com/random-videochat/)
 
 
+== Frequently Asked Questions ==
+= Where do I report security bugs found in this plugin? =
+
+Please report security bugs found in the source code of the Paid Videochat Turnkey Site plugin through the [Patchstack Vulnerability Disclosure  Program](https://patchstack.com/database/vdp/9e5fc684-5821-4437-bf83-c5ad28ce57e7). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
+
+
+For an account already connected through Remote Connect, an administrator visit
+after upgrading automatically sends this site's generated callback URLs and
+account credential to the configured CRM Remote Connect settings/push endpoints
+(default https://consult.videowhisper.com). This maintains streaming login and
+source-inventory callbacks. Failed setup retries no more than hourly on admin
+visits; the relevant settings section provides status, retry and provider instructions. It
+does not rotate the provider's streaming account token. No new account is
+registered by this migration.
+
+= Which languages are included? =
+
+The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), German (de_DE), French (fr_FR), Brazilian Portuguese (pt_BR), Japanese (ja), Italian (it_IT), Dutch (nl_NL), Polish (pl_PL), Turkish (tr_TR) and Arabic (ar). WordPress selects the site language for visitors and each user’s chosen language for the dashboard. WordPress.org language packs take precedence when installed. Saved custom email and message texts and option defaults are shown as saved; they are not translated automatically.
+
+**Translation disclaimer:** translations are provided as is. They were created with machine assistance and may contain inaccuracies, so please review them for accuracy before relying on them for your audience. Corrections and new languages are welcome through the support channels.
+
 == Changelog ==
+
+= 7.5.17 =
+* Translations: make frontend, AJAX/REST, room, listing, dashboard, requirements and consent texts translatable (full sentences, numbered placeholders, plural-aware durations and counts) and refresh the outdated catalogs with translations in 11 languages: Romanian, Spanish, German, French, Brazilian Portuguese, Japanese, Italian, Dutch, Polish, Turkish and Arabic (machine-assisted; WordPress.org language packs take precedence).
+* Developer: refreshed translation template (.pot) with translator comments.
+
+= 7.5.16 =
+* Security: require ID-bound nonces for push destination removal, ban removal, call deletion and room setup saves; admin restream stream/file removal requires a nonce and only deletes .stream files inside the configured streams folder.
+
+= 7.5.15 =
+* HTML5 Videochat 2026.10.17: refresh socket identity on private/session changes, ignore stale renewal results, preserve selected collaboration streams use the authenticated session peer name and stop automatic retry loops after session rejection.
+* Fix: pass the authenticated session to HTML5 playback panels in playback, audio, two-way and collaboration layouts so peer PIN renewal can complete.
+* Setup: manual Update Settings applies this plugin’s callbacks even after another plugin/site was selected. Sync Account imports account settings first; automatic updates keep conflict protection. Show retrieved/imported/pushed setting names or counts.
+* Security setup: automatically migrate callback URLs for connected accounts on an administrator visit and after account import. Show normal status in the relevant settings sections and warnings only for setup failures or required actions.
+* Security: escape registration/profile form values, reject invalid registration nonces, never reflect passwords; replace browser account tokens with short-lived peer PINs and redact callback logs.
+* Fix: renew session-bound HTML5 peer PINs before each connection/reconnect, including after the initial five-minute PIN expires.
+* Fix: return newly generated stream PINs as strings for strict streaming-server validation.
+
+= 7.5.14 =
+* Security: Restrict paid-message threads to the sending client, the room's owner or assigned performer, and administrators. Enforce the selected room before accepting a performer reply.
+* Security: Escape message-thread titles, names, message content, attachment names, and attachment URLs before rendering.
+
+= 7.5.13 =
+* Security: Reject non-positive tips, enforce wallet transaction directions, and validate custom room rates before saving.
+* Security: Require nonce, login, and donation-role authorization for HTML Chat tips.
+* Security: Remove unauthenticated RTMP session disclosure and configuration changes; replace the historic default stream key with a generated key.
+* Security: Return fixed JSON for invalid streaming notifications without reflecting request data.
+* Fix: Add configurable checked-in performer tip sharing, subscription-aware group billing, and timed room-ticket settings.
+* Administrators upgrading Wowza session control from the old default key should save the stream settings and replace the generated Application.xml configuration on the streaming server.
+
+= 7.5.12 =
+* Security: Protect HTML5 Videochat sessions with per-session credentials and logged-in account binding.
+* Fix: Use the public WordPress AJAX endpoint and prevent page caches from reusing app sessions.
+
+= 7.5.10 =
+* Preserved paid question and answer recording integration with the new Webcam, Microphone & Screen Recorder Free app, while retaining legacy HTML5 Videochat filename support.
+
+= 7.5.7 =
+* Moved screenshots to SVN assets and updated WordPress.org support metadata.
+* Replaced direct asset file tags with WordPress enqueue APIs in app and admin loaders.
+
+= 7.5 =
+* Add support (hooks) for external plugins including VideoWhisper Site Manager agent tools and instructions for administrators, moderators, and performers to manage settings, review pending performers, and manage their own rooms.
+* Integrate Webcam App for simple Video Calls & Random Chat. 
+* Improved admin settings with visual editors for profile fields, administrative record fields, group chat modes, and room templates.
+
+= 7.4 =
+* Integrate Webcam App for simple broadcast interface (WebRTC live streaming)
+* VideoWhisper automated configuration
 
 = 7.3 =
 * Code improvements after general review: (security, translations)
@@ -539,3 +638,11 @@ Simplified demonstrative setups for testing videochat app without registration:
 
 = 1.0 =
 * Integrates VideoWhisper Video Messenger
+
+== Upgrade Notice ==
+
+= 7.5.17 =
+Adds interface translations in 11 languages and makes more frontend text translatable. No settings or content changes.
+
+= 7.5.15 =
+Security update: connected accounts update streaming callbacks automatically. Check the VideoWhisper settings section if setup needs attention. HTML5 connections now require account/user/PIN support.

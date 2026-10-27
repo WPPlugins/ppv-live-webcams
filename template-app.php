@@ -7,26 +7,29 @@ Template Name: VideoWhisper App - Full Page, without Site Template
 
 defined( 'ABSPATH' ) or exit;
 
+wp_enqueue_style( 'ppv-live-webcams-fomantic', plugin_dir_url( __FILE__ ) . 'scripts/semantic/semantic.min.css', array(), '2.9.4' );
+
+$CSSfiles = scandir( dirname( __FILE__ ) . '/static/css/' );
+foreach ( $CSSfiles as $filename ) {
+	if ( strpos( $filename, '.css' ) && ! strpos( $filename, '.css.map' ) ) {
+		$handle = 'ppv-live-webcams-app-' . sanitize_key( str_replace( '.', '-', $filename ) );
+		wp_enqueue_style( $handle, plugin_dir_url( __FILE__ ) . 'static/css/' . $filename, array(), null );
+	}
+}
+
+wp_enqueue_script( 'jquery' );
+wp_enqueue_script( 'ppv-live-webcams-fomantic', plugin_dir_url( __FILE__ ) . 'scripts/semantic/semantic.min.js', array( 'jquery' ), '2.9.4', false );
+
 ?><!doctype html>
 <html lang="en">
 	<head>
 		<meta charset="utf-8"/>
 		<meta name="viewport" content="width=device-width,initial-scale=1,shrink-to-fit=no"/>
 		<link rel="manifest" href="./manifest.json"/>
-		<link rel="stylesheet" href="<?php echo esc_url(plugin_dir_url( __FILE__ ) . '/scripts/semantic/semantic.min.css'); ?>">
-		<link rel="stylesheet" href="<?php echo esc_url(plugin_dir_url( __FILE__ ) . '/scripts/video-js/video-js.min.css'); ?>">
-<?php
-		$CSSfiles = scandir( dirname( __FILE__ ) . '/static/css/' );
-foreach ( $CSSfiles as $filename ) {
-	if ( strpos( $filename, '.css' ) && ! strpos( $filename, '.css.map' ) ) {
-		echo '<link rel="stylesheet" href="' . esc_url( plugin_dir_url( __FILE__ ) . '/static/css/' . $filename ) . '">';
-	}
-}
-?>
+		<?php wp_print_styles(); ?>
 		  <title><?php _e( 'Video Chat', 'ppv-live-webcams' ); ?></title>
-		  <script src="<?php echo esc_url(includes_url() . 'js/jquery/jquery.js'); ?>" type="text/javascript"></script>
-		  <script src="<?php echo esc_url(plugin_dir_url( __FILE__ ) . '/scripts/semantic/semantic.min.js'); ?>"></script>
-		   <script src="<?php echo esc_url(plugin_dir_url( __FILE__ ) . '/scripts/video-js/video-js.min.js'); ?>"></script>
+		  <?php wp_print_head_scripts(); ?>
+
 
 	</head>
 		<body>
@@ -38,13 +41,16 @@ if ( have_posts() ) :
 		the_content();
 endwhile;
 else :
-	echo 'No content: ' . esc_html(get_the_ID());
+	/* translators: %s: post ID */
+	echo esc_html( sprintf( __( 'No content: %s', 'ppv-live-webcams' ), get_the_ID() ) );
 endif;
 
 		$JSfiles = scandir( dirname( __FILE__ ) . '/static/js/' );
 foreach ( $JSfiles as $filename ) {
 	if ( strpos( $filename, '.js' ) && ! strpos( $filename, '.js.map' ) ) { // && !strstr($filename,'runtime~')
-		echo '<script type="text/javascript" src="' . esc_url(plugin_dir_url( __FILE__ ) . '/static/js/' . $filename) . '"></script>';
+		$handle = 'ppv-live-webcams-app-' . sanitize_key( str_replace( '.', '-', $filename ) );
+		wp_enqueue_script( $handle, plugin_dir_url( __FILE__ ) . 'static/js/' . $filename, array( 'jquery', 'ppv-live-webcams-fomantic' ), null, true );
 	}
 }
+wp_print_footer_scripts();
 ?>

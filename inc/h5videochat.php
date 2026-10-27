@@ -15,6 +15,178 @@ define( 'VW_H5V_DEVMODE_COLLABORATION', 0 );
 define( 'VW_H5V_DEVMODE_CLIENT', 0 );
 
 trait H5Videochat {
+    /** Issue a five-minute socket credential only after application session validation. */
+    static function h5SocketAuth( $username, $session_id, $options ) {
+        $pin = wp_generate_password( 64, false, false );
+        set_transient( 'vmls_h5_socket_' . hash( 'sha256', $pin ), array(
+            'users' => array( (string) $username, $username . '_play' ),
+            'session_id' => (int) $session_id,
+        ), 5 * MINUTE_IN_SECONDS );
+        return array( 'account' => $options['vwsAccount'] ?? '', 'pin' => $pin );
+    }
+
+    /** Called only after authenticating the streaming server's private account token. */
+    static function h5SocketLoginValid( $user, $pin ) {
+        if ( ! is_string( $pin ) || strlen( $pin ) !== 64 || ! is_string( $user ) ) {
+            return false;
+        }
+        $credential = get_transient( 'vmls_h5_socket_' . hash( 'sha256', $pin ) );
+        return is_array( $credential ) && in_array( $user, $credential['users'], true );
+    }
+
+
+	/**
+	 * Return the public AJAX endpoint used by the browser application.
+	 *
+	 * Some guarded installations map admin_url() to a private backend path.
+	 * Anonymous videochat clients must instead use the public WordPress AJAX route.
+	 *
+	 * @return string
+	 */
+	static function h5v_app_ajax_url() {
+		return add_query_arg( 'action', 'vmls_app', home_url( '/wp-admin/admin-ajax.php' ) );
+	}
+
+	/**
+	 * Create or retrieve the unguessable credential for one application session.
+	 *
+	 * @param object $session Session database row.
+	 * @return string
+	 */
+	static function h5v_app_session_key( $session ) {
+		if ( ! is_object( $session ) || empty( $session->id ) ) {
+			return '';
+		}
+
+		$meta = ! empty( $session->meta ) ? unserialize( $session->meta, array( 'allowed_classes' => false ) ) : array();
+		if ( ! is_array( $meta ) ) {
+			$meta = array();
+		}
+
+		$key = isset( $meta['h5v_app_session_key'] ) ? $meta['h5v_app_session_key'] : '';
+		if ( is_string( $key ) && preg_match( '/^[a-f0-9]{64}$/', $key ) ) {
+			return $key;
+		}
+
+		try {
+			$key = bin2hex( random_bytes( 32 ) );
+		} catch ( \Exception $exception ) {
+			return '';
+		}
+
+		$meta['h5v_app_session_key'] = $key;
+		global $wpdb;
+		$wpdb->update(
+			$wpdb->prefix . 'vw_vmls_sessions',
+			array( 'meta' => serialize( $meta ) ),
+			array( 'id' => (int) $session->id ),
+			array( '%s' ),
+			array( '%d' )
+		);
+
+		return $key;
+	}
+
+	/**
+	 * Validate the application bearer credential and WordPress account binding.
+	 *
+	 * @param int    $session_id Session ID.
+	 * @param int    $user_id WordPress user ID, or zero for a guest.
+	 * @param string $session_key Client credential.
+	 * @return object|false
+	 */
+	static function h5v_app_session_valid( $session_id, $user_id, $session_key ) {
+		if ( ! $session_id || ! is_string( $session_key ) || ! preg_match( '/^[a-f0-9]{64}$/', $session_key ) ) {
+			return false;
+		}
+
+		if ( $user_id && (int) get_current_user_id() !== (int) $user_id ) {
+			return false;
+		}
+
+		$session = self::sessionValid( $session_id, $user_id );
+		if ( ! $session ) {
+			return false;
+		}
+
+		$meta       = ! empty( $session->meta ) ? unserialize( $session->meta, array( 'allowed_classes' => false ) ) : array();
+		$stored_key = is_array( $meta ) && isset( $meta['h5v_app_session_key'] ) ? $meta['h5v_app_session_key'] : '';
+
+		return is_string( $stored_key ) && hash_equals( $stored_key, $session_key ) ? $session : false;
+	}
+
+	static function h5v_safe_room_segment( $room ) {
+		$room = sanitize_file_name( (string) $room );
+		if ( ! $room || '.' === $room || '..' === $room || false !== strpos( $room, '/' ) || false !== strpos( $room, '\\' ) ) {
+			return '';
+		}
+
+		return $room;
+	}
+
+	static function h5v_safe_room_dir( $room, $options, $create = true ) {
+		$room = self::h5v_safe_room_segment( $room );
+		if ( ! $room ) {
+			return false;
+		}
+
+		$base_dir = wp_normalize_path( rtrim( (string) ( $options['uploadsPath'] ?? '' ), '/\\' ) );
+		if ( ! $base_dir ) {
+			return false;
+		}
+
+		if ( $create && ! file_exists( $base_dir ) ) {
+			wp_mkdir_p( $base_dir );
+		}
+
+		$real_base = realpath( $base_dir );
+		if ( ! $real_base ) {
+			return false;
+		}
+
+		$real_base = wp_normalize_path( rtrim( $real_base, '/\\' ) );
+		$dir       = wp_normalize_path( $real_base . '/' . $room );
+
+		if ( $create && ! file_exists( $dir ) ) {
+			wp_mkdir_p( $dir );
+		}
+
+		$real_dir = realpath( $dir );
+		if ( ! $real_dir ) {
+			return false;
+		}
+
+		$real_dir = wp_normalize_path( rtrim( $real_dir, '/\\' ) );
+		if ( $real_dir !== $real_base . '/' . $room || 0 !== strpos( $real_dir . '/', $real_base . '/' ) ) {
+			return false;
+		}
+
+		return $real_dir;
+	}
+
+	static function h5v_safe_room_file_path( $room, $filename, $options, $create_dir = true ) {
+		$filename = sanitize_file_name( (string) $filename );
+		if ( ! $filename || '.' === $filename || '..' === $filename || false !== strpos( $filename, '/' ) || false !== strpos( $filename, '\\' ) ) {
+			return false;
+		}
+
+		$dir = self::h5v_safe_room_dir( $room, $options, $create_dir );
+		if ( ! $dir ) {
+			return false;
+		}
+
+		$path = wp_normalize_path( $dir . '/' . $filename );
+		if ( 0 !== strpos( $path, $dir . '/' ) ) {
+			return false;
+		}
+
+		$real_path = realpath( $path );
+		if ( $real_path && 0 !== strpos( wp_normalize_path( $real_path ), $dir . '/' ) ) {
+			return false;
+		}
+
+		return $path;
+	}
 
 	static function videowhisper_match( $atts ) {
 		
@@ -46,7 +218,7 @@ trait H5Videochat {
 				if ( self::any_in_array( self::getRolesPerformer(), $current_user->roles ) ) 
 					{
 					
-						return '<div class="ui message">You are a performer. If you want to participate in random matches, go live from your performer dashboard to open a booth.<br><a class="ui button" href="' . get_permalink( $options['p_videowhisper_webcams_performer'] ). '">Performer Dashboard</a> </div>' ;
+						return '<div class="ui message">' . esc_html__( 'You are a performer. If you want to participate in random matches, go live from your performer dashboard to open a booth.', 'ppv-live-webcams' ) . '<br><a class="ui button" href="' . get_permalink( $options['p_videowhisper_webcams_performer'] ). '">' . esc_html__( 'Performer Dashboard', 'ppv-live-webcams' ) . '</a> </div>' ;
 					}
 			}
 			
@@ -59,7 +231,11 @@ trait H5Videochat {
 					$ppvMinInShow = self::balanceLimit( $options['ppvPPM'], 2, $options['ppvMinInShow'], $options );
 
 						if ( $ppvMinInShow > $balance ) {							
-							return  ( shortcode_exists( 'videowhisper_wallet' ) ? do_shortcode( '[videowhisper_wallet]' ) : __( 'Your current balance', 'ppv-live-webcams' ) . ': ' . $balance . ' ' . $options['currency'] ) . '<div class="ui message">' . __( 'Not enough funds to enter a matchmaking call. Minimum required: ', 'ppv-live-webcams' ) . $ppvMinInShow . '</div>';
+							/* translators: 1: current balance amount, 2: currency */
+							$balanceInfo = sprintf( __( 'Your current balance: %1$s %2$s', 'ppv-live-webcams' ), $balance, $options['currency'] );
+							/* translators: %s: minimum balance required to enter the call */
+							$minimumInfo = sprintf( __( 'Not enough funds to enter a matchmaking call. Minimum required: %s', 'ppv-live-webcams' ), $ppvMinInShow );
+							return  ( shortcode_exists( 'videowhisper_wallet' ) ? do_shortcode( '[videowhisper_wallet]' ) : $balanceInfo ) . '<div class="ui message">' . $minimumInfo . '</div>';
 						}
 	
 		global $wpdb;
@@ -89,7 +265,7 @@ trait H5Videochat {
 		{		
 			//create session
 			$session   = self::sessionUpdate( $userName, 'Matching..', 0, 11, 0, 1, 1, $options, $userID, -1, self::get_ip_address(), [ 'videowhisper_match' => time() ] );
-			if (!$session) return 'Could not create session!';
+			if (!$session) return __( 'Could not create session!', 'ppv-live-webcams' );
 			
 			$nextMatchID = 0;
 		}
@@ -103,7 +279,7 @@ trait H5Videochat {
 		} else {
 			
 			$reloadCode = '
-			Retrying in 15 seconds. <a class="ui button" href="JavaScript:window.location.reload()">Retry Now</a>
+			' . esc_html__( 'Retrying in 15 seconds.', 'ppv-live-webcams' ) . ' <a class="ui button" href="JavaScript:window.location.reload()">' . esc_html__( 'Retry Now', 'ppv-live-webcams' ) . '</a>
 <script>
   window.setTimeout( function() {
   window.location.reload();
@@ -335,7 +511,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			}
 
 			//update client session			
-			$userMeta = unserialize($session->meta);
+			$userMeta = unserialize($session->meta, array( 'allowed_classes' => false ));
 			if (!is_array($userMeta)) $userMeta = [];
 			$userMeta['watch'] = $performerSession->id;
 			$userMeta['watchConfirm'] = 0;
@@ -348,7 +524,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			$wpdb->query( $sqlU );
 						
 			//update performer session			
-			$userMeta = unserialize($performerSession->meta);
+			$userMeta = unserialize($performerSession->meta, array( 'allowed_classes' => false ));
 			if (!is_array($userMeta)) $userMeta = [];
 			$userMeta['watch'] = $session->id;
 			$userMeta['watchConfirm'] = 0;
@@ -373,7 +549,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			}
 			else
 			{
-			$meta = unserialize($privateSession->meta);
+			$meta = unserialize($privateSession->meta, array( 'allowed_classes' => false ));
 			if (!is_array($meta)) $meta = [];
 			$meta['updatedBy'] = 'nextMatch';
 			$metaS = serialize($meta);
@@ -513,7 +689,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		if ( $pSession ) {
 			// get session meta for private room
 			if ( $pSession->meta ) {
-				$pSessionMeta = unserialize( $pSession->meta );
+				$pSessionMeta = unserialize( $pSession->meta, array( 'allowed_classes' => false ) );
 			}
 			if ( ! is_array( $pSessionMeta ) ) {
 				$pSessionMeta = array();
@@ -550,7 +726,8 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			if ($options['private2Way'] == 'audio') if ($room['screen'] != 'TextScreen') $room['screen'] = 'AudioScreen'; //  2 way audio
 		}
 
-		$room['welcome']      .= sprintf( 'Welcome to match booth #%d of "%s", %s S#%d!', $pSession->id, sanitize_file_name( $post->post_title ), $session->username, $session->id );
+		/* translators: 1: booth ID, 2: room name, 3: user name, 4: session ID */
+		$room['welcome']      .= sprintf( __( 'Welcome to match booth #%1$d of "%2$s", %3$s S#%4$d!', 'ppv-live-webcams' ), $pSession->id, sanitize_file_name( $post->post_title ), $session->username, $session->id );
 		$room['welcomeImage'] = dirname( plugin_dir_url( __FILE__ ) ) . '/images/users2.png';
 
 		if ( $session->broadcaster ) {
@@ -558,10 +735,12 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		}
 
 		if ( $room['audioOnly'] ) {
-			$room['welcome'] .= "\n" . __( 'Chat Type', 'ppv-live-webcams' ) . ': ' . __( 'Audio chat', 'ppv-live-webcams' );
+			/* translators: %s: chat type (Audio chat) */
+			$room['welcome'] .= "\n" . sprintf( __( 'Chat Type: %s', 'ppv-live-webcams' ), __( 'Audio chat', 'ppv-live-webcams' ) );
 		}
 		if ( $room['textOnly'] ) {
-			$room['welcome'] .= "\n" . __( 'Chat Type', 'ppv-live-webcams' ) . ': ' . __( 'Text chat', 'ppv-live-webcams' );
+			/* translators: %s: chat type (Text chat) */
+			$room['welcome'] .= "\n" . sprintf( __( 'Chat Type: %s', 'ppv-live-webcams' ), __( 'Text chat', 'ppv-live-webcams' ) );
 		}
 
 		// $room['welcome'] .= "\n Meta: " . $pSession->meta;
@@ -577,7 +756,8 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			}
 
 			if ( $options['ppvGraceTime'] ) {
-				$room['welcome'] .= "\n - " . __( 'Charging starts after a grace time:', 'ppv-live-webcams' ) . ' ' . $options['ppvGraceTime'] . 's.';
+				/* translators: %d: grace time in seconds */
+				$room['welcome'] .= "\n - " . sprintf( _n( 'Charging starts after a grace time: %d second.', 'Charging starts after a grace time: %d seconds.', intval( $options['ppvGraceTime'] ), 'ppv-live-webcams' ), intval( $options['ppvGraceTime'] ) );
 			}
 			
 			$room['welcomeImage'] = dirname( plugin_dir_url( __FILE__ ) ) . '/images/cash.png';
@@ -588,7 +768,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		//session meta
 		
 		if ( $session->meta ) {
-				$sessionMeta = unserialize( $session->meta );
+				$sessionMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 			}
 			if ( ! is_array( $sessionMeta ) ) {
 				$sessionMeta = array();
@@ -607,7 +787,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		{
 			if ($sessionMeta['watchNexted'] || $sessionMeta['watchLeft'])
 			{
-				 $room['welcome'] .= "\n " . 'Other stream is no longer available.';
+				 $room['welcome'] .= "\n " . __( 'Other stream is no longer available.', 'ppv-live-webcams' );
 			}
 			else
 			{
@@ -748,7 +928,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			$postID = 0;
 		}
 		if ( ! $postID ) {
-			return 'Error: Could not setup a webcam post!';
+			return __( 'Error: Could not setup a webcam post!', 'ppv-live-webcams' );
 		}
 
 		return do_shortcode( "[videowhisper_videochat webcam_id=\"$postID\"]" );
@@ -774,6 +954,12 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 
 	static function videowhisper_cam_app( $atts ) {
 		// Shortcode: HTML5 Videochat
+		// Every render contains an application credential, so shared page caches
+		// must not replay this response to another visitor.
+		if ( ! defined( 'DONOTCACHEPAGE' ) ) {
+			define( 'DONOTCACHEPAGE', true );
+		}
+		nocache_headers();
 
 		$stream  = '';
 		$postID  = 0;
@@ -856,7 +1042,8 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		// only wecam_id provided
 		if ( ! $room ) {
 			if ( ! $post ) {
-				return "VideoWhisper HTML5 App Error: Room not found! (#$postID)";
+				/* translators: %d: room post ID */
+				return sprintf( __( 'VideoWhisper HTML5 App Error: Room not found! (#%d)', 'ppv-live-webcams' ), $postID );
 			}
 			$room = sanitize_file_name( $post->post_title );
 		}
@@ -927,10 +1114,6 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 				$call = $atts['call'];
 			}
 
-			if ( ! $userID ) {
-				return '<div class="ui segment red">' . __( 'Login is required to access private calls.', 'ppv-live-webcams' ) . '<BR><a class="ui button primary qbutton" href="' . wp_login_url() . '">' . __( 'Login', 'ppv-live-webcams' ) . '</a>  <a class="ui button secondary qbutton" href="' . wp_registration_url() . '">' . __( 'Register', 'ppv-live-webcams' ) . '</a>' . '</div>';
-			}
-
 			$privateID = self::to10( $call );
 
 			$table_private = $wpdb->prefix . 'vw_vmls_private';
@@ -938,10 +1121,23 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			$private       = $wpdb->get_row( $sql );
 
 			if ( $private ) {
+				$privateMeta = array();
+				if ( ! empty( $private->meta ) ) {
+					$privateMeta = unserialize( $private->meta, array( 'allowed_classes' => false ) );
+				}
+				if ( ! is_array( $privateMeta ) ) {
+					$privateMeta = array();
+				}
+				$openFreeCall = ( ! intval( $private->cid ) ) && ( 'free' === ( $privateMeta['callBilling'] ?? '' ) );
+
+				if ( ! $userID && ! $openFreeCall ) {
+					return '<div class="ui segment red">' . __( 'Login is required to access private calls.', 'ppv-live-webcams' ) . '<BR><a class="ui button primary qbutton" href="' . wp_login_url() . '">' . __( 'Login', 'ppv-live-webcams' ) . '</a>  <a class="ui button secondary qbutton" href="' . wp_registration_url() . '">' . __( 'Register', 'ppv-live-webcams' ) . '</a>' . '</div>';
+				}
+
 				if ( $private->status > 0 ) {
 					return '<div class="ui segment red">' . __( 'This private call was closed.', 'ppv-live-webcams' ) . '</div>';
 				}
-				if ( $private->pid != $userID && $private->cid != $userID ) {
+				if ( ! $openFreeCall && $private->pid != $userID && $private->cid != $userID ) {
 					return '<div class="ui segment red">' . __( 'Private call is only available to performer and client, as setup.', 'ppv-live-webcams' ) . '</div>';
 				}
 
@@ -1016,7 +1212,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 					}
 					break;
 
-				case 'list';
+				case 'list':
 
 					if ( ! $userID ) {
 						return '<div class="ui segment red">' . __( 'Login is required to access.', 'ppv-live-webcams' ) . '<BR><a class="ui button primary qbutton" href="' . wp_login_url() . '">' . __( 'Login', 'ppv-live-webcams' ) . '</a>  <a class="ui button secondary qbutton" href="' . wp_registration_url() . '">' . __( 'Register', 'ppv-live-webcams' ) . '</a>' . '</div>';
@@ -1046,7 +1242,10 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 				$sqlS    = $wpdb->prepare("SELECT * FROM $table_sessions WHERE id=%d AND status=0 LIMIT 1", $sessionID);
 				$session = $wpdb->get_row( $sqlS );
 				
-				if (!$session) return '<div class="ui segment red">Specified session is no longer valid. Disable cache or troubleshoot database. (' . $sessionID . ')</div>';
+				if (!$session) {
+					/* translators: %d: session ID */
+					return '<div class="ui segment red">' . esc_html( sprintf( __( 'Specified session is no longer valid. Disable cache or troubleshoot database. (%d)', 'ppv-live-webcams' ), $sessionID ) ) . '</div>';
+				}
 			 
 		 }
 		 else $session   = self::sessionUpdate( $userName, $roomName, $isPerformer, 11, 0, 1, 1, $options, $userID, $roomID, self::get_ip_address(), [ 'created_by' => 'videowhisper_cam_app' ] );
@@ -1057,7 +1256,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 				$sessionID = $session->id;
 		else {
 			$sessionID = 0;
-			$htmlCode .= '<div class="ui segment red">Error: Session could not be created: ' . "sessionUpdate($userName, $roomName, $isPerformer, 11, 0, 1, 1, $options, $userID, $roomID, ". self::get_ip_address() . ")<br> $session</div>";
+			$htmlCode .= '<div class="ui segment red">' . esc_html__( 'Error: Session could not be created:', 'ppv-live-webcams' ) . ' ' . "sessionUpdate($userName, $roomName, $isPerformer, 11, 0, 1, 1, $options, $userID, $roomID, ". self::get_ip_address() . ")<br> $session</div>";
 		}
 
 		// var_dump($session);
@@ -1114,16 +1313,40 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			return '<div class="ui segment red">' . __( 'Group chat is disabled. This room can only be used for instant or locked calls (with call link).', 'ppv-live-webcams' ) . '</div>';
 		}
 
-		$ajaxurl   = admin_url() . 'admin-ajax.php?action=vmls_app'; //wp ajax server
-		$serverURL2 = plugins_url('ppv-live-webcams/server/') ; //fast server
-		
-		$sessionKey = 'VideoWhisper';
-		
-		$pDev = (VW_H5V_DEVMODE ? ', devMode: true' : '');
+		$ajaxurl     = self::h5v_app_ajax_url();
+		$serverURL2  = plugins_url( 'ppv-live-webcams/server/' );
+		$sessionKey  = self::h5v_app_session_key( $session );
+		$modeVersion = trim( $options['modeVersion'] ?? '' );
 
-		$modeVersion = trim($options['modeVersion'] ?? '');
-		
-		$dataCode = "window.VideoWhisper = {userID: $userID, sessionID: $sessionID, sessionKey: '$sessionKey', roomID: $roomID, performer: $isPerformer, userName: '$userName', roomName: '$roomName', serverURL: '$ajaxurl', serverURL2: '$serverURL2', modeVersion: '$modeVersion' $wlJS $pJS $pDev}";
+		if ( ! $sessionKey ) {
+			return '<div class="ui segment red">' . esc_html__( 'Unable to create a secure application session. Please reload the page.', 'ppv-live-webcams' ) . '</div>';
+		}
+
+		$app_data = array(
+			'userID'      => (int) $userID,
+			'sessionID'   => (int) $sessionID,
+			'sessionKey'  => $sessionKey,
+			'roomID'      => (int) $roomID,
+			'performer'   => (int) $isPerformer,
+			'userName'    => $userName,
+			'roomName'    => $roomName,
+			'serverURL'   => $ajaxurl,
+			'serverURL2'  => $serverURL2,
+			'modeVersion' => $modeVersion,
+		);
+		if ( $options['whitelabel'] ) {
+			$app_data['checkWait']  = true;
+			$app_data['whitelabel'] = self::is_true( $options['whitelabel'] );
+		}
+		if ( $atts['private'] ) {
+			$app_data['requestUID']      = (int) $performerID;
+			$app_data['requestUsername'] = $performer;
+		}
+		if ( VW_H5V_DEVMODE ) {
+			$app_data['devMode'] = true;
+		}
+
+		$dataCode = 'window.VideoWhisper = ' . wp_json_encode( $app_data );
 
 		//
 		// wp_enqueue_style( 'fomantic-ui', dirname(plugin_dir_url(  __FILE__ )) . '/scripts/semantic/semantic.min.css');
@@ -1158,7 +1381,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		}
 
 		if ( $countMain > 1 || $countRuntime > 1 ) {
-			$htmlCode .= '<div class="ui segment red">Warning: Possible duplicate JS files in application folder! Only latest versions should be deployed.</div>';
+			$htmlCode .= '<div class="ui segment red">' . esc_html__( 'Warning: Possible duplicate JS files in application folder! Only latest versions should be deployed.', 'ppv-live-webcams' ) . '</div>';
 		}
 
 		$cssCode = html_entity_decode( stripslashes( $options['appCSS'] ?? '' ) );
@@ -1168,9 +1391,12 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			$htmlCode .= '<!--VideoWhisper.com debug info: videowhisper_cam_app shortcode atts=' . serialize($atts) .  '-->';
 		}
 
+		/* translators: 1: link to HTML5 Videochat, 2: link to contact HTML5 Videochat developers */
+		$noscriptHtml = sprintf( esc_html__( 'You need to enable JavaScript to run this app. For more details see %1$s or %2$s.', 'ppv-live-webcams' ), '<a href="https://paidvideochat.com/html5-videochat/">HTML5 Videochat</a>', '<a href="https://videowhisper.com/">' . esc_html__( 'contact HTML5 Videochat developers', 'ppv-live-webcams' ) . '</a>' );
+
 		$htmlCode .= <<<HTMLCODE
 <!--VideoWhisper.com - HTML5 Videochat web app - p:$isPerformer uid:$userID postID:$postID r:$room s:$sessionID-->
-<noscript>You need to enable JavaScript to run this app. For more details see <a href="https://paidvideochat.com/html5-videochat/">HTML5 Videochat</a> or <a href="https://videowhisper.com/">contact HTML5 Videochat developers</a>.</noscript>
+<noscript>$noscriptHtml</noscript>
 <div id="videowhisperAppContainer"><div id="videowhisperVideochat"></div></div>
 <script>$dataCode;
 document.cookie = "html5videochat=DoNotCache";
@@ -1307,7 +1533,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 		if ( ! $options['videowhisper'] ) {
 			$state = 'none';
 		}
-		$htmlCode .= '<div id="VideoWhisper" style="display: ' . $state . ';"><p>Powered by <a href="https://videowhisper.com">VideoWhisper Live Video Site Builder</a> / <a href="https://paidvideochat.com/html5-videochat/">HTML5 Videochat</a>.</p></div>';
+		$htmlCode .= '<div id="VideoWhisper" style="display: ' . $state . ';"><p>' . sprintf( /* translators: 1: link to VideoWhisper Live Video Site Builder, 2: link to HTML5 Videochat */ esc_html__( 'Powered by %1$s / %2$s.', 'ppv-live-webcams' ), '<a href="https://videowhisper.com">VideoWhisper Live Video Site Builder</a>', '<a href="https://paidvideochat.com/html5-videochat/">HTML5 Videochat</a>' ) . '</p></div>';
 
 		return $htmlCode;
 	}
@@ -1597,12 +1823,25 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 
 		$tipOptions = stripslashes( $options['tipOptions'] );
 		if ( $tipOptions ) {
-			$p = xml_parser_create();
-			xml_parse_into_struct( $p, trim( $tipOptions ), $vals, $index );
-			$error = xml_get_error_code( $p );
-			xml_parser_free( $p );
-
-			if ( is_array( $vals ) ) {
+			$tipData = json_decode( $tipOptions, true );
+			
+			if ( json_last_error() === JSON_ERROR_NONE && is_array( $tipData ) ) {
+				// Convert JSON format to the expected format used by the app
+				$vals = array();
+				foreach ( $tipData as $tip ) {
+					if ( is_array( $tip ) ) {
+						// Convert keys to uppercase to match XML parsing behavior
+						$uppercaseAttributes = array();
+						foreach ( $tip as $key => $value ) {
+							$uppercaseAttributes[strtoupper($key)] = $value;
+						}
+						
+						$vals[] = array(
+							'tag' => 'TIP',
+							'attributes' => $uppercaseAttributes
+						);
+					}
+				}
 				return $vals;
 			}
 		}
@@ -1651,13 +1890,9 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 			return $files;
 		}
 
-		$dir = $options['uploadsPath'];
-		if ( ! file_exists( $dir ) ) {
-			mkdir( $dir );
-		}
-		$dir .= "/$room";
-		if ( ! file_exists( $dir ) ) {
-			mkdir( $dir );
+		$dir = self::h5v_safe_room_dir( $room, $options );
+		if ( ! $dir ) {
+			return $files;
 		}
 
 		$handle = opendir( $dir );
@@ -1910,7 +2145,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 					'options'     => array(
 						array(
 							'value' => '0',
-							'text'  => 'None',
+							'text'  => __( 'None', 'ppv-live-webcams' ),
 						),
 						array(
 							'value' => '1',
@@ -2080,31 +2315,38 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 				'options'     => array(
 					array(
 						'value' => '3',
-						'text'  => '3 ' . 'seconds',
+						/* translators: %d: number of seconds */
+						'text'  => sprintf( _n( '%d second', '%d seconds', 3, 'ppv-live-webcams' ), 3 ),
 					),
 					array(
 						'value' => '30',
-						'text'  => '30 ' . 'seconds',
+						/* translators: %d: number of seconds */
+						'text'  => sprintf( _n( '%d second', '%d seconds', 30, 'ppv-live-webcams' ), 30 ),
 					),
 					array(
 						'value' => '60',
-						'text'  => '1 ' . 'minute',
+						/* translators: %d: number of minutes */
+						'text'  => sprintf( _n( '%d minute', '%d minutes', 1, 'ppv-live-webcams' ), 1 ),
 					),
 					array(
 						'value' => '180',
-						'text'  => '3 ' . 'minutes',
+						/* translators: %d: number of minutes */
+						'text'  => sprintf( _n( '%d minute', '%d minutes', 3, 'ppv-live-webcams' ), 3 ),
 					),
 					array(
 						'value' => '300',
-						'text'  => '5 ' . 'minutes',
+						/* translators: %d: number of minutes */
+						'text'  => sprintf( _n( '%d minute', '%d minutes', 5, 'ppv-live-webcams' ), 5 ),
 					),
 					array(
 						'value' => '600',
-						'text'  => '10 ' . 'minutes',
+						/* translators: %d: number of minutes */
+						'text'  => sprintf( _n( '%d minute', '%d minutes', 10, 'ppv-live-webcams' ), 10 ),
 					),
 					array(
 						'value' => '900',
-						'text'  => '15 ' . 'minutes',
+						/* translators: %d: number of minutes */
+						'text'  => sprintf( _n( '%d minute', '%d minutes', 15, 'ppv-live-webcams' ), 15 ),
 					),
 				),
 			);
@@ -2223,7 +2465,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 		if ( $pSession ) {
 			// get session meta for private room
 			if ( $pSession->meta ) {
-				$pSessionMeta = unserialize( $pSession->meta );
+				$pSessionMeta = unserialize( $pSession->meta, array( 'allowed_classes' => false ) );
 			}
 			if ( ! is_array( $pSessionMeta ) ) {
 				$pSessionMeta = array();
@@ -2244,7 +2486,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 			}
 		}
 
-		$room['_dev_pSession'] = $pSession->id ?? 'Error: No private session found!';
+		$room['_dev_pSession'] = $pSession->id ?? __( 'Error: No private session found!', 'ppv-live-webcams' );
 
 		$room['screen'] = 'Way2Screen'; // private 2 way video screen		
 
@@ -2275,7 +2517,8 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 
 		$room['privateUID'] = $privateUID;
 
-		$room['welcome']      = sprintf( 'Welcome to a private booth #%d of "%s", %s!', $pSession->id ?? 0, sanitize_file_name( $post->post_title ), $session->username );
+		/* translators: 1: booth ID, 2: room name, 3: user name */
+		$room['welcome']      = sprintf( __( 'Welcome to a private booth #%1$d of "%2$s", %3$s!', 'ppv-live-webcams' ), $pSession->id ?? 0, sanitize_file_name( $post->post_title ), $session->username );
 		$room['welcomeImage'] = dirname( plugin_dir_url( __FILE__ ) ) . '/images/users2.png';
 
 		if ( $session->broadcaster ) {
@@ -2283,10 +2526,12 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 		}
 
 		if ( $room['audioOnly'] ) {
-			$room['welcome'] .= "\n" . __( 'Chat Type', 'ppv-live-webcams' ) . ': ' . __( 'Audio chat', 'ppv-live-webcams' );
+			/* translators: %s: chat type (Audio chat) */
+			$room['welcome'] .= "\n" . sprintf( __( 'Chat Type: %s', 'ppv-live-webcams' ), __( 'Audio chat', 'ppv-live-webcams' ) );
 		}
 		if ( $room['textOnly'] ) {
-			$room['welcome'] .= "\n" . __( 'Chat Type', 'ppv-live-webcams' ) . ': ' . __( 'Text chat', 'ppv-live-webcams' );
+			/* translators: %s: chat type (Text chat) */
+			$room['welcome'] .= "\n" . sprintf( __( 'Chat Type: %s', 'ppv-live-webcams' ), __( 'Text chat', 'ppv-live-webcams' ) );
 		}
 
 		// $room['welcome'] .= "\n Meta: " . $pSession->meta;
@@ -2302,7 +2547,8 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 			}
 
 			if ( $options['ppvGraceTime'] ) {
-				$room['welcome'] .= "\n - " . __( 'Charging starts after a grace time:', 'ppv-live-webcams' ) . ' ' . $options['ppvGraceTime'] . 's.';
+				/* translators: %d: grace time in seconds */
+				$room['welcome'] .= "\n - " . sprintf( _n( 'Charging starts after a grace time: %d second.', 'Charging starts after a grace time: %d seconds.', intval( $options['ppvGraceTime'] ), 'ppv-live-webcams' ), intval( $options['ppvGraceTime'] ) );
 			}
 			
 
@@ -2638,7 +2884,8 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 		$room['actionID'] = 0;
 
 
-		$room['welcome']      = ' 💬 ' . sprintf( 'Welcome to public room #%d "%s", %s!', $post->ID, sanitize_file_name( $post->post_title ), $session->username );
+		/* translators: 1: room ID, 2: room name, 3: user name */
+		$room['welcome']      = ' 💬 ' . sprintf( __( 'Welcome to public room #%1$d "%2$s", %3$s!', 'ppv-live-webcams' ), $post->ID, sanitize_file_name( $post->post_title ), $session->username );
 
 		$room['welcomeImage'] = dirname( plugin_dir_url( __FILE__ ) ) . '/images/chat.png';
 
@@ -2723,7 +2970,8 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 			if ( $session->broadcaster ) $room['welcome'] .= "\n - " . __( 'You get', 'ppv-live-webcams' ) . ': ' . ' ' . round( $groupCPM * $performerRatio , 2 ) . ' ' . htmlspecialchars( $options['currencypm'] ) . ' (' . ($performerRatio*100) . '%)';
 			
 			if ( $options['ppvGraceTime'] ) {
-				$room['welcome'] .= "\n - " . __( 'Charging starts after a grace time:', 'ppv-live-webcams' ) . ' ' . $options['ppvGraceTime'] . 's, if performer is online. ';
+				/* translators: %d: grace time in seconds */
+				$room['welcome'] .= "\n - " . sprintf( _n( 'Charging starts after a grace time: %d second, if performer is online.', 'Charging starts after a grace time: %d seconds, if performer is online.', intval( $options['ppvGraceTime'] ), 'ppv-live-webcams' ), intval( $options['ppvGraceTime'] ) ) . ' ';
 			}
 			$room['welcome'] .= "\n - " . __( 'All participants pay during this session: Private calls are not available.', 'ppv-live-webcams' );
 
@@ -2764,7 +3012,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 		}
 		
 		// room  mode info
-		if ( ! is_array( $roomMeta = unserialize( $session->roptions ) ) ) {
+		if ( ! is_array( $roomMeta = unserialize( $session->roptions, array( 'allowed_classes' => false ) ) ) ) {
 			$roomMeta = array();
 		}
 		if ( array_key_exists( 'userMode', $roomMeta ) ) {
@@ -2780,7 +3028,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 
 		if ( ! $session->uid ) {
 			$room['actionPrivate'] = false;
-			$room['welcome']      .= "\n" . 'Your are not logged in: Please register and login to access more advanced features!';
+			$room['welcome']      .= "\n" . __( 'Your are not logged in: Please register and login to access more advanced features!', 'ppv-live-webcams' );
 		} elseif ( $session->broadcaster ) {
 
 			if ( ! $groupCPM && !$room['actionPrivateDisable'] ) {
@@ -2789,7 +3037,8 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 					$room['welcome'] .= "\n - " . __( 'Private show cost per minute, for client:', 'ppv-live-webcams' ) . ' ' . $clientCPM . ' ' . htmlspecialchars( $options['currencypm'] );
 				}
 				if ( $options['ppvGraceTime'] ) {
-					$room['welcome'] .= "\n - " . __( 'Charging starts after a grace time:', 'ppv-live-webcams' ) . ' ' . $options['ppvGraceTime'] . 's';
+					/* translators: %d: grace time in seconds */
+					$room['welcome'] .= "\n - " . sprintf( _n( 'Charging starts after a grace time: %d second', 'Charging starts after a grace time: %d seconds', intval( $options['ppvGraceTime'] ), 'ppv-live-webcams' ), intval( $options['ppvGraceTime'] ) );
 				}
 				if ( $clientCPM && $performerRatio ) {
 					$room['welcome'] .= "\n - " . __( 'Private call earning per minute, for performer:', 'ppv-live-webcams' ) . ' ' . number_format( $clientCPM * $performerRatio, 2, '.', '' ) . ' ' . htmlspecialchars( $options['currencypm'] ) . ' (' . ($performerRatio * 100) . '%)';
@@ -2801,17 +3050,17 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 			if ( $post->post_author == $session->uid ) {
 				$selectWebcam = get_user_meta( $session->uid, 'currentWebcam', true );
 				if ( $selectWebcam ) {
-					$room['welcome'] .= "\n Warning: This is your room but you are not accessing as performer. Your currently selected webcam: " . get_the_title( $selectWebcam );
+					$room['welcome'] .= "\n " . __( 'Warning: This is your room but you are not accessing as performer. Your currently selected webcam:', 'ppv-live-webcams' ) . ' ' . get_the_title( $selectWebcam );
 				}
 			}
 
 			if ( $room['actionPrivate'] ) {
 				// can client request private show?
 				$balancePending = self::balance( $session->uid, true );
-				if ( $clientCPM ) {
+				if ( $clientCPM ?? false ) {
 					$ppvMinimum = self::balanceLimit( $clientCPM, 5, $options['ppvMinimum'], $options );
 				}
-				if ( $ppvMinimum && $clientCPM ) {
+				if ( $ppvMinimum ?? false && $clientCPM ?? false ) {
 					if ( $balancePending < $ppvMinimum ) {
 						$room['actionPrivate'] = false;
 						$room['welcome']      .= "\n" . __( 'You do not have enough credits to request a private show.', 'ppv-live-webcams' ) . " ($ppvMinimum)";
@@ -2823,7 +3072,8 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 							$room['welcome'] .= "\n - " . __( 'Private show cost per minute:', 'ppv-live-webcams' ) . ' ' . $clientCPM . ' ' . htmlspecialchars( $options['currencypm'] );
 						}
 						if ( $options['ppvGraceTime'] ) {
-							$room['welcome'] .= "\n - " . __( 'Charging starts after a grace time:', 'ppv-live-webcams' ) . ' ' . $options['ppvGraceTime'] . 's, if performer is online.';
+							/* translators: %d: grace time in seconds */
+							$room['welcome'] .= "\n - " . sprintf( _n( 'Charging starts after a grace time: %d second, if performer is online.', 'Charging starts after a grace time: %d seconds, if performer is online.', intval( $options['ppvGraceTime'] ), 'ppv-live-webcams' ), intval( $options['ppvGraceTime'] ) );
 						}
 					}
 				}
@@ -2843,7 +3093,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 			}
 
 			if ( $session->meta ) {
-				$userMeta = unserialize( $session->meta );
+				$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 			}
 			if ( ! is_array( $userMeta ) ) {
 				$userMeta = array();
@@ -3006,7 +3256,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 */
 		if ($options['lovense'])
 		{
-		 $room['welcome'] .=  "\n 🕹 " . 'Lovense integration is enabled. Use Lovense Browser or Extension to use features.';
+		 $room['welcome'] .=  "\n 🕹 " . __( 'Lovense integration is enabled. Use Lovense Browser or Extension to use features.', 'ppv-live-webcams' );
 		 		 
 		}	
 			
@@ -3158,8 +3408,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		if ( ! is_array( $goals ) ) {
 			$goals = array(
 				0 => array(
-					'name'        => 'Goal',
-					'description' => 'Default. No custom goals setup.',
+					'name'        => __( 'Goal', 'ppv-live-webcams' ),
+					'description' => __( 'Default. No custom goals setup.', 'ppv-live-webcams' ),
 					'amount'      => 100,
 					'current'     => 0,
 					'cumulated'   => 0,
@@ -3466,8 +3716,12 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 	}
 
 
-	static function appFail( $message = 'Request Failed', $response = null, $errorMore = '', $errorURL = '' ) {
+	static function appFail( $message = '', $response = null, $errorMore = '', $errorURL = '' ) {
 		// bad request: fail
+
+		if ( '' === $message ) {
+			$message = __( 'Request Failed', 'ppv-live-webcams' ); // default message (translated at call time: not usable as parameter default)
+		}
 
 		if ( ! $response ) {
 			$response = array();
@@ -3576,7 +3830,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$attachmentsCount = 0;
 				$recordingsCount  = 0;
 				if ( $message->meta ) {
-					$meta = unserialize( $message->meta );
+					$meta = unserialize( $message->meta, array( 'allowed_classes' => false ) );
 					if ( is_array( $meta ) ) {
 						if ( array_key_exists( 'attachments', $meta ) ) {
 							$attachmentsCount = count( $meta['attachments'] );
@@ -3624,13 +3878,13 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		if ( $wpdb->num_rows > 0 ) {
 			foreach ( $sqlRows as $sqlRow ) {
 				if ( $sqlRow->meta ) {
-					$userMeta = unserialize( $sqlRow->meta );
+					$userMeta = unserialize( $sqlRow->meta, array( 'allowed_classes' => false ) );
 				}
 				if ( ! is_array( $userMeta ) ) {
 					$userMeta = array();
 				}
 
-				$roomMeta = unserialize( $sqlRow->roptions );
+				$roomMeta = unserialize( $sqlRow->roptions, array( 'allowed_classes' => false ) );
 				if ( ! is_array( $roomMeta ) ) {
 					$roomMeta = array();
 				}
@@ -3758,7 +4012,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 			$table_sessions = $wpdb->prefix . 'vw_vmls_sessions';
 	
 			//update client session			
-			$userMeta = unserialize($session->meta);
+			$userMeta = unserialize($session->meta, array( 'allowed_classes' => false ));
 			if (!is_array($userMeta)) $userMeta = [];
 			if ($resetID) $userMeta['watch'] = 0;
 			$userMeta['watchConfirm'] = 0;
@@ -3806,8 +4060,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		$response['http_origin']  = $http_origin;
 		$response['VideoWhisper'] = 'https://videowhisper.com';
 
-		$task    = sanitize_file_name( $_POST['task'] ?? 'NoTask');
-		$devMode = self::is_true( $_POST['devMode'] ?? false ); // app in devMode
+		$task    = isset( $_POST['task'] ) ? sanitize_file_name( wp_unslash( $_POST['task'] ) ) : 'NoTask';
+		$devMode = self::is_true( isset( $_POST['devMode'] ) ? sanitize_text_field( wp_unslash( $_POST['devMode'] ) ) : false ); // app in devMode
 		$roomID = 0;
 		
 		$requestUID = intval( $_POST['requestUID'] ?? 0 ); // directly requested private call
@@ -3816,23 +4070,29 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		// urlvar user_id > php var $userID
 
 		// session info received trough VideoWhisper POST var
-		$VideoWhisper = isset( $_POST['VideoWhisper'] ) ? (array) $_POST['VideoWhisper'] : ''; //sanitized per item
+		$VideoWhisper = isset( $_POST['VideoWhisper'] ) ? (array) wp_unslash( $_POST['VideoWhisper'] ) : array();
 		if ( $VideoWhisper ) {
-			$userID     = intval( $VideoWhisper['userID'] );
-			$sessionID  = intval( $VideoWhisper['sessionID'] );
-			$roomID     = intval( $VideoWhisper['roomID'] );
-			$sessionKey = intval( $VideoWhisper['sessionKey'] );
+			$userID     = intval( $VideoWhisper['userID'] ?? 0 );
+			$sessionID  = intval( $VideoWhisper['sessionID'] ?? 0 );
+			$roomID     = intval( $VideoWhisper['roomID'] ?? 0 );
+			$sessionKey = isset( $VideoWhisper['sessionKey'] ) ? sanitize_text_field( $VideoWhisper['sessionKey'] ) : '';
 
 			$privateUID   = intval( $VideoWhisper['privateUID'] ?? 0 ); // in private call
 			$roomActionID = intval( $VideoWhisper['roomActionID'] ?? 0 );
-		} else
-		{
-			$userID = 0;
+		} else {
+			$userID     = 0;
+			$sessionID  = 0;
+			$sessionKey = '';
 		}
 
 		if ( VW_H5V_DEVMODE ) {
 			ini_set( 'display_errors', 1 );
 			error_reporting( E_ALL & ~E_NOTICE & ~E_STRICT );
+		}
+
+		$session = self::h5v_app_session_valid( $sessionID, $userID, $sessionKey );
+		if ( ! $session ) {
+			self::appFail( __( 'Invalid session. Reload the page and try again.', 'ppv-live-webcams' ) );
 		}
 
 		// devMode: assign a default user/room if not provided, only when app is in devMode		
@@ -3869,11 +4129,21 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 		$response['task'] = $task;
 
+        // Renew only for the authenticated app session and its current room.
+        if ( 'socket_auth' === $task ) {
+            if ( (int) $session->rid !== $roomID ) {
+                self::appFail( __( 'Invalid session. Reload the page and try again.', 'ppv-live-webcams' ) );
+            }
+            wp_send_json( array( 'vwsAuth' => self::h5SocketAuth( sanitize_file_name( $session->username ), $sessionID, $options ) ) );
+            return;
+        }
+
+
 		// handle auth / session
 
 		if ( $task != 'login' ) {
-			// check session
-			if ( ! $session = self::sessionValid( $sessionID, $userID ) ) {
+			// The credential was verified before the room lookup.
+			if ( ! $session ) {
 				
 				$debugInfo = ''; 
 							
@@ -3892,6 +4162,19 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				
 				self::appFail( __( 'Invalid Session. Occurs if browser tab gets paused in background or room type changes and new terms apply. Reload to start a new session!', 'ppv-live-webcams' ) . $debugInfo );
 
+			}
+
+			// Verify session belongs to the requested room to prevent cross-room attacks
+			if ( $roomID && $session->rid != $roomID ) {
+				self::appFail( __( 'Session room mismatch. Reload to start a new session!', 'ppv-live-webcams' ) );
+			}
+
+			// Use the room from the session, not from user input
+			$roomID  = intval( $session->rid );
+			$postID  = $roomID;
+			$post    = get_post( $roomID );
+			if ( $post ) {
+				$roomName = $post->post_title;
 			}
 
 			// update online for viewer
@@ -3916,7 +4199,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 							$errorURL  = get_permalink( $options['p_videowhisper_webcams'] );
 					}
 
-					self::appFail( 'Viewer disconnected: ' . urldecode( $disconnect ), null, $errorMore, $errorURL );
+					/* translators: %s: disconnect reason */
+				self::appFail( sprintf( __( 'Viewer disconnected: %s', 'ppv-live-webcams' ), urldecode( $disconnect ) ), null, $errorMore, $errorURL );
 				}
 			}
 
@@ -3926,7 +4210,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			// retreive user meta from session
 			if ( $session->meta ) {
-				$userMeta = unserialize( $session->meta );
+				$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 			}
 			
 			if ( ! is_array( $userMeta ) ) {
@@ -3972,7 +4256,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 			$private = $wpdb->get_row($sqlS);
 
 			//for client should be available, for broadcaster reacted on random
-			if (!$private) if ($session->broadcaster) $response['room'] = self::appRandomRoom( $post, $session, $options, "\n No other open booth was available.", true, true);
+			if (!$private) if ($session->broadcaster) $response['room'] = self::appRandomRoom( $post, $session, $options, "\n " . __( 'No other open booth was available.', 'ppv-live-webcams' ), true, true);
 							else 
 							{
 	
@@ -3987,7 +4271,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 												
 							if (!$nextSession) 
 							{
-								 $response['error'] = 'Booth was closed. Could not create new client session. Try reloading!';
+								 $response['error'] = __( 'Booth was closed. Could not create new client session. Try reloading!', 'ppv-live-webcams' );
 							}
 							else
 							{
@@ -4008,7 +4292,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 								else 
 								{
 									
-								$response['error'] = 'Booth was closed and no available match was found, yet. No booth to display. Reload to try finding a new match.' . ( $options['debugMode'] ? "S#$sessionID R#$roomID SQL: $sqlS" : '' );
+								$response['error'] = __( 'Booth was closed and no available match was found, yet. No booth to display. Reload to try finding a new match.', 'ppv-live-webcams' ) . ( $options['debugMode'] ? "S#$sessionID R#$roomID SQL: $sqlS" : '' );
 								$response['errorTask'] = 'next';
 									
 								}
@@ -4021,6 +4305,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 								'ID'        => intval( $userID ),
 								'name'      => $userName,
 								'sessionID' => intval( $nextSession->id ),
+								'sessionKey'=> self::h5v_app_session_key( $nextSession ),
 								'boothID' 	=> intval( $nextMatchID ),
 								'loggedIn'  => true,
 								'balance'   => number_format( self::balance( $userID, true, $options ), 2, '.', ''  ),
@@ -4064,7 +4349,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$session = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_sessions WHERE id=%d", $sessionID));
 				$otherSession = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_sessions WHERE id=%d", intval($userMeta['watch'])));
 
-				$response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 User Matched: " . $otherSession->username . ' S#' . $otherSession->id );
+				$response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 " . sprintf( /* translators: 1: user name, 2: session ID */ __( 'User Matched: %1$s S#%2$d', 'ppv-live-webcams' ), $otherSession->username, $otherSession->id ) );
 				
 				//make sure room is busy after match
 				//update_post_meta($post->ID, 'match_available', 0);
@@ -4081,8 +4366,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$session = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_sessions WHERE id=%d", $sessionID));
 				$otherSession = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_sessions WHERE id=%d", intval($userMeta['watch'])));
 				
-				if ($session->broadcaster) $response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 User Nexted: " . $otherSession->username  . ' Moved to new booth.', true, true );		
-				else $response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 User Nexted: " . $otherSession->username  . ' Use Next button.' );
+				if ($session->broadcaster) $response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 " . sprintf( /* translators: %s: user name */ __( 'User Nexted: %s Moved to new booth.', 'ppv-live-webcams' ), $otherSession->username ), true, true );		
+				else $response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 " . sprintf( /* translators: %s: user name */ __( 'User Nexted: %s Use Next button.', 'ppv-live-webcams' ), $otherSession->username ) );
 				
 			}
 			
@@ -4108,8 +4393,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					$session = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_sessions WHERE id=%d", $sessionID));
 					self::closeBooth($session, $otherSession);
 				
-					if ($session->broadcaster) $response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 User Left: " . $otherSession->username  . ' Moved to new booth.', true, true );
-					else  $response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 User Left: " . $otherSession->username  . ' Use Next button.' );
+					if ($session->broadcaster) $response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 " . sprintf( /* translators: %s: user name */ __( 'User Left: %s Moved to new booth.', 'ppv-live-webcams' ), $otherSession->username ), true, true );
+					else  $response['room'] = self::appRandomRoom( $post, $session, $options, "\n 👤 " . sprintf( /* translators: %s: user name */ __( 'User Left: %s Use Next button.', 'ppv-live-webcams' ), $otherSession->username ) );
 					
 				}		
 	
@@ -4164,15 +4449,15 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				}
 			}
 
-			if ( ! $session = self::sessionValid( $sessionID, $userID ) ) {
-				self::appFail( 'Login session failed: s#' . $sessionID . ' u#' . $userID . ' Cache plugin may prevent access to this dynamic content.' );
+			if ( ! $session ) {
+				self::appFail( __( 'Invalid session. Reload the page and try again.', 'ppv-live-webcams' ) );
 			}
 
 			// session valid, login
 
 			// retreive user meta from session
 			if ( $session->meta ) {
-				$userMeta = unserialize( $session->meta );
+				$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 			}
 			if ( ! is_array( $userMeta ) ) {
 				$userMeta = array();
@@ -4204,6 +4489,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						'ID'             => intval( $userID ),
 						'name'           => $userName,
 						'sessionID'      => intval( $sessionID ),
+						'sessionKey'     => self::h5v_app_session_key( $session ),
 						'loggedIn'       => true,
 						'balance'        => number_format( $balance, 2, '.', ''  ),
 						'balancePending' => number_format( $balancePending, 2, '.', ''  ),
@@ -4213,7 +4499,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					);
 
 					if ( $balance < 0 ) {
-						$response['error'] = 'Error: Negative balance (' . $balance . '). Can be a result of enabling cache for user requests. Contact site administrator to review activity and adjust balance.';
+						/* translators: %s: balance amount */
+						$response['error'] = sprintf( __( 'Error: Negative balance (%s). Can be a result of enabling cache for user requests. Contact site administrator to review activity and adjust balance.', 'ppv-live-webcams' ), $balance );
 					}
 
 					$response['user']['options'] = self::appUserOptions( $session, $options );
@@ -4259,13 +4546,13 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						if ($pSession) 
 						{
 							//random match call on login
-							$response['room'] = self::appRandomRoom( $post, $session, $options, "\n Logged into booth P#" . $pSession->id);	
+							$response['room'] = self::appRandomRoom( $post, $session, $options, "\n " . sprintf( /* translators: %d: booth ID */ __( 'Logged into booth P#%d', 'ppv-live-webcams' ), $pSession->id ) );	
 			
 						}
-						elseif ($session->broadcaster) $response['room'] = self::appRandomRoom( $post, $session, $options, "\n Logged into new booth.", true, true );
+						elseif ($session->broadcaster) $response['room'] = self::appRandomRoom( $post, $session, $options, "\n " . __( 'Logged into new booth.', 'ppv-live-webcams' ), true, true );
 							else 
 							{
-								$response['error'] = 'Login into booth not possible (closed). Reload to find a new match.' . ( $options['debugMode'] ? "S#$sessionID R#$roomID SQL: $sqlS" : '' );
+								$response['error'] = __( 'Login into booth not possible (closed). Reload to find a new match.', 'ppv-live-webcams' ) . ( $options['debugMode'] ? "S#$sessionID R#$roomID SQL: $sqlS" : '' );
 								$response['errorTask'] = 'next';
 							}
 			
@@ -4288,7 +4575,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					$response['config'] = array(
 						'serverType' => $options['webrtcServer'], //wowza/videowhisper/auto (auto will use videowhisper in privates, wowza in group streams)
 						'vwsSocket' => $options['vwsSocket'],
-						'vwsToken' => $options['vwsToken'],
+						'vwsAuth' => self::h5SocketAuth( $userName, $sessionID, $options ),
 						'wss'              => $options['wsURLWebRTC'],
 						'application'      => $options['applicationWebRTC'],
 						'videoCodec'       => $options['webrtcVideoCodec'],
@@ -4299,7 +4586,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						'autoBroadcast'    => false,
 						'actionFullscreen' => true,
 						'actionFullpage'   => false,
-						'serverURL'        => $ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_app',
+						'serverURL'        => self::h5v_app_ajax_url(),
 						'serverURL2'	   => plugins_url('ppv-live-webcams/server/'), //fast server
 						'multilanguage'    =>  $options['multilanguage'] ? true : false,
 						'translations' 	   => ( $options['translations'] == 'all' ? true : ( $options['translations'] == 'registered' ? is_user_logged_in() : false )  ),
@@ -4535,7 +4822,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 			case 'streamPresentation':
 			
 			if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
@@ -4579,17 +4866,17 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 			//change group room mode by performer
 			
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
 				if ( ! $session->broadcaster ) {
-					$response['warning'] = 'Only performer can set group mode for room.';
+					$response['warning'] = __( 'Only performer can set group mode for room.', 'ppv-live-webcams' );
 					break;
 				}
 				
 				if ( ! $roomName ) {
-					self::appFail( 'No room.' );
+					self::appFail( __( 'No room.', 'ppv-live-webcams' ) );
 				}
 				
 				$mode = sanitize_text_field( $_POST['mode'] ?? '' );
@@ -4626,13 +4913,26 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						update_post_meta( $postID, 'groupParameters', $modeParameters );
 
 						//mode parameters
-						foreach ( array( 'room_random', 'requests_disable', 'room_private', 'calls_only', 'group_disabled', 'room_slots', 'room_conference', 'conference_auto', 'room_audio', 'room_text', 'vw_presentationMode', 'h5v_audio', 'party', 'party_reserved', 'stream_record', 'stream_record_all', 'stream_record_private' ) as $meta ) {
+						foreach ( array( 'room_random', 'requests_disable', 'room_private', 'calls_only', 'group_disabled', 'room_slots', 'room_conference', 'conference_auto', 'room_audio', 'room_text', 'vw_presentationMode', 'h5v_audio', 'party', 'party_reserved', 'stream_record', 'stream_record_all', 'stream_record_private', 'webcamAppView' ) as $meta ) {
 							if ( array_key_exists( $meta, $modeParameters ) ) {
 								update_post_meta( $postID, $meta, $modeParameters[ $meta ] );
 							}
 						}
 
-						update_post_meta( $postID, 'roomInterface', 'html5app' );
+						$modeRoomInterface = 'html5app';
+						foreach ( array( 'interface', 'roomInterface' ) as $interfaceKey ) {
+							if ( empty( $modeParameters[ $interfaceKey ] ) ) {
+								continue;
+							}
+
+							$interfaceCandidate = sanitize_key( $modeParameters[ $interfaceKey ] );
+							if ( in_array( $interfaceCandidate, array( 'html5app', 'html5', 'webcamapp', 'flash' ), true ) ) {
+								$modeRoomInterface = $interfaceCandidate;
+								break;
+							}
+						}
+
+						update_post_meta( $postID, 'roomInterface', $modeRoomInterface );
 
 			// go-live room option defaults
 			if ( is_array( $options['appSetup'] ) ) {
@@ -4666,6 +4966,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 								'ID'        => intval( $userID ),
 								'name'      => $userName,
 								'sessionID' => intval( $nextSession->id ),
+								'sessionKey'=> self::h5v_app_session_key( $nextSession ),
 								'loggedIn'  => true,
 								'balance'   => number_format( self::balance( $userID, true, $options ), 2, '.', ''  ),
 								'cost'      => ( array_key_exists( 'cost', $userMeta ) ? $userMeta['cost'] : 0 ),
@@ -4686,17 +4987,17 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 			//set main stream by performer
 			
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
 				if ( ! $session->broadcaster ) {
-					$response['warning'] = 'Only performer can set default room stream.';
+					$response['warning'] = __( 'Only performer can set default room stream.', 'ppv-live-webcams' );
 					break;
 				}
 				
 				if ( ! $roomName ) {
-					self::appFail( 'No room.' );
+					self::appFail( __( 'No room.', 'ppv-live-webcams' ) );
 				}
 				
 			//set HLS stream to watch
@@ -4728,7 +5029,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'recorder_upload':
 				if ( ! $roomName ) {
-					self::appFail( 'No room for recording.' );
+					self::appFail( __( 'No room for recording.', 'ppv-live-webcams' ) );
 				}
 
 				$mode     = sanitize_text_field( $_POST['mode'] ?? '' );
@@ -4746,20 +5047,16 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					}
 				}
 
-				$destination = $options['uploadsPath'];
-				if ( ! file_exists( $destination ) ) {
-					mkdir( $destination );
-				}
-
-				$destination .= "/$roomName";
-				if ( ! file_exists( $destination ) ) {
-					mkdir( $destination );
+				$destination = self::h5v_safe_room_dir( $roomName, $options );
+				if ( ! $destination ) {
+					self::appFail( __( 'Invalid room storage path.', 'ppv-live-webcams' ) );
 				}
 
 				if ( $proom ) {
+					$proom = sanitize_file_name( $proom );
 					$destination .= "/$proom";
 					if ( ! file_exists( $destination ) ) {
-						mkdir( $destination );
+						wp_mkdir_p( $destination );
 					}
 				}
 
@@ -4776,7 +5073,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 							$filename = sanitize_file_name( $file['name'] );
 
 							if ( strstr( $filename, '.php' ) ) {
-								self::appFail( 'Bad uploader!' );
+								self::appFail( __( 'Bad uploader!', 'ppv-live-webcams' ) );
 							}
 
 							$ext                          = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
@@ -4789,7 +5086,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 								if ( file_exists( $file['tmp_name'] ) ) {
 									$errorUp = self::handle_upload( $file, $filepath ); // handle trough wp_handle_upload()
 									if ( $errorUp ) {
-										$response['warning'] = ( $response['warning'] ? $response['warning'] . '; ' : '' ) . 'Error uploading ' . esc_html( $filename . ':' . $errorUp );
+										$response['warning'] = ( $response['warning'] ? $response['warning'] . '; ' : '' ) . __( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $filename . ':' . $errorUp );
 									}
 
 									$response['uploadRecLast'] = $destination . $filename;
@@ -4804,7 +5101,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 				// 1 file
 				if ( ! file_exists( $filepath ) ) {
-					$response['warning'] = 'Recording upload failed!';
+					$response['warning'] = __( 'Recording upload failed!', 'ppv-live-webcams' );
 				}
 
 				if ( ! $response['warning'] && $scenario == 'chat' ) {
@@ -4865,7 +5162,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$value = sanitize_file_name( $_POST['value'] ?? '' );
 
 				if ( ! in_array( $name, array( 'requests_disable', 'room_private', 'room_random', 'calls_only', 'group_disabled', 'room_slots', 'room_conference', 'conference_auto', 'room_audio', 'room_text', 'vw_presentationMode', 'h5v_language', 'h5v_audio', 'h5v_sfx', 'h5v_dark', 'h5v_pip', 'h5v_min', 'h5v_reveal', 'h5v_reveal_warmup', 'party', 'party_reserved', 'stream_record', 'stream_record_all', 'stream_record_private', 'external_rtmp', 'goals_panel', 'goals_sort', 'gifts', 'question_closed' ) ) ) {
-					self::appFail( 'Preference not supported!' );
+					self::appFail( __( 'Preference not supported!', 'ppv-live-webcams' ) );
 				}
 
 				if ( substr( $name, 0, 3 ) == 'h5v' ) {
@@ -4923,7 +5220,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'user_kick':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
@@ -4939,7 +5236,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$Tsession = $wpdb->get_row( $sqlS );
 
 				if ( ! $Tsession ) {
-					$response['warning'] = "Participant not found to kick: #$TuserID $TuserName";
+					/* translators: 1: user ID, 2: user name */
+					$response['warning'] = sprintf( __( 'Participant not found to kick: #%1$s %2$s', 'ppv-live-webcams' ), $TuserID, $TuserName );
 					if ( VW_H5V_DEVMODE ) {
 						$response['warning'] .= " Dev: $sqlS";
 					}
@@ -4949,11 +5247,13 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				// prevent self block
 				$clientIP = self::get_ip_address();
 				if ( $clientIP == $Tsession->ip ) {
-					$response['warning'] = "Can not block own IP $clientIP for #$TuserID ($TuserName)!";
+					/* translators: 1: IP address, 2: user ID, 3: user name */
+					$response['warning'] = sprintf( __( 'Can not block own IP %1$s for #%2$s (%3$s)!', 'ppv-live-webcams' ), $clientIP, $TuserID, $TuserName );
 					break;
 				}
 				if ( $userID == $TuserID ) {
-					$response['warning'] = "Can not block own ID $userID for #$TuserID ($TuserName)!";
+					/* translators: 1: own user ID, 2: target user ID, 3: user name */
+					$response['warning'] = sprintf( __( 'Can not block own ID %1$s for #%2$s (%3$s)!', 'ppv-live-webcams' ), $userID, $TuserID, $TuserName );
 					break;
 				}
 
@@ -4976,13 +5276,14 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 				update_post_meta( $postID, 'bans', $bans );
 
-				self::autoMessage( 'Kicked for 15 minutes: ' . "#$TuserID ($TuserName)", $session );
+				/* translators: 1: user ID, 2: user name */
+				self::autoMessage( sprintf( __( 'Kicked for 15 minutes: #%1$s (%2$s)', 'ppv-live-webcams' ), $TuserID, $TuserName ), $session );
 
 				break;
 
 			case 'user_ban':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
@@ -4998,7 +5299,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$Tsession = $wpdb->get_row( $sqlS );
 
 				if ( ! $Tsession ) {
-					$response['warning'] = "Participant not found to ban: #$TuserID ($TuserName)";
+					/* translators: 1: user ID, 2: user name */
+					$response['warning'] = sprintf( __( 'Participant not found to ban: #%1$s (%2$s)', 'ppv-live-webcams' ), $TuserID, $TuserName );
 					if ( VW_H5V_DEVMODE ) {
 						$response['warning'] .= " Dev: $sqlS";
 					}
@@ -5008,11 +5310,13 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				// prevent self block
 				$clientIP = self::get_ip_address();
 				if ( $clientIP == $Tsession->ip ) {
-					$response['warning'] = "Can not block own IP $clientIP for #$TuserID ($TuserName)";
+					/* translators: 1: IP address, 2: user ID, 3: user name */
+					$response['warning'] = sprintf( __( 'Can not block own IP %1$s for #%2$s (%3$s)', 'ppv-live-webcams' ), $clientIP, $TuserID, $TuserName );
 					break;
 				}
 				if ( $userID == $TuserID ) {
-					$response['warning'] = "Can not block own ID $userID for #$TuserID ($TuserName)";
+					/* translators: 1: own user ID, 2: target user ID, 3: user name */
+					$response['warning'] = sprintf( __( 'Can not block own ID %1$s for #%2$s (%3$s)', 'ppv-live-webcams' ), $userID, $TuserID, $TuserName );
 					break;
 				}
 
@@ -5035,13 +5339,14 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 				update_post_meta( $postID, 'bans', $bans );
 
-				self::autoMessage( 'Banned for 7 days: ' . "#$TuserID ($TuserName)", $session );
+				/* translators: 1: user ID, 2: user name */
+				self::autoMessage( sprintf( __( 'Banned for 7 days: #%1$s (%2$s)', 'ppv-live-webcams' ), $TuserID, $TuserName ), $session );
 
 				break;
 
 			case 'user_presentation':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
@@ -5059,7 +5364,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				}
 
 				if ( ! $roomName ) {
-					self::appFail( 'No room.' );
+					self::appFail( __( 'No room.', 'ppv-live-webcams' ) );
 				}
 
 				$user = get_userdata( $TuserID );
@@ -5094,7 +5399,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'presentation_remove':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
@@ -5123,7 +5428,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'file_presentation':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
@@ -5139,14 +5444,16 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				}
 
 				if ( ! $roomName ) {
-					self::appFail( 'No room.' );
+					self::appFail( __( 'No room.', 'ppv-live-webcams' ) );
 				}
 				if ( strstr( $filename, '.php' ) ) {
-					self::appFail( 'Bad.' );
+					self::appFail( __( 'Bad.', 'ppv-live-webcams' ) );
 				}
 
-				$destination = $options['uploadsPath'] . "/$roomName/";
-				$file_path   = $destination . $filename;
+				$file_path = self::h5v_safe_room_file_path( $roomName, $filename, $options );
+				if ( ! $file_path ) {
+					self::appFail( __( 'Invalid file path.', 'ppv-live-webcams' ) );
+				}
 
 				if ( file_exists( $file_path ) ) {
 					$ext = strtolower( pathinfo( $filename, PATHINFO_EXTENSION ) );
@@ -5178,7 +5485,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'file_delete':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
@@ -5190,17 +5497,19 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$filename = sanitize_file_name( $_POST['file_name']?? '' );
 
 				if ( ! $roomName ) {
-					self::appFail( 'No room.' );
+					self::appFail( __( 'No room.', 'ppv-live-webcams' ) );
 				}
 				if ( strstr( $filename, '.php' ) ) {
-					self::appFail( 'Bad.' );
+					self::appFail( __( 'Bad.', 'ppv-live-webcams' ) );
 				}
 
-				$destination = $options['uploadsPath'] . "/$roomName/";
-				$file_path   = $destination . $filename;
+				$file_path = self::h5v_safe_room_file_path( $roomName, $filename, $options );
+				if ( ! $file_path ) {
+					self::appFail( __( 'Invalid file path.', 'ppv-live-webcams' ) );
+				}
 
 				if ( file_exists( $file_path ) ) {
-					unlink( $file_path );
+					wp_delete_file( $file_path );
 				} else {
 					$response['warning'] = __( 'File not found:', 'ppv-live-webcams' ) . ' ' . $filename;
 				}
@@ -5213,30 +5522,28 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'file_upload':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
-				// moderator
-				/*
-				if (!$session->broadcaster)
-				{
-				$response['warning'] = __('Only performer can manage files.', 'ppv-live-webcams') ;
-				break;
+				// check file upload permission
+				if ( ! $session->broadcaster && ! self::appRole( $userID, 'filesUpload', 0, $options ) ) {
+					$response['warning'] = __( 'Only performer or authorized users can upload files.', 'ppv-live-webcams' );
+					break;
 				}
-				*/
 
 				$room = $roomName;
 				if ( ! $room ) {
-					self::appFail( 'No room.' );
+					self::appFail( __( 'No room.', 'ppv-live-webcams' ) );
 				}
 
 				$response['_FILES'] = $_FILES;
 				// $response['files'] = $_POST['files'];
 
-				$destination = sanitize_text_field( $options['uploadsPath'] ) . "/$room/";
-				if ( ! file_exists( $destination ) ) {
-					mkdir( $destination );
+				$destination = self::h5v_safe_room_dir( $room, $options );
+				if ( ! $destination ) {
+					self::appFail( __( 'Invalid room storage path.', 'ppv-live-webcams' ) );
 				}
+				$destination .= '/';
 
 				$allowed = array( 'swf', 'jpg', 'jpeg', 'png', 'gif', 'txt', 'doc', 'docx', 'pdf', 'mp4', 'mp3', 'flv', 'avi', 'mpg', 'mpeg', 'webm', 'ppt', 'pptx', 'pps', 'ppsx', 'doc', 'docx', 'odt', 'odf', 'rtf', 'xls', 'xlsx' );
 
@@ -5248,7 +5555,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 							$filename = sanitize_file_name( $file['name'] );
 
 							if ( strstr( $filename, '.php' ) ) {
-								self::appFail( 'Bad.' );
+								self::appFail( __( 'Bad.', 'ppv-live-webcams' ) );
 							}
 
 							$filepath = $destination . $filename;
@@ -5262,7 +5569,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 									$errorUp = self::handle_upload( $file, $filepath ); // handle trough wp_handle_upload()
 									
 									if ( $errorUp ) {
-										$response['warning'] = ( $response['warning'] ? $response['warning'] . '; ' : '' ) . 'Error uploading ' . esc_html( $filename . ':' . $errorUp );
+										$response['warning'] = ( $response['warning'] ? $response['warning'] . '; ' : '' ) . __( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $filename . ':' . $errorUp );
 									} else {
 														//add file in chat
 														$message =  __('New file upload.', 'ppv-live-webcams');
@@ -5293,7 +5600,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'party_return':
 				if ( $session->meta ) {
-					$userMeta = unserialize( $session->meta );
+					$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 				}
 				if ( ! is_array( $userMeta ) ) {
 					$userMeta = array();
@@ -5320,6 +5627,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						'ID'        => intval( $userID ),
 						'name'      => $userName,
 						'sessionID' => intval( $nextSessionID ),
+						'sessionKey'=> self::h5v_app_session_key( $nextSession ),
 						'loggedIn'  => true,
 						'balance'   => number_format( self::balance( $userID, true, $options ), 2, '.', ''  ),
 						'cost'      => ( array_key_exists( 'cost', $userMeta ) ? $userMeta['cost'] : 0 ),
@@ -5338,7 +5646,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'party_leave':
 				if ( $session->meta ) {
-					$userMeta = unserialize( $session->meta );
+					$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 				}
 				if ( ! is_array( $userMeta ) ) {
 					$userMeta = array();
@@ -5364,7 +5672,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					if ($isPerformer) 
 					{
 						//performer next
-						self::autoMessage( 'Performer nexted: ' . $userName, $session, $privateUID, $messageMeta );
+						/* translators: %s: performer user name */
+						self::autoMessage( sprintf( __( 'Performer nexted: %s', 'ppv-live-webcams' ), $userName ), $session, $privateUID, $messageMeta );
 						
 						//close private with client
 						$sqlU = $wpdb->prepare("UPDATE `$table_private` SET status=%d, pedate=%d WHERE pid=%d AND status=%d AND cid=%d", 1, $ztime, $userID, 0, $privateUID);
@@ -5384,7 +5693,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					else
 					{
 						//client next
-						self::autoMessage( 'Client nexted: ' . $userName , $session, $privateUID, $messageMeta );
+						/* translators: %s: client user name */
+						self::autoMessage( sprintf( __( 'Client nexted: %s', 'ppv-live-webcams' ), $userName ), $session, $privateUID, $messageMeta );
 
 						//close private with performer
 						$sqlU = $wpdb->prepare("UPDATE `$table_private` SET status=%d, cedate=%d WHERE cid=%d AND client=%s AND status=%d AND pid=%d", 1, $ztime, $userID, $userName, 0, $privateUID);
@@ -5395,14 +5705,14 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						$wpdb->query($sqlU2);
 
 						//notify watch nexted
-						if ( $session->meta ) $userMeta = unserialize( $session->meta );
+						if ( $session->meta ) $userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 						if ( ! is_array( $userMeta ) ) $userMeta = array();
 						
 						if (isset($userMeta['watch'])) {
 							$otherSession = $wpdb->get_row($wpdb->prepare("SELECT * FROM $table_sessions WHERE id=%d", intval($userMeta['watch'])));
 						}
 						if ($otherSession) {
-							if ($otherSession->meta) $otherUserMeta = unserialize($otherSession->meta);
+							if ($otherSession->meta) $otherUserMeta = unserialize($otherSession->meta, array( 'allowed_classes' => false ));
 							if (!is_array($otherUserMeta)) $otherUserMeta = array();
 							$otherUserMeta['watchNexted'] = 1;
 
@@ -5417,7 +5727,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 												
 							if (!$nextSession) 
 							{
-								 $response['error'] = 'Could not create new client session!';
+								 $response['error'] = __( 'Could not create new client session!', 'ppv-live-webcams' );
 								 break;
 							}
 							else
@@ -5438,7 +5748,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 								}
 								else 
 								{
-									 $response['error'] = 'No performer match is available. Retry after some time. ' . $debugInfo;
+									 $response['error'] = __( 'No performer match is available. Retry after some time.', 'ppv-live-webcams' ) . ' ' . $debugInfo;
 									 $response['errorTask'] = 'next';
 									 break;
 									
@@ -5453,6 +5763,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 								'ID'        => intval( $userID ),
 								'name'      => $userName,
 								'sessionID' => intval( $nextSession->id ),
+								'sessionKey'=> self::h5v_app_session_key( $nextSession ),
 								'boothID' 	=> intval( $nextMatchID ),
 								'loggedIn'  => true,
 								'balance'   => number_format( self::balance( $userID, true, $options ), 2, '.', ''  ),
@@ -5472,7 +5783,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				
 				// party host?
 				if ( $session->meta ) {
-					$userMeta = unserialize( $session->meta );
+					$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 				}
 				if ( ! is_array( $userMeta ) ) {
 					$userMeta = array();
@@ -5517,6 +5828,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						'ID'        => intval( $userID ),
 						'name'      => $userName,
 						'sessionID' => intval( $nextSessionID ),
+						'sessionKey'=> self::h5v_app_session_key( $nextSession ),
 						'loggedIn'  => true,
 						'balance'   => number_format( self::balance( $userID, true, $options ), 2, '.', ''  ),
 						'cost'      => ( array_key_exists( 'cost', $userMeta ) ? $userMeta['cost'] : 0 ),
@@ -5539,7 +5851,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$external = ( $_POST['external'] == 'true' ? true : false );
 
 				if ( $session->meta ) {
-					$userMeta = unserialize( $session->meta );
+					$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 				}
 				if ( ! is_array( $userMeta ) ) {
 					$userMeta = array();
@@ -5558,14 +5870,9 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'snapshot':
 
-				$dir = $options['uploadsPath'];
-				if ( ! file_exists( $dir ) ) {
-					mkdir( $dir );
-				}
-
-				$dir .= "/$roomName";
-				if ( ! file_exists( $dir ) ) {
-					mkdir( $dir );
+				$dir = self::h5v_safe_room_dir( $roomName, $options );
+				if ( ! $dir ) {
+					self::appFail( __( 'Invalid room storage path.', 'ppv-live-webcams' ) );
 				}
 
 				$proom = '';
@@ -5583,16 +5890,17 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 					if (!$options['privateSnapshots']) break;
 
+					$proom = sanitize_file_name( $proom );
 					$dir .= "/$proom";
 					if ( ! file_exists( $dir ) ) {
-						mkdir( $dir );
+						wp_mkdir_p( $dir );
 					}
 
 				}
 
 				$dir .= "/_snapshots";
 				if ( ! file_exists( $dir ) ) {
-					mkdir( $dir );
+					wp_mkdir_p( $dir );
 				}
 
 				// get snapshot data from H5V and save into a png file
@@ -5638,7 +5946,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					mkdir( $dir );
 				}
 
-				$thumbFilename = "$dir/$roomName.jpg";
+				$thumbFilename = "$dir/" . self::h5v_safe_room_segment( $roomName ) . ".jpg";
 				imagecopyresampled( $tmp, $src, 0, 0, 0, 0, $thumbWidth, $thumbHeight, $width, $height );
 				imagejpeg( $tmp, $thumbFilename, 95 );
 
@@ -5669,6 +5977,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				{
 					case 'toyStatusChange':
 						if (!$options['lovense'] || $options['lovenseToy'] !='auto' ) break;
+						if ( ! $session->broadcaster ) break; // Only performer can change toy status
 
 						if (!isset($data['status'])) $data['status'] = 'off';
 						$toyStatus = $data['status'] == 'on' ? 1 : 0;
@@ -5684,7 +5993,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$connected = ( $_POST['connected'] == 'true' ? true : false );
 
 				if ( $session->meta ) {
-					$userMeta = unserialize( $session->meta );
+					$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 				}
 				if ( ! is_array( $userMeta ) ) {
 					$userMeta = array();
@@ -5800,7 +6109,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'goal_add':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 				if ( ! $session->broadcaster ) {
 					$response['warning'] = __( 'Only performer', 'ppv-live-webcams' );
@@ -5850,7 +6159,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'goals_reset':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 
 				// moderator
@@ -5877,7 +6186,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			case 'goal_complete':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 				if ( ! $session->broadcaster ) {
 					$response['warning'] = __( 'Only performer', 'ppv-live-webcams' );
@@ -5906,14 +6215,14 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 					$needUpdate['room'] = 1;
 				} else {
-					$response['warning'] = 'Goal index not found: ' . $ix;
+					$response['warning'] = __( 'Goal index not found:', 'ppv-live-webcams' ) . ' ' . $ix;
 				}
 
 				break;
 
 			case 'goal_delete':
 				if ( ! VW_H5V_DEVMODE && ! is_user_logged_in() ) {
-					self::appFail( 'Denied visitor.' . VW_H5V_DEVMODE );
+					self::appFail( __( 'Denied visitor.', 'ppv-live-webcams' ) . VW_H5V_DEVMODE );
 				}
 				if ( ! $session->broadcaster ) {
 					$response['warning'] = __( 'Only performer', 'ppv-live-webcams' );
@@ -5935,7 +6244,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					update_post_meta( $post->ID, 'goals', $goals );
 					$needUpdate['room'] = 1;
 				} else {
-					$response['warning'] = 'Goal index not found: ' . $ix;
+					$response['warning'] = __( 'Goal index not found:', 'ppv-live-webcams' ) . ' ' . $ix;
 				}
 
 				break;
@@ -5967,9 +6276,11 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$votes = get_post_meta( $postID, 'rateStarReview_votes', true);
 				if (!is_array($votes)) $votes = [];
 
+				// Track votes by userID to prevent manipulation
+				$voteKey = 'uid_' . $userID;
 				$voted = 0;
-				if ( in_array($userName, $votes) ) $voted = 1;
-				
+				if ( in_array($voteKey, $votes) ) $voted = 1;
+
 				if ($voted) $error = __('You already voted!', 'ppv-live-webcams' );
 
 				$category  = intval( $_POST['category'] ?? 0 );
@@ -5979,9 +6290,9 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					break;
 				}
 
-				
+
 				//add vote
-				if ( !in_array($userName, $votes) ) $votes[] = $userName;
+				if ( !in_array($voteKey, $votes) ) $votes[] = $voteKey;
 				update_post_meta( $postID, 'rateStarReview_votes', $votes);
 				update_post_meta( $postID, 'rateStarReview_voteCount', count($votes) );
 
@@ -5989,7 +6300,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				if ($category)
 				{
 					$votesCategory = get_post_meta( $postID, 'rateStarReview_votes' . $category, true);
-					if ( !in_array($userName, $votesCategory) ) $votesCategory[] = $userName;
+					if (!is_array($votesCategory)) $votesCategory = [];
+					if ( !in_array($voteKey, $votesCategory) ) $votesCategory[] = $voteKey;
 					update_post_meta( $postID, 'rateStarReview_votes' . $category, $votesCategory);
 					update_post_meta( $postID, 'rateStarReview_voteCount' . $category, count($votesCategory) );
 				}
@@ -6060,11 +6372,17 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$meta['image'] = $tipsURL . $image;
 				$meta['tip']   = true;
 
+				if ( $amount <= 0 ) {
+					$response['tipSuccess'] = 0;
+					$response['warning']    = __( 'Invalid tip amount.', 'ppv-live-webcams' );
+					break;
+				}
+
 				if ($privateSession) if ( isset($privateSession['id']) ) $meta['privateSession'] = $privateSession['id'];
 
 
 				if ( ! $label ) {
-					$error = 'No tip message!';
+					$error = __( 'No tip message!', 'ppv-live-webcams' );
 				}
 				$response['warning'] = $error;
 				
@@ -6084,7 +6402,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 					if ( $amount > $balance ) {
 						$response['tipSuccess'] = 0;
-						$response['warning']    = "Tip amount ($amount) greater than available balance ($balance)! Not processed.";
+						/* translators: 1: tip amount, 2: available balance */
+						$response['warning']    = sprintf( __( 'Tip amount (%1$s) greater than available balance (%2$s)! Not processed.', 'ppv-live-webcams' ), $amount, $balance );
 					} else {
 
 						$ztime = time();
@@ -6095,10 +6414,12 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						$response['tipPaid'] = $paid;
 
 						// checking
-						$roomOptions = unserialize( $session->roptions );
-						$checkin     = $roomOptions['checkin'];
+						$roomOptions = unserialize( $session->roptions, array( 'allowed_classes' => false ) );
+						$checkin     = is_array( $roomOptions ) ? ( $roomOptions['checkin'] ?? array() ) : array();
 						
-						if ( $checkin ) {
+						// Default to the legacy shared-tip behavior until an administrator explicitly disables it.
+						$shareTipsWithCheckins = ! array_key_exists( 'shareTipsWithCheckins', $options ) || self::is_true( $options['shareTipsWithCheckins'] );
+						if ( $shareTipsWithCheckins && $checkin ) {
 
 							if ( ! is_array( $checkin ) ) {
 								$checkin = array( $checkin );
@@ -6131,7 +6452,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 																					
 							}
 						} else {
-							// single performer earning
+							// Single performer earning, or the room host's full share when tip sharing is disabled.
+							$targetID = intval( $post->post_author );
 							$received = number_format( $amount * $options['tipRatio'], 2, '.', '' );
 							self::transaction( 'ppv_tip_earn', $targetID, $received, __( 'Tip from', 'ppv-live-webcams' ) . ' ' . $userName . ' (' . $label . ')' .  ' @<a href="' . self::roomURL( $post->post_title ) . '">' . esc_html($post->post_title). '</a>', $ztime );							
 							
@@ -6209,7 +6531,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 				$wpdb->query( $wpdb->prepare("UPDATE `$table_private` SET status = %d WHERE status = %d AND rid = %d AND pid = %d AND cid = %d", 1, 0, $postID, $pid, $cid) );
 
-				self::autoMessage( 'Closed private session.', $session, $action_privateUID, $messageMeta );
+				self::autoMessage( __( 'Closed private session.', 'ppv-live-webcams' ), $session, $action_privateUID, $messageMeta );
 
 				// return to public room
 				$response['room'] = self::appPublicRoom( $post, $session, $options, __( 'You closed private call.', 'ppv-live-webcams' ), $public_room, $requestUID );
@@ -6259,7 +6581,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$response['actionS'] = $actionS;
 
 				if ( ! $actionS ) {
-					$response['warning'] = 'Action not found, to answer: ' . $action_ID  . '/' . $action_answer ;
+					$response['warning'] = __( 'Action not found, to answer:', 'ppv-live-webcams' ) . ' ' . $action_ID  . '/' . $action_answer ;
 					break;
 				}
 
@@ -6285,10 +6607,10 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					$response['room'] = self::appPrivateRoom( $post, $session, $actionS->user_id, $action_ID, $options );
 
 					if ( ! $requestUID ) {
-						self::autoMessage( 'Accepted private session.', $session );
+						self::autoMessage( __( 'Accepted private session.', 'ppv-live-webcams' ), $session );
 					}
 					
-					self::autoMessage( 'Started private session.', $session, $actionS->user_id, $messageMeta );
+					self::autoMessage( __( 'Started private session.', 'ppv-live-webcams' ), $session, $actionS->user_id, $messageMeta );
 				}
 
 				$response['updateID'] = $wpdb->update_id ?? 0;
@@ -6305,8 +6627,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					break;
 				}
 
-				$action_userID   = intval( $action['userID'] );
-				$action_roomID   = intval( $action['roomID'] );
+				$action_userID   = $userID; // Use session userID, not user-supplied value
+				$action_roomID   = $roomID; // Use session roomID, not user-supplied value
 				$action_action   = sanitize_text_field( $action['action'] );
 				$action_targetID = intval( $action['targetID'] );
 
@@ -6324,7 +6646,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$response['insertID'] = $wpdb->insert_id;
 
 				if ( ! $requestUID ) {
-					self::autoMessage( 'Request private session.', $session );
+					self::autoMessage( __( 'Request private session.', 'ppv-live-webcams' ), $session );
 				}
 
 				break;
@@ -6356,7 +6678,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				}
 
 				$messageText       = wp_encode_emoji( sanitize_textarea_field( $message['text'] ) );
-				$messageUser       = sanitize_text_field( $message['userName'] );
+				$messageUser       = $userName; // Use session username, not user-supplied value
 				$messageUserAvatar = esc_url_raw( $message['userAvatar'] );
 
 				$meta  = array(
@@ -6401,19 +6723,19 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 				
 				$messageText       = wp_encode_emoji( sanitize_textarea_field( $message['text'] ?? '' ) );
-				$messageUser       = sanitize_text_field( $message['userName'] ?? '' );
+				$messageUser       = $userName; // Use session username, not user-supplied value
 				$messageUserAvatar = esc_url_raw( $message['userAvatar'] ?? '' );
 
 				$meta  = array(
 					'userAvatar'     => $messageUserAvatar,
 				);
-		
-				if ( isset( $message[ 'language' ] ) ) 
+
+				if ( isset( $message[ 'language' ] ) )
 				{
 					$meta[ 'language' ] = sanitize_text_field( $message[ 'language' ] );
 					$meta[ 'flag' ] = sanitize_text_field( $message[ 'flag' ] );
 				}
-				
+
 						// get paid
 							$messagesCost = floatval( get_post_meta( $postID, 'question_price', true ) );
 							if ( ! $messagesCost ) {
@@ -6470,7 +6792,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				}
 
 				$messageText       =  wp_encode_emoji( sanitize_textarea_field( $message['text'] ) );
-				$messageUser       = sanitize_text_field( $message['userName'] );
+				$messageUser       = $userName; // Use session username, not user-supplied value
 				$messageUserAvatar = esc_url_raw( $message['userAvatar'] );
 
 				$meta  = array(
@@ -6528,20 +6850,16 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 							}
 						}
 
-						$dir = $options['uploadsPath'];
-						if ( ! file_exists( $dir ) ) {
-							mkdir( $dir );
-						}
-
-						$dir .= "/$roomName";
-						if ( ! file_exists( $dir ) ) {
-							mkdir( $dir );
+						$dir = self::h5v_safe_room_dir( $roomName, $options );
+						if ( ! $dir ) {
+							self::appFail( __( 'Invalid room storage path.', 'ppv-live-webcams' ) );
 						}
 
 						if ( $proom ?? false) {
+							$proom = sanitize_file_name( $proom );
 							$dir .= "/$proom";
 							if ( ! file_exists( $dir ) ) {
-								mkdir( $dir );
+								wp_mkdir_p( $dir );
 							}
 						}
 
@@ -6636,7 +6954,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 				// meta
 				if ( $sqlRow->meta ) {
-					$meta = unserialize( $sqlRow->meta );
+					$meta = unserialize( $sqlRow->meta, array( 'allowed_classes' => false ) );
 					foreach ( $meta as $key => $value ) {
 						$item[ $key ] = $value;
 					}
@@ -6705,7 +7023,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 				// meta
 				if ( $sqlRow->meta ) {
-					$item['meta'] = unserialize( $sqlRow->meta );
+					$item['meta'] = unserialize( $sqlRow->meta, array( 'allowed_classes' => false ) );
 				}
 
 				// replying to sender and also moving sender to private room
@@ -6769,7 +7087,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		if ( $options['videochatNext'] && $party ) {
 
 			if ( $session->meta ) {
-				$userMeta = unserialize( $session->meta );
+				$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 			}
 			if ( ! is_array( $userMeta ) ) {
 				$userMeta = array();
@@ -6804,6 +7122,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						'ID'        => intval( $userID ),
 						'name'      => $userName,
 						'sessionID' => intval( $nextSessionID ),
+						'sessionKey'=> self::h5v_app_session_key( $nextSession ),
 						'loggedIn'  => true,
 						'balance'   => number_format( self::balance( $userID, true, $options ), 2, '.', ''  ),
 						'cost'      => ( array_key_exists( 'cost', $userMeta ) ? $userMeta['cost'] : 0 ),
@@ -6871,7 +7190,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 			}
 
 			if ( $balance < 0 ) {
-				$response['error'] = 'Error: Negative balance. Can be a result of enabling cache for user requests. Contact site administrator to review and fix balance.';
+				$response['error'] = __( 'Error: Negative balance. Can be a result of enabling cache for user requests. Contact site administrator to review and fix balance.', 'ppv-live-webcams' );
 			}
 
 			// low balance notification for users only

@@ -17,7 +17,7 @@ class liveWebcamsGroup extends BP_Group_Extension {
 
 
 	public function __construct() {
-		 $this->name = 'Webcams';
+		 $this->name = __( 'Webcams', 'ppv-live-webcams' );
 		$this->slug  = 'webcams';
 
 		$this->create_step_position = 21;
@@ -123,10 +123,10 @@ class liveWebcamsGroup extends BP_Group_Extension {
 				VWliveWebcams::billSessions();
 
 			} else {
-				echo 'Error: Could not create room!';
+				echo esc_html__( 'Error: Could not create room!', 'ppv-live-webcams' );
 			}
 		} else {
-			echo 'Error: Live Webcams plugin not loaded.';
+			echo esc_html__( 'Error: Live Webcams plugin not loaded.', 'ppv-live-webcams' );
 		}
 
 	}

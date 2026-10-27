@@ -67,9 +67,9 @@ trait Streams {
 
 	$token = sanitize_text_field($_POST['token'] ?? '');
 
-	if (!$token || $token != $options['vwsToken']) {
-		echo json_encode( ['deny' => 1, 'info' => 'Invalid account token: ' . $token, 'POST' => $_POST] );
-		exit();
+	if ( ! $token || empty( $options['vwsToken'] ) || ! hash_equals( (string) $options['vwsToken'], $token ) ) {
+		// Never reflect credentials or request data from this unauthenticated endpoint.
+		wp_send_json( array( 'deny' => 1 ), 403 );
 	}
 
 	self::requirementMet( 'rtmp_status' );
@@ -81,7 +81,7 @@ trait Streams {
 
 					fputs( $dfile, 'VideoWhisper Log for RTMP Streams' . "\r\n" );
 					fputs( $dfile, 'Server Date: ' . "\r\n" . date( 'D M j G:i:s T Y' ) . "\r\n" );
-					fputs( $dfile, '$_POST:' . "\r\n" . json_encode( $_POST ) );
+					fputs( $dfile, '$_POST keys:' . "\r\n" . wp_json_encode( array_keys( $_POST ) ) );
 
 					
 					
@@ -135,7 +135,7 @@ trait Streams {
 						$table_sessions = $wpdb->prefix . 'vw_vmls_sessions';
 
 						if ( $session->meta ) {
-							$userMeta = unserialize( $session->meta );
+							$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 						}
 						if ( ! is_array( $userMeta ) ) {
 							$userMeta = array();
@@ -153,7 +153,8 @@ trait Streams {
 
 						if ( $options['bannedNames'] ) {
 							if ( $ban = self::containsAny( $r, $options['bannedNames'] ) ) {
-								$disconnect = "Room name banned ($ban)!";
+								/* translators: %s: banned word found in the room name */
+								$disconnect = sprintf( __( 'Room name banned (%s)!', 'ppv-live-webcams' ), $ban );
 							}
 						}
 
@@ -210,7 +211,7 @@ trait Streams {
 		$token = sanitize_text_field($_POST['token'] ?? '');
 		$stream = sanitize_text_field($_POST['stream'] ?? '');
 
-		if (!$token || $token != $options['vwsToken']) {
+		if ( ! $token || empty( $options['vwsToken'] ) || ! hash_equals( (string) $options['vwsToken'], (string) $token ) ) {
 			echo json_encode(['deny' => 1, 'info' => 'Invalid account token']);
 			exit();
 		}
@@ -228,8 +229,8 @@ trait Streams {
 		}
 
 		$result= [];
-		$result['broadcastPin'] = self::getPin($user->ID, 'broadcast', $options);
-		$result['playbackPin'] = self::getPin($user->ID, 'playback', $options);
+		$result['broadcastPin'] = (string) self::getPin($user->ID, 'broadcast', $options);
+		$result['playbackPin'] = (string) self::getPin($user->ID, 'playback', $options);
 		$result['uid'] = $user->ID;
 
 	 	echo json_encode($result);
@@ -277,11 +278,11 @@ trait Streams {
 
 		if ( !$options ) $options = self::getOptions();
 
-		if ( !$options['reStreams'] ) return 'ReStreaming disabled from settings.';
+		if ( !$options['reStreams'] ) return esc_html__( 'ReStreaming disabled from settings.', 'ppv-live-webcams' );
 
 		if (!$post) $post = get_post($postID);
 
-		if ( !file_exists( $options['streamsPath'] ) ) return 'Configured streams path does not exist!';
+		if ( !file_exists( $options['streamsPath'] ) ) return esc_html__( 'Configured streams path does not exist!', 'ppv-live-webcams' );
 
 		$reStreams = get_post_meta( $postID, 'reStreams', true );
 
@@ -401,10 +402,20 @@ static function restreamPause( $postID, $options ) {
 static function restreamTest($address, $options = null)
 {
 
-	if (!$address) return 'Missing address!';
+	if (!$address) return __( 'Missing address!', 'ppv-live-webcams' );
 	if (!$options) $options = self::getOptions();
 
 			list($addressProtocol) = explode( ':', strtolower( $address ) );
+
+			// Validate address protocol to prevent command injection
+			$allowedProtocols = array( 'rtsp', 'rtmp', 'rtmps', 'http', 'https', 'rtp', 'udp', 'tcp', 'srt', 'mms', 'mmsh' );
+			if ( ! in_array( $addressProtocol, $allowedProtocols ) ) {
+				/* translators: 1: stream protocol entered, 2: comma separated list of allowed protocols */
+				return sprintf( __( 'Error - Invalid stream protocol: %1$s. Allowed: %2$s', 'ppv-live-webcams' ), esc_html( $addressProtocol ), implode( ', ', $allowedProtocols ) );
+			}
+
+			// Sanitize address for shell usage
+			$escapedAddress = escapeshellarg( $address );
 
 
 			// try to retrieve a snapshot
@@ -420,7 +431,8 @@ static function restreamTest($address, $options = null)
 
 			if ( ! file_exists( $dir ) ) {
 				$error = error_get_last();
-				return 'Error - Folder does not exist and could not be created: ' . $dir . ' - ' . $error['message'];
+				/* translators: 1: folder path, 2: error message */
+				return sprintf( __( 'Error - Folder does not exist and could not be created: %1$s - %2$s', 'ppv-live-webcams' ), $dir, $error['message'] );
 			}
 
 			$stream = 'stream' . time();
@@ -441,11 +453,11 @@ static function restreamTest($address, $options = null)
 				$cmdP = '-rtsp_transport tcp'; // use tcp for rtsp
 			}
 
-			$cmd = $options['ffmpegSnapshotTimeout'] . ' ' . $options['ffmpegPath'] . " -y -frames 1 \"$filename\" $cmdP $cmdT -i \"" . $address . "\" >&$log_file  ";
+			$cmd = escapeshellcmd( $options['ffmpegSnapshotTimeout'] . ' ' . $options['ffmpegPath'] ) . " -y -frames 1 " . escapeshellarg($filename) . " $cmdP $cmdT -i " . $escapedAddress . " >" . escapeshellarg($log_file) . " 2>&1 ";
 
 			// echo $cmd;
 			if ( $options['enable_exec'] ) exec( $cmd, $output, $returnvalue );
-			if ( $options['enable_exec'] ) exec( "echo '$cmd' >> $log_file_cmd", $output, $returnvalue );
+			if ( $options['enable_exec'] ) file_put_contents( $log_file_cmd, $cmd . "\n", FILE_APPEND );
 
 			$lastLog = $options['uploadsPath'] . '/lastLog-streamTryTCP.txt';
 			self::varSave(
@@ -464,11 +476,11 @@ static function restreamTest($address, $options = null)
 
 			// try also try over udp without $cmdP
 			if ( ! file_exists( $filename ) ) {
-				$cmd = $options['ffmpegSnapshotTimeout'] . ' ' . $options['ffmpegPath'] . " -y -frames 1 \"$filename\" $cmdT -i \"" . $address . "\" >&$log_file  ";
+				$cmd = escapeshellcmd( $options['ffmpegSnapshotTimeout'] . ' ' . $options['ffmpegPath'] ) . " -y -frames 1 " . escapeshellarg($filename) . " $cmdT -i " . $escapedAddress . " >" . escapeshellarg($log_file) . " 2>&1 ";
 
 				// echo $cmd;
 				if ( $options['enable_exec'] ) exec( $cmd, $output, $returnvalue );
-				if ( $options['enable_exec'] ) exec( "echo '$cmd' >> $log_file_cmd", $output, $returnvalue );
+				if ( $options['enable_exec'] ) file_put_contents( $log_file_cmd, $cmd . "\n", FILE_APPEND );
 
 				$lastLog = $options['uploadsPath'] . '/lastLog-streamTryUDP.txt';
 				self::varSave(
@@ -488,16 +500,17 @@ static function restreamTest($address, $options = null)
 			// failed
 			if ( ! file_exists( $filename ) ) {
 
-				$htmlCode .= 'Snapshot could not be retrieved from ' . $addressProtocol . ': ' . $address . $devInfo  ;
+				/* translators: 1: stream protocol, 2: stream address */
+				$htmlCode .= sprintf( __( 'Snapshot could not be retrieved from %1$s: %2$s', 'ppv-live-webcams' ), $addressProtocol, $address ) . $devInfo;
 			}
 			else
 			{
 			$previewSrc = self::path2url( $filename );
-			$htmlCode .= '<br>A snapshot was retrieved: <br> <IMG class="ui rounded image big" SRC="' . $previewSrc . '"><br>' . $devInfo;
+			$htmlCode .= '<br>' . __( 'A snapshot was retrieved:', 'ppv-live-webcams' ) . ' <br> <IMG class="ui rounded image big" SRC="' . $previewSrc . '"><br>' . $devInfo;
 
 
 			//retrieve info
-			$command = $options['ffmpegPath'] . ' -probesize 5M -analyzeduration 5M -t 5 -i "'. $address . '" -f null -hide_banner -y /dev/null 2>&1';
+			$command = escapeshellcmd( $options['ffmpegPath'] ) . ' -probesize 5M -analyzeduration 5M -t 5 -i ' . $escapedAddress . ' -f null -hide_banner -y /dev/null 2>&1';
 			$output = shell_exec($command);
 
 			$htmlCode .= '<br>Command: ' . $command;
@@ -529,11 +542,11 @@ static function restreamTest($address, $options = null)
 				$totalBitrate = round($totalBitrate / 1024); // Convert to kbps
 			}
 
-			$htmlCode .= "<br>Video Codec: " . ($videoCodec ?: 'n/a') . "\n";
+			$htmlCode .= '<br>' . __( 'Video Codec:', 'ppv-live-webcams' ) . ' ' . ($videoCodec ?: 'n/a') . "\n";
 
-			$htmlCode .= "<br>Audio Codec: " . ($audioCodec ?: 'n/a') . "\n";
+			$htmlCode .= '<br>' . __( 'Audio Codec:', 'ppv-live-webcams' ) . ' ' . ($audioCodec ?: 'n/a') . "\n";
 
-			$htmlCode .= "<br>Total Bitrate: " . ($totalBitrate ?: 'n/a') . " kb/s\n";
+			$htmlCode .= '<br>' . __( 'Total Bitrate:', 'ppv-live-webcams' ) . ' ' . ($totalBitrate ?: 'n/a') . " kb/s\n";
 
 			}
 
@@ -559,7 +572,9 @@ static function restreamTest($address, $options = null)
 
 			$lastUpdate = intval( get_user_meta( $user->ID, 'vwActivityPost', true ) );
 
-			if ( $lastUpdate < time() - intval( $options['activityCooldown'] ) ) {
+			if ( $lastUpdate < time() - intval( $options['activityCooldown'] ) )
+			if ( get_post_meta( $postID, 'hasThumb', true ) || has_post_thumbnail( $postID ) ) //only if has thumbnail
+			{
 
 				$post = get_post( $postID );
 				$mode = get_post_meta( $postID, 'groupMode', true );
@@ -641,9 +656,9 @@ static function restreamTest($address, $options = null)
 			$address = $destination['address'];
 
 			// detect push process - cancel if already started and disabled
-			$cmd = "ps auxww | grep '$address'";
+			$cmd = 'ps auxww | grep ' . escapeshellarg( $address );
 			if ( $options['enable_exec'] ) {
-				exec( escapeshellcmd( $cmd ), $output, $returnvalue );
+				exec( $cmd, $output, $returnvalue );
 			}
 
 			$pushing = 0;
@@ -675,7 +690,7 @@ static function restreamTest($address, $options = null)
 				$streamQuery = self::webrtcStreamQuery( $session->uid, $postID, 0, $stream, $options, 1, $session->room );
 
 				// usually webrtc
-				$cmd = $options['ffmpegPath'] . ' -y -i "' . $options['rtsp_server'] . '/' . $streamQuery . '" ' . $options['pushTranscode'] . " -f flv \"$address\" >&$log_file & ";
+				$cmd = escapeshellcmd( $options['ffmpegPath'] ) . ' -y -i ' . escapeshellarg( $options['rtsp_server'] . '/' . $streamQuery ) . ' ' . $options['pushTranscode'] . ' -f flv ' . escapeshellarg( $address ) . ' >' . escapeshellarg( $log_file ) . ' 2>&1 & ';
 			} else // type == 'rtmp'
 				{
 
@@ -688,7 +703,7 @@ static function restreamTest($address, $options = null)
 					$rtmpAddressView = $roomRTMPserver;
 				}
 
-				$cmd = $options['ffmpegPath'] . ' -y -i "' . $rtmpAddressView . '/' . $stream . "\" -c:v copy -c:a copy -f flv \"$address\" >&$log_file & ";
+				$cmd = escapeshellcmd( $options['ffmpegPath'] ) . ' -y -i ' . escapeshellarg( $rtmpAddressView . '/' . $stream ) . ' -c:v copy -c:a copy -f flv ' . escapeshellarg( $address ) . ' >' . escapeshellarg( $log_file ) . ' 2>&1 & ';
 			}
 
 			$cmd = 'nice ' . $cmd;
@@ -750,7 +765,7 @@ static function restreamTest($address, $options = null)
 			} elseif ( $streamRecordAll ) {
 				// only if this specific user is in private
 				if ( $session->meta ) {
-					$userMeta = unserialize( $session->meta );
+					$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 				}
 				if ( ! is_array( $userMeta ) ) {
 					$userMeta = array();
@@ -782,9 +797,9 @@ static function restreamTest($address, $options = null)
 		$log_file .= $filepath . '.log';
 
 		// detect recording process - cancel if already started and disabled
-		$cmd = "ps auxww | grep '_recordings/$stream'";
+		$cmd = 'ps auxww | grep ' . escapeshellarg( '_recordings/' . $stream );
 		if ( $options['enable_exec'] ) {
-			exec( escapeshellcmd( $cmd ), $output, $returnvalue );
+			exec( $cmd, $output, $returnvalue );
 		}
 
 		$recording = 0;
@@ -814,7 +829,7 @@ static function restreamTest($address, $options = null)
 
 			$input = $options['rtsp_server'] . '/' . $streamQuery;
 			// usually webrtc
-			$cmd = $options['ffmpegPath'] . ' -y -i "' . $input . "\" -c:v copy -c:a copy \"$filepath.webm\" >&$log_file & ";
+			$cmd = escapeshellcmd( $options['ffmpegPath'] ) . ' -y -i ' . escapeshellarg( $input ) . ' -c:v copy -c:a copy ' . escapeshellarg( $filepath . '.webm' ) . ' >' . escapeshellarg( $log_file ) . ' 2>&1 & ';
 		} else // type == 'rtmp'
 			{
 
@@ -829,7 +844,7 @@ static function restreamTest($address, $options = null)
 
 			$input = $rtmpAddressView . '/' . $stream;
 
-			$cmd = $options['ffmpegPath'] . ' -y -i "' . $input . "\" -c:v copy -c:a copy \"$filepath.mp4\" >&$log_file & ";
+			$cmd = escapeshellcmd( $options['ffmpegPath'] ) . ' -y -i ' . escapeshellarg( $input ) . ' -c:v copy -c:a copy ' . escapeshellarg( $filepath . '.mp4' ) . ' >' . escapeshellarg( $log_file ) . ' 2>&1 & ';
 		}
 
 		$cmd = 'nice ' . $cmd;
@@ -907,9 +922,9 @@ static function restreamTest($address, $options = null)
 		}
 
 		// detect recording process - cancel if already started and disabled
-		$cmd = "ps auxww | grep '$room/_recordings/_stacked'";
+		$cmd = 'ps auxww | grep ' . escapeshellarg( $room . '/_recordings/_stacked' );
 		if ( $options['enable_exec'] ) {
-			exec( escapeshellcmd( $cmd ), $output, $returnvalue );
+			exec( $cmd, $output, $returnvalue );
 		}
 
 		$recording = 0;
@@ -937,7 +952,7 @@ static function restreamTest($address, $options = null)
 		$count  = 0;
 
 		foreach ( $recStack as $stream => $params ) {
-			$inputs .= ' -i "' . $params['input'] . '" ';
+			$inputs .= ' -i ' . escapeshellarg( $params['input'] ) . ' ';
 			if ( ! $type ) {
 				$type = $params['type'];
 			}
@@ -957,14 +972,14 @@ static function restreamTest($address, $options = null)
 		}
 
 		if ( $type == 'rtsp' ) {
-			$outputs .= ' "' . $filepath . '.webm"';
+			$outputs .= ' ' . escapeshellarg( $filepath . '.webm' );
 		} else {
-			$outputs .= ' "' . $filepath . '.mp4"';
+			$outputs .= ' ' . escapeshellarg( $filepath . '.mp4' );
 		}
 
 		// https://ottverse.com/stack-videos-horizontally-vertically-grid-with-ffmpeg/
 
-		$cmd = $options['ffmpegPath'] . ' -y ' . $inputs . ' -filter_complex hstack=inputs=' . $count . ' ' . $outputs . ' >&' . $log_file . ' & ';
+		$cmd = escapeshellcmd( $options['ffmpegPath'] ) . ' -y ' . $inputs . ' -filter_complex hstack=inputs=' . intval( $count ) . ' ' . $outputs . ' >' . escapeshellarg( $log_file ) . ' 2>&1 & ';
 
 		$cmd = 'nice ' . $cmd;
 
@@ -1033,18 +1048,18 @@ static function restreamTest($address, $options = null)
 
 		//$verbose only in backend (displays api secret)
 
-		if (!$image || !$postID) return 'Missing image or postID!';
+		if (!$image || !$postID) return __( 'Missing image or postID!', 'ppv-live-webcams' );
 		if (!$options) $options = self::getOptions();
-		if (!$options['sightengine']) return 'Sightengine moderation not enabled!';  
+		if (!$options['sightengine']) return __( 'Sightengine moderation not enabled!', 'ppv-live-webcams' );  
 
 		//sightengine integration
-		if (!$options['sightengineUser'] || !$options['sightengineSecret']) return 'No Sightengine API credentials!';
-		if (!function_exists('curl_init')) return 'No cURL support!' ;
+		if (!$options['sightengineUser'] || !$options['sightengineSecret']) return __( 'No Sightengine API credentials!', 'ppv-live-webcams' );
+		if (!function_exists('curl_init')) return __( 'No cURL support!', 'ppv-live-webcams' );
 
 		$htmlCode = '';
 
 		$lastCheck = intval(get_post_meta($postID, 'sighengineLast', true));
-		if (time() - $lastCheck < intval($options['sightengineInterval'])) return 'Recent check: ' . $lastCheck; 
+		if (time() - $lastCheck < intval($options['sightengineInterval'])) return __( 'Recent check:', 'ppv-live-webcams' ) . ' ' . $lastCheck; 
 
 		$params = array(
 			'url' => self::path2url($image) . '?time=' . time(),
@@ -1109,7 +1124,7 @@ static function restreamTest($address, $options = null)
 
 					}
 				}
-			}else $htmlCode .= '<br>Error: No models to detect: ' . $options['sightengineDetect'];
+			}else $htmlCode .= '<br>' . __( 'Error: No models to detect:', 'ppv-live-webcams' ) . ' ' . $options['sightengineDetect'];
 
 			if ($detected)
 			{
@@ -1221,20 +1236,20 @@ static function restreamTest($address, $options = null)
 			if ( $streamProtocol == 'rtsp' ) {
 				$cmdP = '-rtsp_transport tcp'; // use tcp for rtsp
 			}
-			$cmd = 'timeout -s KILL 10 ' . $options['ffmpegPath'] . " -y -frames 1 \"$filename\" $cmdP -i \"" . $streamAddress . "\" >&$log_file  ";
+			$cmd = 'timeout -s KILL 10 ' . escapeshellcmd( $options['ffmpegPath'] ) . ' -y -frames 1 ' . escapeshellarg( $filename ) . " $cmdP -i " . escapeshellarg( $streamAddress ) . ' >' . escapeshellarg( $log_file ) . ' 2>&1 ';
 		} elseif ( $streamProtocol == 'rtsp' ) {
 			$userID      = 0;
 			$streamQuery = self::webrtcStreamQuery( $userID, $postID, 0, $stream, $options, 1, $room );
 
 			// usually webrtc, UDP times out
-			$cmd = 'timeout -s KILL 10 ' . $options['ffmpegPath'] . " -f image2 -vframes 1 \"$filename\" -y -i \"" . $options['rtsp_server'] . '/' . $streamQuery . "\" >&$log_file & ";
+			$cmd = 'timeout -s KILL 10 ' . escapeshellcmd( $options['ffmpegPath'] ) . ' -f image2 -vframes 1 ' . escapeshellarg( $filename ) . ' -y -i ' . escapeshellarg( $options['rtsp_server'] . '/' . $streamQuery ) . ' >' . escapeshellarg( $log_file ) . ' 2>&1 & ';
 		} else {
 			if ($options['rtmpServer'] == 'videowhisper')
 			{
 				//wp get user id by slug = $stream
 				$user = get_user_by('slug', $stream);
 				if ($user) $userID = $user->ID; else $userID = 0;
-				$rtmpAddressView = trim($options['videowhisperHLS']) .'/' . trim($options['vwsAccount']). '/'.  $stream. '/index.m3u8?pin=' . self::getPin($userID, 'playback', $options) . '&token=' . $options['vwsToken'];  
+				$rtmpAddressView = trim($options['videowhisperHLS']) .'/' . trim($options['vwsAccount']). '/'.  $stream. '/index.m3u8?pin=' . self::getPin($userID, 'playback', $options);  
 			}
 			elseif ( $options['externalKeysTranscoder'] ) {
 				$keyView         = md5( 'vw' . $options['webKey'] . $postID );
@@ -1243,7 +1258,7 @@ static function restreamTest($address, $options = null)
 				$rtmpAddressView = $roomRTMPserver;
 			}
 
-			$cmd = 'timeout -s KILL 5 ' . $options['ffmpegPath'] . " -i \"" . $rtmpAddressView . '/' . $stream . "\" -frames:v 1 -y -f image2 -update 1 \"$filename\" >&$log_file & ";
+			$cmd = 'timeout -s KILL 5 ' . escapeshellcmd( $options['ffmpegPath'] ) . ' -i ' . escapeshellarg( $rtmpAddressView . '/' . $stream ) . ' -frames:v 1 -y -f image2 -update 1 ' . escapeshellarg( $filename ) . ' >' . escapeshellarg( $log_file ) . ' 2>&1 & ';
 		}
 
 		// start and log snapshot process
@@ -1526,9 +1541,9 @@ static function webcamThumbCode( $postID, $name, $options, $snapshot, $optionsVS
 			$streamQuery = self::webrtcStreamQuery( $performerUserID, $postID, 1, $stream_webrtc, $options, 1, $room );
 
 			// detect transcoding process - cancel if already started
-			$cmd = "ps aux | grep '/$streamQuery '";
+			$cmd = 'ps aux | grep ' . escapeshellarg( '/' . $streamQuery . ' ' );
 			if ( $options['enable_exec'] ) {
-				exec( escapeshellcmd( $cmd ), $output, $returnvalue );
+				exec( $cmd, $output, $returnvalue );
 			}
 
 			$transcoding = 0;
@@ -1557,9 +1572,9 @@ static function webcamThumbCode( $postID, $name, $options, $snapshot, $optionsVS
 					// detect webrtc stream info
 					$log_file = $upath . 'streaminfo-webrtc.log';
 
-					$cmd = 'timeout -s KILL 3 ' . $options['ffmpegPath'] . ' -y -i "' . $options['rtsp_server'] . '/' . $stream . '" 2>&1 ';
+					$cmd = 'timeout -s KILL 3 ' . escapeshellcmd( $options['ffmpegPath'] ) . ' -y -i ' . escapeshellarg( $options['rtsp_server'] . '/' . $stream ) . ' 2>&1 ';
 					if ( $options['enable_exec'] ) {
-						exec( escapeshellcmd( $cmd ), $output, $returnvalue );
+						exec( $cmd, $output, $returnvalue );
 					}
 					$info = implode( "\n", $output );
 
@@ -1596,14 +1611,14 @@ static function webcamThumbCode( $postID, $name, $options, $snapshot, $optionsVS
 				$log_file = $upath . 'transcode_webrtc-webrtc.log';
 
 				if ( $videoCodec && $audioCodec ) {
-					$cmd = $options['ffmpegPath'] . ' ' . $options['ffmpegTranscodeRTC'] .
-						' -threads 1 -f rtsp "' . $options['rtsp_server_publish'] . '/' . $streamQuery .
-						'" -i "' . $options['rtsp_server'] . '/' . $stream . "\" >&$log_file & ";
+					$cmd = escapeshellcmd( $options['ffmpegPath'] ) . ' ' . $options['ffmpegTranscodeRTC'] .
+						' -threads 1 -f rtsp ' . escapeshellarg( $options['rtsp_server_publish'] . '/' . $streamQuery ) .
+						' -i ' . escapeshellarg( $options['rtsp_server'] . '/' . $stream ) . ' >' . escapeshellarg( $log_file ) . ' 2>&1 & ';
 
 					// echo $cmd;
 					file_put_contents( $log_file, "\n\nCMD: " . $cmd, FILE_APPEND );
 					if ( $options['enable_exec'] ) {
-						exec( escapeshellcmd( $cmd ), $output, $returnvalue );
+						exec( $cmd, $output, $returnvalue );
 					}
 
 					update_post_meta( $postID, 'stream-webrtc', $stream_webrtc );
@@ -1743,9 +1758,9 @@ static function webcamThumbCode( $postID, $name, $options, $snapshot, $optionsVS
 		}
 
 			// detect transcoding process
-			$cmd = "ps aux | grep '/i_$stream -i rtmp'";
+			$cmd = 'ps aux | grep ' . escapeshellarg( '/i_' . $stream . ' -i rtmp' );
 		if ( $options['enable_exec'] ) {
-			exec( escapeshellcmd( $cmd ), $output, $returnvalue );
+			exec( $cmd, $output, $returnvalue );
 		}
 		// var_dump($output);
 
@@ -1762,9 +1777,9 @@ static function webcamThumbCode( $postID, $name, $options, $snapshot, $optionsVS
 			if ( $privateShow ) {
 				if ( ! $options['transcodeShows'] ) {
 							// close transcoding
-							$cmd = "ps aux | grep '/i_$stream -i rtmp'";
+							$cmd = 'ps aux | grep ' . escapeshellarg( '/i_' . $stream . ' -i rtmp' );
 					if ( $options['enable_exec'] ) {
-						exec( escapeshellcmd( $cmd ), $output, $returnvalue );
+						exec( $cmd, $output, $returnvalue );
 					}
 							// var_dump($output);
 
@@ -1825,9 +1840,6 @@ static function webcamThumbCode( $postID, $name, $options, $snapshot, $optionsVS
 
 			$log_file = $upath . $stream . '_streaminfo.log';
 
-			// $swfurl = plugin_dir_url(__FILE__) . 'videowhisper/live_video.swf';
-
-			// $cmd = $options['ffmpegPath'] .' -y -rtmp_pageurl "http://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] . '" -rtmp_swfurl "' . $swfurl .'" -rtmp_swfverify "' . $swfurl .'" -i "' . $rtmpAddressViewI .'/'. $stream . '" 2>&1 ';
 			$cmd = $options['ffmpegPath'] . ' -y -i ' . escapeshellarg( $rtmpAddressViewI . '/' . $stream ) . '2>&1 ';
 
 			if ( $options['enable_exec'] ) {
@@ -1891,9 +1903,7 @@ static function webcamThumbCode( $postID, $name, $options, $snapshot, $optionsVS
 			// start transcoding process
 			$log_file = $upath . $stream . '_transcode.log';
 
-			// $swfurl = plugin_dir_url(__FILE__) . 'videowhisper/live_video.swf';
 
-			// $cmd = $options['ffmpegPath'] .' ' .  $options['ffmpegTranscode'] . " -threads 1 -rtmp_pageurl \"http://".$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] . '" -rtmp_swfurl "' . $swfurl .'" -rtmp_swfverify "' . $swfurl ."\" -f flv \"" . $rtmpAddress . "/i_". $room . "\" -i \"" . $rtmpAddressView ."/". $stream . "\" >&$log_file & ";
 
 			// input/output depends based on performer name, not room name
 			$cmd = $options['ffmpegPath'] . ' ' . $options['ffmpegTranscode'] . ' -threads 1 -f flv ' . escapeshellarg( $rtmpAddress . '/i_' . $stream ) . ' -i ' . escapeshellarg( $rtmpAddressView . '/' . $stream ) . " >&$log_file 2>&1 & ";
@@ -1998,9 +2008,9 @@ static function webcamThumbCode( $postID, $name, $options, $snapshot, $optionsVS
 
 		$processUser = get_current_user();
 
-		$cmd = "ps aux | grep '$search'";
+		$cmd = 'ps aux | grep ' . escapeshellarg( $search );
 		if ( $options['enable_exec'] ) {
-			exec( escapeshellcmd( $cmd ), $output, $returnvalue );
+			exec( $cmd, $output, $returnvalue );
 		}
 		// var_dump($output);
 

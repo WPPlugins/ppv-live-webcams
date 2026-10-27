@@ -80,6 +80,20 @@ trait Options {
 			$options = self::adminOptionsDefault();
 		}
 
+		$options_default = self::adminOptionsDefault();
+		if ( empty( $options['vwsRemoteURL'] ) ) {
+			$options['vwsRemoteURL'] = $options_default['vwsRemoteURL'];
+		}
+
+		// The historic factory key made RTMP authorization hashes predictable.  Keep
+		// administrator-provided keys, but rotate the old default and missing keys.
+		if ( empty( $options['webKey'] ) || 'VideoWhisper' === $options['webKey'] ) {
+			$options['webKey'] = wp_generate_password( 64, false, false );
+			update_option( 'VWliveWebcamsOptions', $options );
+		}
+
+		$options = self::prepare_configured_options( $options, true );
+
 		return $options;
 	}
 
@@ -99,6 +113,1199 @@ trait Options {
 		return $data;
 	}
 
+	static function sanitize_posted_textarea( $key )
+	{
+		if ( ! isset( $_POST[ $key ] ) ) {
+			return null;
+		}
+
+		return trim( sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) );
+	}
+
+	static function parse_ini_config( $config, $process_sections = true )
+	{
+		$config = is_string( $config ) ? $config : '';
+
+		if ( '' === trim( $config ) ) {
+			return array();
+		}
+
+		$parsed = parse_ini_string( $config, $process_sections );
+
+		if ( false === $parsed ) {
+			return false;
+		}
+
+		return $parsed;
+	}
+
+	static function config_item_enabled( $parameters )
+	{
+		if ( ! is_array( $parameters ) ) {
+			return false;
+		}
+
+		if ( array_key_exists( 'disabled', $parameters ) ) {
+			$disabled = strtolower( trim( (string) $parameters['disabled'] ) );
+			if ( in_array( $disabled, array( '1', 'true', 'yes', 'on', 'disabled' ), true ) ) {
+				return false;
+			}
+		}
+
+		if ( ! array_key_exists( 'enabled', $parameters ) ) {
+			return true;
+		}
+
+		$enabled = strtolower( trim( (string) $parameters['enabled'] ) );
+		return ! in_array( $enabled, array( '', '0', 'false', 'no', 'off', 'disabled' ), true );
+	}
+
+	static function filter_configured_items( $items, $args = array() )
+	{
+		if ( ! is_array( $items ) ) {
+			return array();
+		}
+
+		$hide_match = ! empty( $args['hide_match'] );
+		$filtered   = array();
+
+		foreach ( $items as $name => $parameters ) {
+			if ( ! is_array( $parameters ) ) {
+				continue;
+			}
+
+			if ( ! self::config_item_enabled( $parameters ) ) {
+				continue;
+			}
+
+			if ( $hide_match && ! empty( $parameters['match'] ) ) {
+				continue;
+			}
+
+			$filtered[ $name ] = $parameters;
+		}
+
+		return $filtered;
+	}
+
+	static function prepare_configured_options( $options, $filter_runtime = false )
+	{
+		$options = is_array( $options ) ? $options : array();
+
+		foreach ( array( 'profileFieldsConfig' => 'profileFields', 'recordFieldsConfig' => 'recordFields', 'groupModesConfig' => 'groupModes' ) as $config_key => $data_key ) {
+			if ( ! isset( $options[ $data_key ] ) || ! is_array( $options[ $data_key ] ) ) {
+				$parsed = self::parse_ini_config( $options[ $config_key ] ?? '', true );
+				$options[ $data_key ] = is_array( $parsed ) ? $parsed : array();
+			}
+		}
+
+		if ( $filter_runtime ) {
+			$options['profileFieldsAll'] = is_array( $options['profileFields'] ) ? $options['profileFields'] : array();
+			$options['recordFieldsAll']  = is_array( $options['recordFields'] ) ? $options['recordFields'] : array();
+			$options['groupModesAll']    = is_array( $options['groupModes'] ) ? $options['groupModes'] : array();
+
+			$options['profileFields'] = self::filter_configured_items(
+				$options['profileFieldsAll'],
+				array(
+					'hide_match' => empty( $options['match'] ),
+				)
+			);
+			$options['recordFields'] = self::filter_configured_items( $options['recordFieldsAll'] );
+			$options['groupModes']   = self::filter_configured_items( $options['groupModesAll'] );
+		}
+
+		return $options;
+	}
+
+	static function config_editor_summary( $config, $parsed, $singular, $plural )
+	{
+		$count    = is_array( $parsed ) ? count( $parsed ) : 0;
+		$is_valid = '' === trim( (string) $config ) || false !== self::parse_ini_config( $config, true );
+		$label    = 1 === $count ? $singular : $plural;
+
+		return array(
+			'is_valid'    => $is_valid,
+			'status'      => $is_valid ? 'Valid configuration' : 'Configuration needs attention',
+			'note'        => $is_valid ? 'Syntax is valid and ready to save.' : 'Code contains INI syntax errors. Fix the issue in Code mode or restore the defaults.',
+			'count'       => $count,
+			'count_label' => $count . ' ' . $label,
+		);
+	}
+
+	static function config_editor_schema( $schema )
+	{
+		switch ( $schema ) {
+			case 'profile':
+				return array(
+					'entity_singular' => 'field',
+					'entity_plural'   => 'fields',
+					'section_label'   => 'Field name',
+					'section_help'    => 'This name is shown on performer room setup and on the room profile page.',
+					'section_placeholder' => 'New Room Field',
+					'list_heading'    => 'Configured fields',
+					'add_label'       => 'Add Field',
+					'empty_state'     => 'Select a field on the left or add a new one to start editing.',
+					'visual_help'     => 'Fields keep the same order here, on performer setup, and on public room profile pages.',
+					'code_help'       => 'Code mode keeps the original INI format. Use it for comments or uncommon parameters. Switching back to Visual rewrites formatting and comments.',
+					'where_it_appears' => 'These fields are shown on performer room setup, room content/profile pages, optional listing filters, and matchmaking prompts when enabled.',
+					'new_item_defaults' => array(
+						'enabled' => 'true',
+						'type' => 'text',
+					),
+					'fields' => array(
+						array(
+							'key'         => 'enabled',
+							'label'       => 'Enabled on site',
+							'input'       => 'checkbox',
+							'default_value' => 'true',
+							'description' => 'Keep this field available in forms and room pages. Disable it to keep it in the editor but hide it from runtime use.',
+						),
+						array(
+							'key'         => 'type',
+							'label'       => 'Field type',
+							'input'       => 'select',
+							'description' => 'Controls how the field is rendered in setup forms and on room pages.',
+							'options'     => array(
+								array( 'value' => 'text', 'label' => 'Text' ),
+								array( 'value' => 'textarea', 'label' => 'Textarea' ),
+								array( 'value' => 'select', 'label' => 'Select' ),
+								array( 'value' => 'multiselect', 'label' => 'Multi Select' ),
+								array( 'value' => 'checkboxes', 'label' => 'Checkboxes' ),
+								array( 'value' => 'language', 'label' => 'Language' ),
+								array( 'value' => 'location', 'label' => 'Location' ),
+								array( 'value' => 'continent', 'label' => 'Continent' ),
+								array( 'value' => 'country', 'label' => 'Country' ),
+								array( 'value' => 'region', 'label' => 'Region' ),
+							),
+						),
+						array(
+							'key'         => 'instructions',
+							'label'       => 'Instructions',
+							'input'       => 'textarea',
+							'description' => 'Help text shown to performers when they fill the field.',
+						),
+						array(
+							'key'         => 'options',
+							'label'       => 'Options',
+							'input'       => 'textarea',
+							'description' => 'Available choices for select, multiselect, and checkboxes. Separate values with |.',
+						),
+						array(
+							'key'         => 'default',
+							'label'       => 'Default value',
+							'input'       => 'text',
+							'description' => 'Optional default value when a performer has not selected one yet.',
+						),
+						array(
+							'key'         => 'filter',
+							'label'       => 'Listing filter',
+							'input'       => 'select',
+							'description' => 'Enable this only for fields you want to use as webcam listing filters.',
+							'options'     => array(
+								array( 'value' => '', 'label' => 'Disabled' ),
+								array( 'value' => 'enabled', 'label' => 'Enabled' ),
+							),
+						),
+						array(
+							'key'         => 'match',
+							'label'       => 'Matchmaking',
+							'input'       => 'select',
+							'description' => 'Match fields are also used on client profiles for random matching.',
+							'options'     => array(
+								array( 'value' => '', 'label' => 'Disabled' ),
+								array( 'value' => 'enabled', 'label' => 'Enabled' ),
+								array( 'value' => 'mirror', 'label' => 'Mirror pair' ),
+							),
+						),
+						array(
+							'key'         => 'icon',
+							'label'       => 'Icon class',
+							'input'       => 'text',
+							'description' => 'Semantic/Fomantic icon class shown next to the field label.',
+						),
+						array(
+							'key'         => 'hideLabel',
+							'label'       => 'Hide label',
+							'input'       => 'checkbox',
+							'description' => 'Useful for compact matchmaking fields where the choice already explains the label.',
+						),
+					),
+					'parameter_docs' => array(
+						array( 'name' => 'enabled', 'description' => 'Use true to keep the field active. Use false to keep it in the editor but hide it from performer/admin runtime forms and room pages.' ),
+						array( 'name' => 'type', 'description' => 'Required. Selects the control type used in performer setup and on the room page.' ),
+						array( 'name' => 'instructions', 'description' => 'Optional helper text shown near the field.' ),
+						array( 'name' => 'options', 'description' => 'Choices for select, multiselect, and checkboxes. Separate entries with |.' ),
+						array( 'name' => 'default', 'description' => 'Prefills a value for new rooms or empty fields.' ),
+						array( 'name' => 'filter', 'description' => 'Use enabled to expose the field as a listing filter when supported.' ),
+						array( 'name' => 'match', 'description' => 'Use enabled or mirror for random match criteria shared with client profiles.' ),
+						array( 'name' => 'icon', 'description' => 'Semantic/Fomantic icon class such as flag icon or calendar icon.' ),
+						array( 'name' => 'hideLabel', 'description' => 'Use true to hide the label in compact layouts.' ),
+					),
+					'type_docs' => array(
+						array( 'name' => 'text', 'description' => 'Single line text input.' ),
+						array( 'name' => 'textarea', 'description' => 'Larger free-text answer.' ),
+						array( 'name' => 'select', 'description' => 'One choice from the configured options.' ),
+						array( 'name' => 'multiselect', 'description' => 'Multiple choices from the configured options.' ),
+						array( 'name' => 'checkboxes', 'description' => 'Multiple checkbox values stored together.' ),
+						array( 'name' => 'language/location/continent/country/region', 'description' => 'Built-in geo and language helpers with specialized selectors.' ),
+					),
+					'tips' => array(
+						'Use listing filters only for fields that users will actively browse by, because each filter adds more meta lookups.',
+						'Disable a field when you want to keep its setup for later without showing it to performers, admins, or site visitors.',
+						'Use mirror matchmaking only when you have two opposite choices, for example Man looking for Woman and Woman looking for Man.',
+					),
+				);
+
+			case 'record':
+				return array(
+					'entity_singular' => 'field',
+					'entity_plural'   => 'fields',
+					'section_label'   => 'Field name',
+					'section_help'    => 'This label is shown during performer registration, in performer dashboard records, and on admin approval screens.',
+					'section_placeholder' => 'New Record Field',
+					'list_heading'    => 'Configured fields',
+					'add_label'       => 'Add Field',
+					'empty_state'     => 'Select a record field on the left or add a new one to start editing.',
+					'visual_help'     => 'These fields appear in performer registration, performer dashboard account records, and approval/review pages for moderators and admins.',
+					'code_help'       => 'Code mode keeps the original INI format. Use it for comments or uncommon parameters. Switching back to Visual rewrites formatting and comments.',
+					'where_it_appears' => 'These fields are used in [videowhisper_register_form role="performer"], in performer account records, on the dedicated approval screen, and in standard WordPress user edit screens.',
+					'new_item_defaults' => array(
+						'enabled' => 'true',
+						'type' => 'text',
+					),
+					'fields' => array(
+						array(
+							'key'         => 'enabled',
+							'label'       => 'Enabled on site',
+							'input'       => 'checkbox',
+							'default_value' => 'true',
+							'description' => 'Keep this record field available in performer/admin record flows. Disable it to keep the setup without using it on the site.',
+						),
+						array(
+							'key'         => 'type',
+							'label'       => 'Field type',
+							'input'       => 'select',
+							'description' => 'Controls the kind of input or upload required from the performer.',
+							'options'     => array(
+								array( 'value' => 'text', 'label' => 'Text' ),
+								array( 'value' => 'textarea', 'label' => 'Textarea' ),
+								array( 'value' => 'select', 'label' => 'Select' ),
+								array( 'value' => 'checkboxes', 'label' => 'Checkboxes' ),
+								array( 'value' => 'file', 'label' => 'File Upload' ),
+							),
+						),
+						array(
+							'key'         => 'instructions',
+							'label'       => 'Instructions',
+							'input'       => 'textarea',
+							'description' => 'Explain what the performer needs to provide or upload.',
+						),
+						array(
+							'key'         => 'options',
+							'label'       => 'Options',
+							'input'       => 'textarea',
+							'description' => 'Choices for select or checkboxes. Separate values with /.',
+						),
+						array(
+							'key'         => 'required',
+							'label'       => 'Required',
+							'input'       => 'checkbox',
+							'description' => 'Require the performer to complete this field before approval or registration can continue.',
+						),
+						array(
+							'key'         => 'personal',
+							'label'       => 'Per person',
+							'input'       => 'checkbox',
+							'description' => 'When multi-person accounts are enabled, collect this field for each person instead of once per account.',
+						),
+					),
+					'parameter_docs' => array(
+						array( 'name' => 'enabled', 'description' => 'Use true to keep the field active. Use false to keep it in the editor but hide it from performer/admin record forms and approval screens.' ),
+						array( 'name' => 'type', 'description' => 'Required. Selects the control used for the record field.' ),
+						array( 'name' => 'instructions', 'description' => 'Optional helper text shown under the field.' ),
+						array( 'name' => 'options', 'description' => 'Choices for select or checkboxes. Separate values with /.' ),
+						array( 'name' => 'required', 'description' => 'Use true when the field must be completed for approval or onboarding.' ),
+						array( 'name' => 'personal', 'description' => 'Use true when each individual in a multi-person account needs a separate value.' ),
+					),
+					'type_docs' => array(
+						array( 'name' => 'text', 'description' => 'Single line value such as a name, number, or email.' ),
+						array( 'name' => 'textarea', 'description' => 'Longer free-text details such as payout instructions or notes.' ),
+						array( 'name' => 'select', 'description' => 'One choice from a fixed list.' ),
+						array( 'name' => 'checkboxes', 'description' => 'Multiple selections from a fixed list.' ),
+						array( 'name' => 'file', 'description' => 'Document or image upload stored with performer records.' ),
+					),
+					'tips' => array(
+						'Disable a field when the requirement is temporarily not used but you want to keep its definition for later.',
+						'Use short, explicit instructions for upload fields so performers know exactly what document or selfie is required.',
+						'Mark only truly necessary approval fields as required to keep onboarding friction reasonable.',
+					),
+				);
+
+			case 'group':
+				return array(
+					'entity_singular' => 'mode',
+					'entity_plural'   => 'modes',
+					'section_label'   => 'Mode name',
+					'section_help'    => 'This name is shown in performer Go Live forms and room mode selectors.',
+					'section_placeholder' => 'New Chat Mode',
+					'list_heading'    => 'Configured modes',
+					'add_label'       => 'Add Mode',
+					'empty_state'     => 'Select a mode on the left or add a new one to start editing.',
+					'visual_help'     => 'Visual mode focuses on the modern mode parameters used by HTML5 Videochat and Webcam App. Use Code mode for rare legacy keys.',
+					'code_help'       => 'Code mode keeps the original INI format. Use it for comments or uncommon parameters. Switching back to Visual rewrites formatting and comments.',
+					'where_it_appears' => 'These presets are offered to performers when they go live and define how room meta is initialized for each mode.',
+					'new_item_defaults' => array(
+						'enabled'       => 'true',
+						'roomInterface' => 'html5app',
+						'webcamAppView' => 'BroadcastChat',
+						'cpm'           => '0',
+					),
+					'fields' => array(
+						array(
+							'key'         => 'enabled',
+							'label'       => 'Enabled on site',
+							'input'       => 'checkbox',
+							'default_value' => 'true',
+							'description' => 'Keep this mode available in Go Live selectors and room setup. Disable it to keep the preset without offering it to performers.',
+						),
+						array(
+							'key'         => 'description',
+							'label'       => 'Description',
+							'input'       => 'textarea',
+							'description' => 'Short admin-facing explanation of what this mode enables.',
+						),
+						array(
+							'key'         => 'roomInterface',
+							'label'       => 'Room interface',
+							'input'       => 'select',
+							'description' => 'Choose the runtime interface used when a performer selects this mode.',
+							'options'     => array(
+								array( 'value' => 'html5app', 'label' => 'HTML5 Videochat' ),
+								array( 'value' => 'webcamapp', 'label' => 'Webcam App' ),
+							),
+						),
+						array(
+							'key'         => 'webcamAppView',
+							'label'       => 'Webcam App view',
+							'input'       => 'select',
+							'description' => 'Used only when Room interface is Webcam App. BroadcastChat is for one-way broadcasting, CallChat for direct calls, RandomChat for random calling.',
+							'options'     => array(
+								array( 'value' => 'BroadcastChat', 'label' => 'BroadcastChat' ),
+								array( 'value' => 'PlayChat', 'label' => 'PlayChat' ),
+								array( 'value' => 'CallChat', 'label' => 'CallChat' ),
+								array( 'value' => 'RandomChat', 'label' => 'RandomChat' ),
+							),
+						),
+						array(
+							'key'         => 'cpm',
+							'label'       => 'Group CPM',
+							'input'       => 'text',
+							'description' => 'Group cost per minute. Use 0 for free chat.',
+						),
+						array(
+							'key'         => '2way',
+							'label'       => '2-way slots',
+							'input'       => 'text',
+							'description' => 'Number of 2-way video call slots. Use 0 to disable.',
+						),
+						array(
+							'key'         => 'cpm2',
+							'label'       => '2-way CPM',
+							'input'       => 'text',
+							'description' => 'Cost per minute for 2-way calls.',
+						),
+						array(
+							'key'         => 'voyeur',
+							'label'       => 'Allow voyeur',
+							'input'       => 'checkbox',
+							'description' => 'Let clients join invisibly when the mode supports voyeur access.',
+						),
+						array(
+							'key'         => 'cpmv',
+							'label'       => 'Voyeur CPM',
+							'input'       => 'text',
+							'description' => 'Cost per minute for voyeur access.',
+						),
+						array(
+							'key'         => 'room_private',
+							'label'       => 'Hidden from listings',
+							'input'       => 'checkbox',
+							'description' => 'Hide this room from public listings.',
+						),
+						array(
+							'key'         => 'calls_only',
+							'label'       => 'Locked calls only',
+							'input'       => 'checkbox',
+							'description' => 'Allow only locked calls instead of open group chat.',
+						),
+						array(
+							'key'         => 'requests_disable',
+							'label'       => 'Disable call requests',
+							'input'       => 'checkbox',
+							'description' => 'Hide or disable call request actions for this mode.',
+						),
+						array(
+							'key'         => 'room_conference',
+							'label'       => 'Conference mode',
+							'input'       => 'checkbox',
+							'description' => 'Enable multiple video slots for conference style rooms.',
+						),
+						array(
+							'key'         => 'conference_auto',
+							'label'       => 'Auto-fill conference slots',
+							'input'       => 'checkbox',
+							'description' => 'Automatically place broadcasters in conference slots.',
+						),
+						array(
+							'key'         => 'room_slots',
+							'label'       => 'Conference slots',
+							'input'       => 'text',
+							'description' => 'How many video slots are available in conference layouts.',
+						),
+						array(
+							'key'         => 'vw_presentationMode',
+							'label'       => 'Presentation tools',
+							'input'       => 'checkbox',
+							'description' => 'Enable collaboration tools such as shared files and moderated media.',
+						),
+						array(
+							'key'         => 'room_audio',
+							'label'       => 'Audio only',
+							'input'       => 'checkbox',
+							'description' => 'Disable cameras and keep only microphone/audio.',
+						),
+						array(
+							'key'         => 'room_text',
+							'label'       => 'Text only',
+							'input'       => 'checkbox',
+							'description' => 'Disable audio and video, leaving only text chat.',
+						),
+						array(
+							'key'         => 'group_disabled',
+							'label'       => 'Disable group chat',
+							'input'       => 'checkbox',
+							'description' => 'Use private-call style access instead of group chat.',
+						),
+						array(
+							'key'         => 'stream_record',
+							'label'       => 'Record performer stream',
+							'input'       => 'checkbox',
+							'description' => 'Requires FFmpeg and matching codecs.',
+						),
+						array(
+							'key'         => 'stream_record_private',
+							'label'       => 'Record private calls',
+							'input'       => 'checkbox',
+							'description' => 'Record private 2-way calls for this mode.',
+						),
+						array(
+							'key'         => 'stream_record_all',
+							'label'       => 'Record all users',
+							'input'       => 'checkbox',
+							'description' => 'Record all published streams in the room.',
+						),
+						array(
+							'key'         => 'room_random',
+							'label'       => 'Random match mode',
+							'input'       => 'checkbox',
+							'description' => 'Use the room as a random 2-way match entry point. Match criteria come from room profile fields.',
+						),
+					),
+					'parameter_docs' => array(
+						array( 'name' => 'enabled', 'description' => 'Use true to keep the mode active. Use false to keep the preset in the editor but remove it from performer/runtime use.' ),
+						array( 'name' => 'description', 'description' => 'Admin-facing explanation of what the mode does.' ),
+						array( 'name' => 'roomInterface', 'description' => 'Choose html5app for the advanced HTML5 interface or webcamapp for the simplified Webcam App.' ),
+						array( 'name' => 'webcamAppView', 'description' => 'For webcamapp modes, choose the app screen to open by default, such as BroadcastChat, CallChat, or RandomChat.' ),
+						array( 'name' => 'cpm / cpm2 / cpmv', 'description' => 'Group, 2-way, and voyeur billing rates per minute.' ),
+						array( 'name' => '2way', 'description' => 'Number of 2-way slots available in the room.' ),
+						array( 'name' => 'room_private / calls_only / group_disabled', 'description' => 'Control whether the room is listed, whether locked calls are required, and whether group chat is available.' ),
+						array( 'name' => 'requests_disable', 'description' => 'Turns off call request actions for the mode.' ),
+						array( 'name' => 'room_conference / conference_auto / room_slots', 'description' => 'Conference layout and slot management options.' ),
+						array( 'name' => 'vw_presentationMode', 'description' => 'Enables collaboration and presentation tools.' ),
+						array( 'name' => 'room_audio / room_text', 'description' => 'Limit the room to audio only or text only.' ),
+						array( 'name' => 'stream_record*', 'description' => 'Recording options. These require FFmpeg support on the server.' ),
+						array( 'name' => 'room_random', 'description' => 'Turns the mode into a random match entry. Use profile match fields to define criteria.' ),
+					),
+					'type_docs' => array(),
+					'tips' => array(
+						'Disable a mode when you want to keep its configuration for later without offering it in performer room setup.',
+						'Visual mode covers the modern mode parameters recommended for HTML5 Videochat and Webcam App.',
+						'If you still use older legacy keys, keep them in Code mode or add them through Advanced parameters.',
+					),
+				);
+		}
+
+		return array();
+	}
+
+	static function render_config_editor( $args = array() )
+	{
+		$schema = self::config_editor_schema( $args['schema'] ?? '' );
+
+		if ( ! $schema ) {
+			return;
+		}
+
+		$config_key    = $args['config_key'] ?? '';
+		$config        = (string) ( $args['config'] ?? '' );
+		$default_config = (string) ( $args['default_config'] ?? '' );
+		$parsed        = $args['parsed'] ?? array();
+		$summary       = self::config_editor_summary( $config, $parsed, $schema['entity_singular'], $schema['entity_plural'] );
+		$status_class  = $summary['is_valid'] ? ' is-valid' : ' is-invalid';
+		?>
+		<div class="vws-config-editor" data-valid="<?php echo $summary['is_valid'] ? '1' : '0'; ?>">
+			<script type="application/json" class="vws-config-editor__schema"><?php echo wp_json_encode( $schema ); ?></script>
+			<script type="application/json" class="vws-config-editor__default"><?php echo wp_json_encode( $default_config ); ?></script>
+
+			<div class="vws-config-editor__summary">
+				<div class="vws-config-editor__summary-card vws-config-editor__summary-card--status<?php echo esc_attr( $status_class ); ?>">
+					<span class="vws-config-editor__summary-label">Status</span>
+					<strong class="vws-config-editor__summary-value" data-summary="status"><?php echo esc_html( $summary['status'] ); ?></strong>
+					<span class="vws-config-editor__summary-note" data-summary="note"><?php echo esc_html( $summary['note'] ); ?></span>
+				</div>
+				<div class="vws-config-editor__summary-card">
+					<span class="vws-config-editor__summary-label">Configured</span>
+					<strong class="vws-config-editor__summary-value" data-summary="count"><?php echo esc_html( $summary['count_label'] ); ?></strong>
+					<span class="vws-config-editor__summary-note">Visual and Code editors stay in sync.</span>
+				</div>
+				<div class="vws-config-editor__summary-card">
+					<span class="vws-config-editor__summary-label">Used in</span>
+					<strong class="vws-config-editor__summary-value"><?php echo esc_html( ucfirst( $schema['entity_plural'] ) ); ?></strong>
+					<span class="vws-config-editor__summary-note"><?php echo esc_html( $schema['where_it_appears'] ); ?></span>
+				</div>
+			</div>
+
+			<div class="vws-config-editor__message" hidden></div>
+
+			<div class="vws-config-editor__tabs" role="tablist" aria-label="Configuration editor tabs">
+				<button type="button" class="button button-secondary is-active" data-panel-target="visual">Visual</button>
+				<button type="button" class="button button-secondary" data-panel-target="code">Code</button>
+			</div>
+
+			<div class="vws-config-editor__panel is-active" data-panel="visual">
+				<div class="vws-config-editor__layout">
+					<div class="vws-config-editor__list-panel">
+						<div class="vws-config-editor__panel-heading">
+							<h4><?php echo esc_html( $schema['list_heading'] ); ?></h4>
+							<button type="button" class="button button-secondary" data-action="add-item"><?php echo esc_html( $schema['add_label'] ); ?></button>
+						</div>
+						<p class="description"><?php echo esc_html( $schema['visual_help'] ); ?></p>
+						<ol class="vws-config-editor__list"></ol>
+					</div>
+
+					<div class="vws-config-editor__form-panel">
+						<div class="vws-config-editor__empty">
+							<p><?php echo esc_html( $schema['empty_state'] ); ?></p>
+						</div>
+						<div class="vws-config-editor__form" hidden></div>
+					</div>
+				</div>
+			</div>
+
+			<div class="vws-config-editor__panel" data-panel="code" hidden>
+				<label class="screen-reader-text" for="<?php echo esc_attr( $config_key ); ?>"><?php echo esc_html( $schema['list_heading'] ); ?> code</label>
+				<textarea name="<?php echo esc_attr( $config_key ); ?>" id="<?php echo esc_attr( $config_key ); ?>" cols="100" rows="14" class="large-text code"><?php echo esc_textarea( $config ); ?></textarea>
+				<p class="description"><?php echo esc_html( $schema['code_help'] ); ?></p>
+			</div>
+
+			<div class="vws-config-editor__defaults">
+				<strong>Default configuration:</strong>
+				<button type="button" class="button button-secondary" data-action="toggle-default">View</button>
+				<button type="button" class="button button-secondary" data-action="restore-default">Restore</button>
+			</div>
+
+			<pre class="vws-config-editor__default-code" hidden><?php echo esc_html( $default_config ); ?></pre>
+
+			<details class="vws-config-editor__reference" open>
+				<summary>Available parameters</summary>
+				<table class="widefat striped">
+					<thead>
+						<tr>
+							<th>Parameter</th>
+							<th>Use</th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $schema['parameter_docs'] as $parameter ) : ?>
+						<tr>
+							<td><code><?php echo esc_html( $parameter['name'] ); ?></code></td>
+							<td><?php echo esc_html( $parameter['description'] ); ?></td>
+						</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			</details>
+
+			<?php if ( ! empty( $schema['type_docs'] ) ) : ?>
+			<details class="vws-config-editor__reference">
+				<summary>Field types and mode options</summary>
+				<table class="widefat striped">
+					<thead>
+						<tr>
+							<th>Type</th>
+							<th>Use</th>
+						</tr>
+					</thead>
+					<tbody>
+						<?php foreach ( $schema['type_docs'] as $type ) : ?>
+						<tr>
+							<td><code><?php echo esc_html( $type['name'] ); ?></code></td>
+							<td><?php echo esc_html( $type['description'] ); ?></td>
+						</tr>
+						<?php endforeach; ?>
+					</tbody>
+				</table>
+			</details>
+			<?php endif; ?>
+
+			<?php if ( ! empty( $schema['tips'] ) ) : ?>
+			<div class="vws-config-editor__tips">
+				<strong>Setup notes</strong>
+				<ul>
+					<?php foreach ( $schema['tips'] as $tip ) : ?>
+					<li><?php echo esc_html( $tip ); ?></li>
+					<?php endforeach; ?>
+				</ul>
+			</div>
+			<?php endif; ?>
+		</div>
+		<?php
+	}
+
+	static function renderAdminPageStyles()
+	{
+		?>
+		<style>
+			.vws-admin-panel {
+				background: #fff;
+				border: 1px solid #dcdcde;
+				border-radius: 12px;
+				box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+				margin: 16px 0;
+				padding: 18px 20px;
+			}
+
+			.vws-admin-panel--hero {
+				background: linear-gradient(135deg, #f5fbff 0%, #ffffff 60%);
+				border-color: #b6d5ef;
+			}
+
+			.vws-admin-panel__eyebrow {
+				color: #50575e;
+				display: block;
+				font-size: 12px;
+				font-weight: 600;
+				letter-spacing: 0.04em;
+				margin-bottom: 8px;
+				text-transform: uppercase;
+			}
+
+			.vws-admin-panel__title {
+				font-size: 24px;
+				font-weight: 600;
+				margin: 0 0 8px;
+			}
+
+			.vws-admin-panel__text {
+				color: #50575e;
+				font-size: 14px;
+				line-height: 1.6;
+				margin: 0;
+			}
+
+			.vws-admin-chip-list {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				margin: 14px 0 0;
+			}
+
+			.vws-admin-chip,
+			.vws-admin-chip:visited {
+				background: #f0f6fc;
+				border: 1px solid #d0e3f2;
+				border-radius: 999px;
+				color: #0a4b78;
+				display: inline-flex;
+				font-size: 12px;
+				font-weight: 600;
+				gap: 6px;
+				padding: 6px 12px;
+				text-decoration: none;
+			}
+
+			.vws-admin-chip.is-active,
+			.vws-admin-chip:hover {
+				background: #2271b1;
+				border-color: #2271b1;
+				color: #fff;
+			}
+
+			.vws-admin-tab-groups {
+				display: grid;
+				gap: 12px;
+				margin: 12px 0 0;
+			}
+
+			.vws-admin-tab-browser {
+				display: inline-block;
+				margin-top: 0;
+			}
+
+			.vws-admin-tab-browser[open] {
+				display: block;
+				flex-basis: 100%;
+				width: 100%;
+			}
+
+			.vws-admin-tab-browser summary {
+				align-items: center;
+				cursor: pointer;
+				display: inline-flex;
+				gap: 12px;
+				list-style: none;
+				padding: 0;
+			}
+
+			.vws-admin-tab-browser summary::-webkit-details-marker {
+				display: none;
+			}
+
+			.vws-admin-tab-browser summary.vws-admin-tab-browser__button::after {
+				color: inherit;
+				content: '+';
+				font-size: 16px;
+				font-weight: 600;
+				line-height: 1;
+				margin-left: 2px;
+			}
+
+			.vws-admin-tab-browser[open] summary.vws-admin-tab-browser__button::after {
+				content: '\2212';
+			}
+
+			.vws-admin-tab-browser__button {
+				align-items: center;
+				background: #f0f6fc;
+				border: 1px solid #d0e3f2;
+				border-radius: 999px;
+				color: #0a4b78;
+				display: inline-flex;
+				font-size: 12px;
+				font-weight: 600;
+				gap: 6px;
+				padding: 6px 12px;
+				text-decoration: none;
+			}
+
+			.vws-admin-tab-browser__button:hover,
+			.vws-admin-tab-browser[open] .vws-admin-tab-browser__button {
+				background: #2271b1;
+				border-color: #2271b1;
+				color: #fff;
+			}
+
+			.vws-admin-tab-browser__meta {
+				color: #50575e;
+				font-size: 12px;
+				margin-left: 10px;
+			}
+
+			.vws-admin-tab-browser__content {
+				padding-top: 12px;
+			}
+
+			.vws-admin-tab-group {
+				background: #fff;
+				border: 1px solid #dcdcde;
+				border-radius: 12px;
+				overflow: hidden;
+			}
+
+			.vws-admin-tab-group summary {
+				align-items: center;
+				cursor: pointer;
+				display: flex;
+				gap: 12px;
+				justify-content: space-between;
+				list-style: none;
+				padding: 14px 16px;
+			}
+
+			.vws-admin-tab-group summary::-webkit-details-marker {
+				display: none;
+			}
+
+			.vws-admin-tab-group summary::after {
+				color: #50575e;
+				content: '+';
+				font-size: 18px;
+				font-weight: 600;
+				line-height: 1;
+			}
+
+			.vws-admin-tab-group[open] summary {
+				background: #f8fbff;
+				border-bottom: 1px solid #dcdcde;
+			}
+
+			.vws-admin-tab-group[open] summary::after {
+				content: '\2212';
+			}
+
+			.vws-admin-tab-group-title {
+				font-size: 14px;
+				font-weight: 600;
+				margin: 0;
+			}
+
+			.vws-admin-tab-group-meta {
+				align-items: center;
+				display: inline-flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				justify-content: flex-end;
+			}
+
+			.vws-admin-tab-group-count {
+				background: #f0f6fc;
+				border-radius: 999px;
+				color: #0a4b78;
+				display: inline-flex;
+				font-size: 11px;
+				font-weight: 700;
+				padding: 4px 10px;
+				text-transform: uppercase;
+			}
+
+			.vws-admin-tab-group-current {
+				color: #50575e;
+				font-size: 12px;
+			}
+
+			.vws-admin-tab-group .vws-admin-chip-list {
+				margin: 0;
+				padding: 14px 16px 16px;
+			}
+
+			.vws-admin-kpis {
+				display: grid;
+				gap: 12px;
+				grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+				margin: 16px 0;
+			}
+
+			.vws-admin-kpi {
+				background: #fff;
+				border: 1px solid #dcdcde;
+				border-radius: 12px;
+				padding: 14px 16px;
+			}
+
+			.vws-admin-kpi__label {
+				color: #50575e;
+				display: block;
+				font-size: 12px;
+				font-weight: 600;
+				letter-spacing: 0.04em;
+				margin-bottom: 6px;
+				text-transform: uppercase;
+			}
+
+			.vws-admin-kpi__value {
+				font-size: 20px;
+				font-weight: 600;
+			}
+
+			.vws-admin-actions {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 10px;
+				margin: 16px 0;
+			}
+
+			.vws-admin-list {
+				display: grid;
+				gap: 12px;
+				margin: 16px 0;
+			}
+
+			.vws-admin-record {
+				background: #fff;
+				border: 1px solid #dcdcde;
+				border-radius: 12px;
+				padding: 14px 16px;
+			}
+
+			.vws-admin-record__header {
+				align-items: baseline;
+				display: flex;
+				flex-wrap: wrap;
+				gap: 8px;
+				justify-content: space-between;
+				margin-bottom: 8px;
+			}
+
+			.vws-admin-record__title {
+				font-size: 16px;
+				font-weight: 600;
+				margin: 0;
+			}
+
+			.vws-admin-record__value {
+				color: #1d2327;
+				line-height: 1.6;
+				margin: 0;
+			}
+
+			.vws-admin-badge {
+				background: #f6f7f7;
+				border-radius: 999px;
+				color: #50575e;
+				display: inline-flex;
+				font-size: 11px;
+				font-weight: 700;
+				padding: 4px 10px;
+				text-transform: uppercase;
+			}
+
+			.vws-admin-badge.is-good {
+				background: #edf7ed;
+				color: #0a6b1f;
+			}
+
+			.vws-admin-badge.is-warn {
+				background: #fff8e5;
+				color: #8a5a00;
+			}
+
+			.vws-admin-badge.is-bad {
+				background: #fcf0f1;
+				color: #b32d2e;
+			}
+
+			.vws-admin-table-wrap {
+				background: #fff;
+				border: 1px solid #dcdcde;
+				border-radius: 12px;
+				overflow: hidden;
+			}
+
+			.vws-admin-table-wrap table.widefat {
+				border: 0;
+				margin: 0;
+			}
+
+			.vws-admin-inline-help {
+				color: #50575e;
+				font-size: 13px;
+				margin-top: 8px;
+			}
+
+			@media (max-width: 782px) {
+				.vws-admin-panel__title {
+					font-size: 21px;
+				}
+
+				.vws-admin-actions {
+					flex-direction: column;
+				}
+			}
+		</style>
+		<?php
+	}
+
+	static function adminTabLabels()
+	{
+		return array(
+			'setup' => 'Setup',
+			'webrtc' => 'WebRTC',
+			'app' => 'HTML5 Videochat',
+			'webcamapp' => 'Webcam App',
+			'server' => 'RTMP / HLS',
+			'hls' => 'FFmpeg / Record / Push RTMP',
+			'restream' => 'ReStream RTSP',
+			'pages' => 'Pages & Menus',
+			'customize' => 'Customize',
+			'integration' => 'Integration',
+			'appearance' => 'Appearance',
+			'listings' => 'Listings',
+			'group' => 'Chat Modes',
+			'random' => 'Random Chat',
+			'performer' => 'Performer',
+			'record' => 'Account Records',
+			'features' => 'Features',
+			'profile' => 'Room Profile',
+			'locations' => 'Locations',
+			'categories' => 'Contest Categories',
+			'studio' => 'Studio',
+			'client' => 'Client',
+			'moderator' => 'Moderator',
+			'geofencing' => 'GeoFencing',
+			'sightengine' => 'SightEngine',
+			'billing' => 'Billing Wallets',
+			'ppv' => 'Pay Per Minute',
+			'messages' => 'Paid Messages',
+			'tips' => 'Gifts/Donations & Goals',
+			'payouts' => 'Payouts',
+			'sms' => 'SMS',
+			'lovense' => 'Lovense',
+			'video' => 'Videos Pictures Reviews',
+			'buddypress' => 'BuddyPress / BuddyBoss',
+			'translate' => 'DeepL / Translate',
+			'import' => 'Import Settings',
+			'videowhisper' => 'VideoWhisper',
+			'reset' => 'Reset',
+			'requirements' => 'Requirements & Troubleshooting',
+			'support' => 'Support',
+		);
+	}
+
+	static function adminTabGroups()
+	{
+		return array(
+			'Core setup' => array( 'setup', 'webrtc', 'app', 'webcamapp', 'server', 'hls', 'restream' ),
+			'Experience & content' => array( 'pages', 'customize', 'appearance', 'listings', 'group', 'random', 'profile', 'locations', 'categories' ),
+			'Accounts & moderation' => array( 'performer', 'record', 'features', 'studio', 'client', 'moderator', 'geofencing', 'sightengine' ),
+			'Payments & messaging' => array( 'billing', 'ppv', 'messages', 'tips', 'payouts', 'sms' ),
+			'Integrations & tools' => array( 'integration', 'video', 'buddypress', 'lovense', 'translate', 'videowhisper', 'import', 'requirements', 'support', 'reset' ),
+		);
+	}
+
+	static function renderAdminTabGroups( $active_tab, $options )
+	{
+		$labels = self::adminTabLabels();
+		$groups = self::adminTabGroups();
+
+		echo '<div class="vws-admin-tab-groups">';
+		foreach ( $groups as $group_label => $tabs ) {
+			$visible_tabs = array();
+			foreach ( $tabs as $tab ) {
+				if ( 'restream' === $tab && ( $options['rtmpServer'] ?? '' ) !== 'wowza' ) {
+					continue;
+				}
+
+				$visible_tabs[] = $tab;
+			}
+
+			if ( empty( $visible_tabs ) ) {
+				continue;
+			}
+
+			$has_active_tab = in_array( $active_tab, $visible_tabs, true );
+			echo '<details class="vws-admin-tab-group"' . ( $has_active_tab ? ' open' : '' ) . '>';
+			echo '<summary>';
+			echo '<span class="vws-admin-tab-group-title">' . esc_html( $group_label ) . '</span>';
+			echo '<span class="vws-admin-tab-group-meta">';
+			echo '<span class="vws-admin-tab-group-count">' . esc_html( count( $visible_tabs ) . ' tabs' ) . '</span>';
+			if ( $has_active_tab ) {
+				$active_label = $labels[ $active_tab ] ?? ucwords( str_replace( '-', ' ', $active_tab ) );
+				echo '<span class="vws-admin-tab-group-current">' . esc_html__( 'Current:', 'ppv-live-webcams' ) . ' ' . esc_html( $active_label ) . '</span>';
+			}
+			echo '</span>';
+			echo '</summary>';
+			echo '<div class="vws-admin-chip-list">';
+			foreach ( $visible_tabs as $tab ) {
+				$label = $labels[ $tab ] ?? ucwords( str_replace( '-', ' ', $tab ) );
+				$class = 'vws-admin-chip' . ( $active_tab === $tab ? ' is-active' : '' );
+				echo '<a class="' . esc_attr( $class ) . '" href="' . esc_url( admin_url( 'admin.php?page=live-webcams&tab=' . $tab ) ) . '">' . esc_html( $label ) . '</a>';
+			}
+			echo '</div>';
+			echo '</details>';
+		}
+		echo '</div>';
+	}
+
+	static function renderAdminTabIntro( $active_tab, $options )
+	{
+		$labels = self::adminTabLabels();
+		$title  = $labels[ $active_tab ] ?? ucwords( str_replace( '-', ' ', $active_tab ) );
+		$summary = 'Review and update settings for this section. Save changes before switching tabs if you edit values here.';
+		$related = array();
+		$note = '';
+
+		switch ( $active_tab ) {
+			case 'setup':
+				$summary = 'Start here for the main plugin flow: room pages, login flow, test links, and initial configuration order.';
+				$related = array( 'pages', 'customize', 'requirements' );
+				break;
+			case 'customize':
+				$summary = 'Adjust room slug, key role slugs, profile links, and the labels that define how the platform is presented to users.';
+				$related = array( 'pages', 'profile', 'record', 'group' );
+				$note = 'Current room post slug: ' . ( $options['custom_post'] ?? 'webcam' ) . '. Saving a new slug now refreshes rewrite rules automatically.';
+				break;
+			case 'pages':
+				$summary = 'Connect shortcode pages, menus, and entry points so performer, client, and public flows land on the correct screens.';
+				$related = array( 'setup', 'customize', 'integration' );
+				break;
+			case 'profile':
+				$summary = 'Define the room-facing profile fields performers fill in for listings, search filters, and matchmaking signals.';
+				$related = array( 'group', 'random', 'customize' );
+				break;
+			case 'record':
+				$summary = 'Configure private account and compliance fields used for approvals, verification, payouts, and backstage admin review.';
+				$related = array( 'performer', 'payouts', 'customize' );
+				break;
+			case 'group':
+				$summary = 'Build reusable room presets that determine performer go-live defaults, private/public behavior, and app mode routing.';
+				$related = array( 'profile', 'random', 'webcamapp' );
+				break;
+			case 'random':
+				$summary = 'Control random room surfing and private matchmaking, including what criteria are used and how strict matching becomes.';
+				$related = array( 'group', 'profile', 'client' );
+				break;
+			case 'webcamapp':
+				$summary = 'Configure the React Webcam App integration, signaling/auth settings, and which views are used for broadcast, call, or play flows.';
+				$related = array( 'webrtc', 'group', 'pages' );
+				break;
+			case 'webrtc':
+				$summary = 'Define signaling server, auth, and browser WebRTC behavior for the modern streaming and call interfaces.';
+				$related = array( 'webcamapp', 'app', 'server' );
+				break;
+			case 'performer':
+				$summary = 'Set performer account behavior, dashboard access, room ownership rules, and onboarding expectations.';
+				$related = array( 'record', 'group', 'features' );
+				break;
+			case 'client':
+				$summary = 'Control what viewers and paying members can access, how they navigate, and which client-side features appear.';
+				$related = array( 'billing', 'ppv', 'messages' );
+				break;
+			case 'listings':
+				$summary = 'Tune how rooms are presented in public lists, including filters, templates, cards, and preview behavior.';
+				$related = array( 'appearance', 'profile', 'categories' );
+				break;
+			case 'requirements':
+				$summary = 'Use this tab to troubleshoot environment issues, confirm plugin dependencies, and verify that expected services are available.';
+				$related = array( 'setup', 'support', 'videowhisper' );
+				break;
+		}
+
+		echo '<section class="vws-admin-panel vws-admin-panel--hero">';
+		echo '<span class="vws-admin-panel__eyebrow">Settings overview / VideoWhisper Paid Videochat</span>';
+		echo '<h2 class="vws-admin-panel__title">' . esc_html( $title ) . '</h2>';
+		echo '<p class="vws-admin-panel__text">' . esc_html( $summary ) . '</p>';
+		if ( $note ) {
+			echo '<p class="vws-admin-inline-help">' . esc_html( $note ) . '</p>';
+		}
+
+		echo '<div class="vws-admin-chip-list">';
+		if ( ! empty( $related ) ) {
+			foreach ( $related as $tab ) {
+				$label = $labels[ $tab ] ?? ucwords( str_replace( '-', ' ', $tab ) );
+				echo '<a class="vws-admin-chip" href="' . esc_url( admin_url( 'admin.php?page=live-webcams&tab=' . $tab ) ) . '">Related: ' . esc_html( $label ) . '</a>';
+			}
+		}
+
+		echo '<details class="vws-admin-tab-browser">';
+		echo '<summary class="button button-secondary vws-admin-tab-browser__button">' . esc_html__( 'Expand full tabs list', 'ppv-live-webcams' ) . '</summary>';
+		echo '<div class="vws-admin-tab-browser__content">';
+		self::renderAdminTabGroups( $active_tab, $options );
+		echo '</div>';
+		echo '</details>';
+		echo '</div>';
+		echo '</section>';
+	}
+
 	// ! Options
 
 	static function adminOptionsDefault()
@@ -111,6 +1318,7 @@ trait Options {
 
 			'maxLoginAttempts' => 5,
 			'loginLockoutTime' => 3600, //1h
+			'howdyMenuLabel' => 'Paid Videochat',
 
 			'filtersSave' => 0,
 
@@ -153,12 +1361,13 @@ trait Options {
 			'sightengineInterval' => '600',
 
 			'registrationColumns' => 1,
+			'simpleRegistration' => 0,
 			'multiPerson' => 0, //enable multi person accounts
 			'personTypes' => 'Male,Female', //types of persons that can be added, csv
 
 			'activateMessage' => 'An email was sent to provided email address. Please open the activation link from email to activate your account!',
 
-			'pendingMessage'                => 'Thank you for submitting account account records for approval. This is a custom message that can include HTML code: <a href="https://videowhisper.com/tickets_submit.php">Contact VideoWhisper</a>.',
+			'pendingMessage'                => 'Thank you for submitting account account records for approval. This is a custom message that can include HTML code: <a href="https://consult.videowhisper.com/">Contact VideoWhisper</a>.',
 
 
 			'bannedNames' => '',
@@ -251,6 +1460,9 @@ trait Options {
 			'attachmentSize'                  => '10485760',
 
 			'listingsMenu'                    => 'auto',
+			'listingSkins'                    => array(),
+			'listingSkinActive'               => '',
+			'listingSkinDemoMode'             => '1',
 
 			'modeAudio'                       => 1,
 			'modeText'                        => 1,
@@ -542,7 +1754,7 @@ margin: 0px !important;
 			'loginLogo'                       => dirname( plugin_dir_url( __FILE__ ) ) . '/videowhisper/pvc-logo-w.png',
 
 			'tokenKey'                        => 'VideoWhisper',
-			'webKey'                          => 'VideoWhisper',
+			'webKey'                          => '',
 
 			'multicamMax'                     => '2',
 			'transcoding'                     => '0',
@@ -567,10 +1779,17 @@ margin: 0px !important;
 			'rtsp_server_publish'             => 'rtsp://[user:password@][your-server]/videowhisper-x', // publish WebRTC stream here
 
 			'webrtc'                          => '6', // enable webrtc
-			'webrtcServer'                    => 'wowza', // wowza/videowhisper/auto
+			'webrtcServer'                    => 'videowhisper', // wowza/videowhisper/auto
 			'vwsSocket'                 	  => '', // videowhisper nodejs server
 			'vwsToken'                		  => '', // videowhisper nodejs server token
-			'vwsAccount' => '', // videowhisper nodejs server account	
+			'vwsAccount' => '', // videowhisper nodejs server account
+			'vwsRemoteURL' => 'https://consult.videowhisper.com', // VideoWhisper Remote Connect CRM URL
+			'vwsContactId' => 0, // Remote Connect contact ID
+			'vwsContactPin' => '', // Remote Connect contact PIN
+			'vwsRemoteToken' => '', // Remote session token (replaces PIN for API calls)
+			'vwsRemoteTokenExpires' => 0, // Remote token expiration (unix timestamp, 0=never)
+			'vwsLastSyncTime' => 0, // Last successful sync (unix timestamp)
+			'vwsAccountToken' => '', // Remote Connect account token (linked)
 
 			'wsURLWebRTC'                     => 'wss://[wowza-server-with-ssl]:[port]/webrtc-session.json', // Wowza WebRTC WebSocket URL (wss with SSL certificate)
 			'applicationWebRTC'               => '[application-name]', // Wowza Application Name (configured or WebRTC usage)
@@ -694,7 +1913,7 @@ h5v_reveal = false      	; true/false : Reveal mode with microphone only until w
 h5v_reveal_warmup = 30      ; Number of seconds required before webcam can be revealed
 				',
 
-			'profileFields'                   => self::safe_json_decode('{"Languages":{"type":"language","filter":"enabled","icon":"flag icon"},"Location":{"type":"location","filter":"enabled","icon":"map marked icon"},"Quick Match":{"match":"mirror","type":"select","options":"Man looking for Woman|Woman looking for Man","default":"Man looking for Woman","hideLabel":"1","icon":"random icon"},"About Me":{"type":"textarea","instructions":"A few details about yourself.","icon":"file alternate icon"},"Private Chat":{"type":"textarea","instructions":"Describe what can you perform in private.","icon":"user secret icon"},"Schedule":{"type":"textarea","instructions":"Describe when you plan to go online.","icon":"calendar icon"},"Interests":{"type":"textarea","icon":"thumbs up icon"},"Wishlist":{"type":"textarea","icon":"gift icon"},"Gender":{"type":"select","options":"Male|Female|Trans|Tester","filter":"enabled","match":"enabled","icon":"user icon"},"Sports":{"type":"multiselect","options":"Gym|Running|Jogging|Hiking|Snowboarding|Swimming|Pilates|Yoga|Cycling|Bike|Crossfit|Football|Tennis","filter":"enabled","icon":"running icon"},"Hair":{"type":"checkboxes","options":"Long|Short|Blonde|Brunette|Readhead|Black hair","icon":"user circle icon"},"Age":{"type":"select","options":"18-22|22-30|30-40|40+","filter":"enabled","match":"enabled","icon":"hourglass icon"}}'),
+			'profileFields' => self::safe_json_decode('{"Languages":{"type":"language","filter":"enabled","icon":"flag icon"},"Location":{"type":"location","filter":"enabled","icon":"map marked icon"},"Quick Match":{"match":"mirror","type":"select","options":"Man looking for Woman|Woman looking for Man","default":"Man looking for Woman","hideLabel":true,"icon":"random icon"},"About Me":{"type":"textarea","instructions":"A few details about yourself.","icon":"file alternate icon"},"Private Chat":{"type":"textarea","instructions":"Describe what can you perform in private.","icon":"user secret icon"},"Schedule":{"type":"textarea","instructions":"Describe when you plan to go online.","icon":"calendar icon"},"Interests":{"type":"textarea","icon":"thumbs up icon"},"Wishlist":{"type":"textarea","icon":"gift icon"},"Gender":{"type":"select","options":"Male|Female|Trans|Tester","filter":"enabled","match":"enabled","icon":"user icon"},"Sports":{"type":"multiselect","options":"Gym|Running|Jogging|Hiking|Snowboarding|Swimming|Pilates|Yoga|Cycling|Bike|Crossfit|Football|Tennis","filter":"enabled","icon":"running icon"},"Hair":{"type":"checkboxes","options":"Long|Short|Blonde|Brunette|Readhead|Black hair","icon":"user circle icon"},"Age":{"type":"select","options":"18-22|22-30|30-40|40+","filter":"enabled","match":"enabled","icon":"hourglass icon"}}', true),
 			'profileFieldsConfig'             => '
 ; This configures listing profile fields. Can contain comments that start with character ;
 
@@ -776,13 +1995,12 @@ Offline=Offline
 			'groupModesConfig'                => '
 [Free Broadcast]
 description="Free presale chat. Performer broadcasts 1 way and clients can participate in text chat, send tips or request paid call/show."
+roomInterface=html5app
 cpm=0 ; cost per minute 0 for free
-2way=0 ; for legacy Flash app
-cpm2=0.5 ; for legacy Flash app
+2way=0 ; 2way video call slots (0 disables)
+cpm2=0.5 ; cost per minute for 2way calls
 voyeur=1 ; allow user to join invisible
 cpmv=0.25 ; cost per minute for voyeur
-snapshots=0 ; do not save snapshots in pictures
-archive=0 ; do not archive stream
 room_private=false ; show in list
 calls_only=false ; allow group chat and instant calls
 requests_disable=false ; enable call requests
@@ -796,15 +2014,80 @@ stream_record_private = false	; Record in private calls.
 stream_record_all = false		; Record streams from all users
 room_random = 0 ; random 2 way match mode
 
+[Simple Broadcast]
+description="Simple WebRTC broadcasting with basic group chat. Uses modern Webcam Streaming App interface without complex videochat features."
+roomInterface=webcamapp ; use Webcam Streaming WebRTC App
+webcamAppView=BroadcastChat
+cpm=0 ; cost per minute 0 for free
+2way=0 ; 2way video call slots (0 disables)
+cpm2=0 ; no 2way calls
+voyeur=0 ; no voyeur mode
+cpmv=0
+room_private=false ; show in list
+calls_only=false ; no calls feature
+requests_disable=true ; disable call requests
+room_conference=false ; no conference slots
+vw_presentationMode=false ; no collaboration tools
+room_audio=false ; both video and audio enabled
+room_text=false ; text chat only mode disabled
+group_disabled=false ; allow group chat
+stream_record = false			; Record performer stream.
+stream_record_private = false	; Record in private calls.
+stream_record_all = false		; Record streams from all users
+room_random = 0 ; random 2 way match mode
+
+[Simple Call]
+description="Simple 1 to 1 WebRTC call with chat. Uses the Webcam Streaming App CallChat view."
+roomInterface=webcamapp
+webcamAppView=CallChat
+cpm=0
+2way=1
+cpm2=0
+voyeur=0
+cpmv=0
+room_private=false
+calls_only=false
+requests_disable=true
+room_conference=false
+vw_presentationMode=false
+room_audio=false
+room_text=false
+group_disabled=true
+stream_record = false
+stream_record_private = false
+stream_record_all = false
+room_random = 0
+
+[Random Call]
+description="Simple random WebRTC calling with the Webcam Streaming App RandomChat view."
+roomInterface=webcamapp
+webcamAppView=RandomChat
+cpm=0
+2way=1
+cpm2=0
+voyeur=0
+cpmv=0
+room_private=true
+calls_only=false
+requests_disable=true
+room_conference=false
+vw_presentationMode=false
+room_audio=false
+room_text=false
+group_disabled=true
+stream_record = false
+stream_record_private = false
+stream_record_all = false
+room_random = 1
+
 [Video Conference]
 description="Group conference with 6 video slots where users are automatically displayed when they start their camera. First slot is always reserved for performer."
+roomInterface=html5app
 room_conference=true ; enable multiple video slots
 conference_auto=true ; enable adding users automatically to slots when they start broadcasting, can be used in combination with cameraAutoBroadcastAll in HTML5 Videochat settings
 room_slots=6 ; slots for conference
 vw_presentationMode=false ; no collaboration tools
 cpm=0 ; free
-snapshots=0 ; not saving performer snapshots
-archive=0 ; not recording
 room_private=false ; show room in list
 calls_only=false
 requests_disable=false
@@ -818,13 +2101,12 @@ room_random = 0 ; random 2 way match mode
 
 [Video Collaboration]
 description="Moderated presentation or conference with 4 slots where users, videos, pictures are displayed by moderator. Includes files sharing tab."
+roomInterface=html5app
 room_conference=true
 conference_auto=false
 room_slots=4
 vw_presentationMode=true
 cpm=0
-snapshots=0
-archive=0
 room_private=false
 calls_only=false
 requests_disable=false
@@ -838,14 +2120,12 @@ room_random = 0 ; random 2 way match mode
 
 [Group Paid Show]
 description="All clients pay. Private 2 way calls are disabled."
+roomInterface=html5app
 cpm=1.50 ; default cost per minute editable from performer dashboard if enabled
-2way=2 ; for older Flash app
+2way=2 ; 2way video call slots
 cpm2=2.0
 voyeur=1
 cpmv=1.75
-snapshots=0
-archive=0
-archiveImport=0
 room_private=false
 calls_only=false
 requests_disable=true
@@ -861,6 +2141,7 @@ room_random = 0 ; random 2 way match mode
 
 [Audio Only]
 description="Webcam is disabled for group and private 2 way calls. Only microphone can be used."
+roomInterface=html5app
 room_audio=true ; only microphone enabled with no camera
 room_text=false
 cpm=0 ; free
@@ -1003,18 +2284,19 @@ cpm=0
 			'unverifiedStudio'                => 1,
 
 			'tips'                            => 1,
+			'shareTipsWithCheckins'           => 1,
 			'tipRatio'                        => '0.90',
 			'tipCooldown'                     => '15',
-			'tipOptions'                      => '<tips>
-<tip amount="1" label="1$ Tip" note="Like!" sound="coins1.mp3" image="gift1.png" color="#33FF33"/>
-<tip amount="2" label="2$ Tip" note="Big Like!" sound="coins2.mp3" image="gift2.png" color="#33FF33"/>
-<tip amount="5" label="5$ Gift" note="Great!" sound="coins2.mp3" image="gift3.png" color="#33FF33"/>
-<tip amount="10" label="10$ Gift" note="Excellent!" sound="register.mp3" image="gift4.png" color="#33FF33"/>
-<tip amount="20" label="20$ Gift" note="Ultimate!" sound="register.mp3" image="gift5.png"  color="#33FF33"/>
-<tip amount="custom" label="Custom Tip!" note="Custom Tip" sound="coins1.mp3" image="gift1.png" color="#33FF33"/>
-</tips>',
+			'tipOptions'                      => json_encode([
+				["amount" => "1", "label" => "1$ Tip", "note" => "Like!", "sound" => "coins1.mp3", "image" => "gift1.png", "color" => "#33FF33"],
+				["amount" => "2", "label" => "2$ Tip", "note" => "Big Like!", "sound" => "coins2.mp3", "image" => "gift2.png", "color" => "#33FF33"],
+				["amount" => "5", "label" => "5$ Gift", "note" => "Great!", "sound" => "coins2.mp3", "image" => "gift3.png", "color" => "#33FF33"],
+				["amount" => "10", "label" => "10$ Gift", "note" => "Excellent!", "sound" => "register.mp3", "image" => "gift4.png", "color" => "#33FF33"],
+				["amount" => "20", "label" => "20$ Gift", "note" => "Ultimate!", "sound" => "register.mp3", "image" => "gift5.png", "color" => "#33FF33"],
+				["amount" => "custom", "label" => "Custom Tip!", "note" => "Custom Tip", "sound" => "coins1.mp3", "image" => "gift1.png", "color" => "#33FF33"]
+			]),
 
-			'dashboardMessage'                => 'This is the performer dashboard area. This HTML content section can be edited from plugin settings and can include announcements, instructions, links to help. Can include HTML code: <a href="https://videowhisper.com/tickets_submit.php">Contact VideoWhisper</a>.',
+			'dashboardMessage'                => 'This is the performer dashboard area. This HTML content section can be edited from plugin settings and can include announcements, instructions, links to help. Can include HTML code: <a href="https://consult.videowhisper.com/">Contact VideoWhisper</a>.',
 
 			'dashboardMessageBottom'          => 'This is the performer dashboard area, bottom section. This HTML content section can be edited from plugin settings and can include announcements, instructions, links to help.',
 
@@ -1163,7 +2445,7 @@ id=6&label=Comments&x=680&y=450&width=375&height=190&system=absolute&px=40.5&py=
 			<div class="videowhisperTags">#roomTags#</div>
 			<div class="videowhisperCategory">#roomCategory#</div>
 
-			<div class="videowhisperGroupMode">Mode: #groupMode#</div>
+			<div class="videowhisperGroupMode">#groupMode#</div>
 			<div class="videowhisperGroupCPM">#groupCPM# #currency#/m</div>
 			<div class="videowhisperPerformers">#performers#</div>
 
@@ -1174,6 +2456,9 @@ id=6&label=Comments&x=680&y=450&width=375&height=190&system=absolute&px=40.5&py=
 			</div>
 			',
 			'listingBig'                      => 0,
+			'listingFeaturedEmphasis'        => 1,
+			'listingCadenceEmphasis'         => '0',
+			'listingsConfigVersion'          => 1,
 			'listingTemplate2'                => '
 			<div class="videowhisperWebcam2 #performerStatus#">
 
@@ -1188,7 +2473,7 @@ id=6&label=Comments&x=680&y=450&width=375&height=190&system=absolute&px=40.5&py=
 			<div class="videowhisperTags">#roomTags#</div>
 			<div class="videowhisperCategory">#roomCategory#</div>
 
-			<div class="videowhisperGroupMode">Mode: #groupMode#</div>
+			<div class="videowhisperGroupMode">#groupMode#</div>
 			<div class="videowhisperGroupCPM">#groupCPM# #currency#/m</div>
 			<div class="videowhisperPerformers">#performers#</div>
 
@@ -1211,7 +2496,7 @@ id=6&label=Comments&x=680&y=450&width=375&height=190&system=absolute&px=40.5&py=
 			<div class="videowhisperTags">#roomTags#</div>
 			<div class="videowhisperCategory">#roomCategory#</div>
 
-			<div class="videowhisperGroupMode">Mode: #groupMode#</div>
+			<div class="videowhisperGroupMode">#groupMode#</div>
 			<div class="videowhisperGroupCPM">#groupCPM# #currency#/m</div>
 			<div class="videowhisperPerformers">#performers#</div>
 
@@ -1235,7 +2520,7 @@ id=6&label=Comments&x=680&y=450&width=375&height=190&system=absolute&px=40.5&py=
 			<div class="videowhisperTags">#roomTags#</div>
 			<div class="videowhisperCategory">#roomCategory#</div>
 
-			<div class="videowhisperGroupMode">Mode: #groupMode#</div>
+			<div class="videowhisperGroupMode">#groupMode#</div>
 			<div class="videowhisperGroupCPM">#groupCPM# #currency#/m</div>
 			<div class="videowhisperPerformers">#performers#</div>
 
@@ -1305,6 +2590,55 @@ max-width: 100%;
 
 .videowhisperWebcams {
 position: relative;
+	--vwls-action-clearance: 86px;
+	--vwls-card-bg: #6b5b62;
+	--vwls-card-border: rgba(66, 44, 52, 0.7);
+	--vwls-card-shadow: none;
+	--vwls-action-bg: #8f434c;
+	--vwls-action-bg-hover: #a04d57;
+	--vwls-action-text: #ffffff;
+	--vwls-action-border: rgba(255, 255, 255, 0.12);
+	--vwls-popup-bg: rgba(255, 248, 250, 0.98);
+	--vwls-popup-text: #25171c;
+	--vwls-popup-border: rgba(87, 55, 63, 0.16);
+	--vwls-popup-hover-bg: rgba(159, 72, 81, 0.12);
+	--vwls-popup-hover-text: #1f1418;
+	--vwls-chip-bg: rgba(255, 255, 255, 0.18);
+	--vwls-chip-border: rgba(255, 255, 255, 0.18);
+	--vwls-chip-text: #ffffff;
+}
+
+body[data-theme="light"] .videowhisperWebcams {
+	--vwls-card-bg: #f2e7eb;
+	--vwls-card-border: rgba(123, 84, 95, 0.18);
+	--vwls-card-shadow: none;
+	--vwls-action-bg: #b04c58;
+	--vwls-action-bg-hover: #bf5662;
+	--vwls-popup-bg: rgba(255, 255, 255, 0.98);
+	--vwls-popup-text: #27191d;
+	--vwls-popup-border: rgba(87, 55, 63, 0.14);
+	--vwls-popup-hover-bg: rgba(176, 76, 88, 0.12);
+	--vwls-popup-hover-text: #27191d;
+	--vwls-chip-bg: rgba(255, 255, 255, 0.74);
+	--vwls-chip-border: rgba(123, 84, 95, 0.14);
+	--vwls-chip-text: #2b1d22;
+}
+
+body[data-theme="dark"] .videowhisperWebcams,
+body.inverted .videowhisperWebcams {
+	--vwls-card-bg: #261b20;
+	--vwls-card-border: rgba(255, 255, 255, 0.08);
+	--vwls-card-shadow: none;
+	--vwls-action-bg: #a84a56;
+	--vwls-action-bg-hover: #bb5562;
+	--vwls-popup-bg: rgba(26, 18, 22, 0.96);
+	--vwls-popup-text: #f8eef1;
+	--vwls-popup-border: rgba(255, 255, 255, 0.10);
+	--vwls-popup-hover-bg: rgba(196, 90, 103, 0.18);
+	--vwls-popup-hover-text: #ffffff;
+	--vwls-chip-bg: rgba(255, 255, 255, 0.10);
+	--vwls-chip-border: rgba(255, 255, 255, 0.12);
+	--vwls-chip-text: #f9edf0;
 }
 
 .videowhisperHorizontal { 
@@ -1344,9 +2678,11 @@ white-space: nowrap;
 	float: left;
 
 	border:1px solid #666;
-	background-color:#666;
+	background: var(--vwls-card-bg);
+	border-color: var(--vwls-card-border);
+	box-shadow: var(--vwls-card-shadow);
 	padding: 0px;
-	margin: 2px;
+	margin: 1px;
 
 	width: 240px;
         height: 240px;
@@ -1356,9 +2692,9 @@ white-space: nowrap;
 }
 
  .videowhisperWebcam:hover {
-	 transform: scale(1.1);
+	 transform: scale(1.03);
          z-index: 2;
-	 box-shadow: 10px 10px 10px rgba(0,0,0,0.15);
+	 box-shadow: none;
 }
 
 .videowhisperButtonChat{  bottom: 102px;   right: 2px; }
@@ -1371,28 +2707,45 @@ white-space: nowrap;
 {
     position: absolute;
     z-index: 10;
-    border-radius: 3px;
-    padding: 2px;
-    background-color: #8e3e41;
-    color: white;
-    font-size: 10px;
-    border: none;
+	border-radius: 10px;
+	padding: 6px 10px;
+	background: var(--vwls-action-bg);
+	color: var(--vwls-action-text) !important;
+	font-size: 10px;
+	border: 1px solid var(--vwls-action-border);
+	box-shadow: none;
+	text-decoration: none !important;
+	font-weight: 600;
+	line-height: 1.2;
+}
+
+.videowhisperButtonChat:hover, .videowhisperButtonCall:hover, .videowhisperButtonMessage:hover,
+.videowhisperButtonChat:focus, .videowhisperButtonCall:focus, .videowhisperButtonMessage:focus
+{
+	background: var(--vwls-action-bg-hover);
+	color: var(--vwls-action-text) !important;
+	text-decoration: none !important;
 }
 
 
 .videowhisperEnterButton {
-    background-color: #8e3e41;
-    border-radius: 3px;
-    padding: 8px;
-
-    color: white;
+	background: var(--vwls-action-bg);
+	border-radius: 10px;
+	padding: 8px 12px;
+	color: var(--vwls-action-text) !important;
     font-size: 15px;
-
-    border: none;
+	font-weight: 600;
+	text-decoration: none !important;
+	border: 1px solid var(--vwls-action-border);
+	box-shadow: none;
     cursor: pointer;
 }
-.videowhisperEnterDropdown:hover .videowhisperEnterButton {
-    background-color: #AF4C50;
+.videowhisperEnterDropdown:hover .videowhisperEnterButton,
+.videowhisperEnterButton:hover,
+.videowhisperEnterButton:focus {
+	background: var(--vwls-action-bg-hover);
+	color: var(--vwls-action-text) !important;
+	text-decoration: none !important;
 }
 
 
@@ -1415,13 +2768,14 @@ right: auto;
     display: none;
     position: absolute;
 
-    background-color: #f9f9f9;
-    border-radius: 3px;
-    box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+	background-color: var(--vwls-popup-bg);
+	border-radius: 12px;
+	border: 1px solid var(--vwls-popup-border);
+	box-shadow: 0px 14px 28px rgba(0,0,0,0.18);
 
     min-width: 150px;
     z-index: 15;
-    bottom: 25px;
+	bottom: calc(100% - 1px);
     right: 0px;
     text-align: right;
 
@@ -1429,17 +2783,18 @@ right: auto;
 }
 
 .videowhisperEnterDropdown-content a {
-    color: black;
+	color: var(--vwls-popup-text) !important;
     padding: 6px 8px;
-    text-decoration: none;
+	text-decoration: none !important;
     display: block;
+	border-radius: 8px;
 }
 
 .videowhisperEnterDropdown-content a:hover
 {
-	    color: white;
-		background-color: #8e3e41;
-		border-radius: 3px;
+	    color: var(--vwls-popup-hover-text) !important;
+		background-color: var(--vwls-popup-hover-bg);
+		border-radius: 8px;
 
 }
 
@@ -1471,10 +2826,10 @@ float: left;
 	border:1px solid #aaa;
 	background-color:#666;
 	padding: 0px;
-	margin: 2px;
+	margin: 1px;
 
-	width: 486px;
-       height: 486px;
+	width: 360px;
+       height: 360px;
 
 	overflow: hidden;
 	z-index: 0;
@@ -1488,8 +2843,8 @@ float: left;
 
 .videowhisperSnap2
 {
-	width: 486px;
-       height: 364px;
+	width: 360px;
+       height: 270px;
 }
 
 
@@ -1507,8 +2862,8 @@ z-index: 1;
 
 .videowhisperPreview2
 {
-width: 486px;
-height: 364px;
+	width: 360px;
+	height: 270px;
 overflow: hidden;
 
 padding: 0px;
@@ -1535,30 +2890,56 @@ overflow:auto;
 .videowhisperFeaturedReview
 {
 position: absolute;
-top:-10px;
-right:2px;
+top:8px;
+right:8px;
 
-width:240px;
+width:180px;
+max-width:180px;
 z-index: 10;
+}
+
+.layoutList .videowhisperFeaturedReview
+{
+	top:8px;
+	right:8px;
+	width:180px;
+	max-width:180px;
+	z-index: 9;
+}
+
+.videowhisperTime {
+	position: absolute;
+	bottom: 8px;
+	left: 8px;
+	font-size: 11px;
+	color: #FFF;
+	text-shadow:1px 1px 1px #333;
+	z-index: 12;
+	white-space: nowrap;
+	overflow: hidden;
+	max-width: calc(50% - 18px);
+	padding: 4px 8px;
+	border-radius: 10px;
+	background: rgba(28, 18, 23, 0.72);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	box-sizing: border-box;
 }
 
 .videowhisperTitle
 {
-position: absolute;
-top:2px;
-left:2px;
-font-size: 14px;
-color: #FFF;
-text-shadow:1px 1px 1px #333;
-z-index: 10;
-
-border-radius: 3px;
-padding: 3px;
-background: #633;
-
-white-space: nowrap;
-overflow: hidden;
-max-width:120px;
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	font-size: 14px;
+	color: #FFF;
+	text-shadow:1px 1px 1px #333;
+	z-index: 10;
+	border-radius: 3px;
+	padding: 3px;
+	background: #633;
+	white-space: nowrap;
+	overflow: hidden;
+	max-width: 120px;
 }
 
 .layoutList .videowhisperTitle
@@ -1569,7 +2950,7 @@ left: 242px;
 .videowhisperPerformers 
 {
 position: absolute;
-top: 29px;
+top: 30px;
 left: 2px;
 font-size: 12px;
 color: #fee;
@@ -1578,7 +2959,7 @@ z-index: 10;
 
 white-space: nowrap;
 overflow: hidden;
-max-width:120px;
+max-width: calc(100% - 16px);
 
 border-radius: 3px;
 padding: 3px;
@@ -1632,9 +3013,11 @@ max-width:120px;
 
 .layoutList .videowhisperTime
 {
-top: 50px;
-bottom: auto;
-left:242px;
+	top: auto;
+	bottom: 8px;
+	left: 8px;
+	right: auto;
+	max-width: 108px;
 }
 
 .videowhisperCategory
@@ -1737,13 +3120,20 @@ right: auto;
 
 .videowhisperCPM
 {
-position: absolute;
-bottom: 62px;
-right: 2px;
-font-size: 12px;
-color: #FFF;
-text-shadow:1px 1px 1px #333;
-z-index: 10;
+	position: absolute;
+	bottom: 8px;
+	right: 8px;
+	font-size: 12px;
+	color: #FFF;
+	text-shadow:1px 1px 1px #333;
+	z-index: 12;
+	max-width: calc(50% - 18px);
+	padding: 4px 8px;
+	border-radius: 10px;
+	background: rgba(28, 18, 23, 0.72);
+	border: 1px solid rgba(255, 255, 255, 0.12);
+	box-sizing: border-box;
+	text-align: right;
 }
 .layoutList .videowhisperCPM
 {
@@ -1804,6 +3194,809 @@ bottom: auto;
   text-align: center;
   opacity: 0.7;
   z-index: 11;
+  text-decoration: none !important;
+}
+
+.videowhisperCategory,
+.videowhisperGroupMode,
+.videowhisperGroupCPM {
+	background: var(--vwls-chip-bg);
+	border: 1px solid var(--vwls-chip-border);
+	color: var(--vwls-chip-text);
+	padding: 3px 6px;
+	border-radius: 10px;
+	box-shadow: none;
+	text-decoration: none !important;
+}
+
+.videowhisperCategory,
+.videowhisperGroupMode,
+.videowhisperGroupCPM,
+.videowhisperCPM,
+.videowhisperTime,
+.videowhisperTags,
+.videowhisperBrief {
+	max-width: calc(100% - 16px);
+}
+
+.videowhisperTime,
+.videowhisperCPM,
+.videowhisperCategory,
+.videowhisperTags,
+.videowhisperBrief,
+.videowhisperGroupMode,
+.videowhisperGroupCPM {
+	box-sizing: border-box;
+}
+
+.videowhisperCategory {
+	bottom: 74px;
+	left: 8px;
+	right: auto;
+	max-width: calc(100% - 16px);
+}
+
+.videowhisperTags {
+	bottom: 48px;
+	left: 8px;
+}
+
+.videowhisperBrief {
+	bottom: 28px;
+	left: 8px;
+}
+
+.videowhisperGroupMode {
+	bottom: 8px;
+	left: 8px;
+	max-width: calc(100% - 120px);
+}
+
+.videowhisperGroupCPM {
+	bottom: 32px;
+	left: auto;
+	right: 8px;
+	max-width: 96px;
+}
+
+.layoutList .videowhisperTitle,
+.layoutList .videowhisperPerformers,
+.layoutList .videowhisperTime,
+.layoutList .videowhisperCategory,
+.layoutList .videowhisperTags,
+.layoutList .videowhisperBrief,
+.layoutList .videowhisperGroupMode,
+.layoutList .videowhisperGroupCPM,
+.layoutList .videowhisperCPM {
+	right: 196px;
+	max-width: none;
+}
+
+.layoutList .videowhisperRating,
+.layoutList .videowhisperVote {
+	left: auto;
+	right: 196px;
+}
+
+.layoutList .videowhisperCategory
+{
+	top: 72px;
+	bottom:auto;
+	left: 242px;
+}
+
+.layoutList .videowhisperTags
+{
+	top: 94px;
+	bottom:auto;
+	left: 242px;
+}
+
+.layoutList .videowhisperBrief
+{
+	top: 116px;
+	bottom:auto;
+	left: 242px;
+}
+
+.layoutList .videowhisperGroupMode
+{
+	top: 136px;
+	bottom: auto;
+	left:242px;
+}
+
+.layoutList .videowhisperGroupCPM
+{
+	top: 136px;
+	bottom: auto;
+	left: auto;
+	right: 196px;
+	max-width: 90px;
+}
+
+.layoutList .videowhisperCPM
+{
+	top: auto;
+	bottom: 8px;
+	left: 122px;
+	right: auto;
+	max-width: 108px;
+	width: 108px;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime {
+	left: 8px;
+	right: auto;
+	bottom: 8px;
+	top: auto;
+	max-width: 108px;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM {
+	left: 122px;
+	right: auto;
+	bottom: 8px;
+	top: auto;
+	max-width: 108px;
+	width: 108px;
+	text-align: right;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) {
+	min-height: 196px;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription {
+	right: 204px;
+	max-width: none;
+	line-height: 1.35;
+	box-sizing: border-box;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags {
+	top: 100px;
+	white-space: nowrap;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief {
+	top: 122px;
+	max-height: 18px;
+	display: -webkit-box;
+	-webkit-line-clamp: 1;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription {
+	top: 144px;
+	left: 242px;
+	bottom: auto;
+	height: auto;
+	max-height: 36px;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeaturedReview {
+	top: 8px;
+	right: 8px;
+	width: 172px;
+	max-width: 172px;
+	max-height: 64px;
+	overflow: hidden;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperRating {
+	top: 78px;
+	right: 8px;
+	left: auto;
+	bottom: auto;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperVote {
+	top: 100px;
+	right: 8px;
+	left: auto;
+	bottom: auto;
+	width: auto;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeatured {
+	top: 102px;
+	right: 8px;
+	left: auto;
+	bottom: auto;
+	width: auto;
+	height: auto;
+	line-height: 1.2;
+	min-width: 0;
+	max-width: 172px;
+	padding: 4px 10px;
+	border-radius: 999px;
+	-webkit-transform: none;
+	transform: none;
+	box-shadow: none;
+	opacity: 1;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown {
+	left: auto;
+	right: 8px;
+	bottom: 8px;
+	top: auto;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown-content {
+	left: auto;
+	right: 0;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) {
+	display: grid;
+	grid-template-columns: 168px minmax(0, 1fr) 150px;
+	grid-auto-rows: auto;
+	gap: 5px 14px;
+	align-items: start;
+	width: 100%;
+	height: auto;
+	min-height: 196px;
+	padding: 12px;
+	overflow: visible;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis {
+	grid-template-columns: 202px minmax(0, 1fr) 206px 156px;
+	min-height: 300px;
+	padding: 14px;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPreviewLink {
+	grid-column: 1;
+	grid-row: 1 / 7;
+	position: relative;
+	display: block;
+	width: 168px;
+	height: 126px;
+	align-self: start;
+	overflow: hidden;
+	border-radius: 12px;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperPreview {
+	width: 202px;
+	height: 151px;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPreview,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPreview2,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperSnap2 {
+	position: relative;
+	left: auto;
+	top: auto;
+	right: auto;
+	bottom: auto;
+	display: block;
+	width: 168px;
+	height: 126px;
+	max-width: 100%;
+	max-height: 100%;
+	object-fit: cover;
+	border-radius: 12px;
+	overflow: hidden;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperSnap2 {
+	width: 202px;
+	height: 151px;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTitle,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperRating,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupCPM,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPerformers,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeatured,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeaturedReview {
+	position: static;
+	left: auto;
+	top: auto;
+	right: auto;
+	bottom: auto;
+	width: auto;
+	height: auto;
+	max-width: 100%;
+	min-height: 0;
+	margin: 0;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	text-shadow: none;
+	overflow: hidden;
+	box-sizing: border-box;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTitle {
+	grid-column: 2;
+	grid-row: 1;
+	font-size: 17px;
+	font-weight: 700;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperRating {
+	grid-column: 2;
+	grid-row: 2;
+	justify-self: start;
+	align-self: start;
+	white-space: nowrap;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory {
+	grid-column: 2;
+	grid-row: 3;
+	font-size: 12px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags {
+	grid-column: 2;
+	grid-row: 4;
+	font-size: 12px;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription {
+	grid-column: 2;
+	white-space: normal;
+	text-overflow: clip;
+	line-height: 1.35;
+	overflow: hidden;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief {
+	grid-row: 5;
+	max-height: 36px;
+	-webkit-line-clamp: 2;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription {
+	grid-row: 6;
+	align-self: end;
+	max-height: 54px;
+	-webkit-line-clamp: 3;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM {
+	justify-self: end;
+	text-align: right;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime {
+	grid-column: 3;
+	grid-row: 1;
+	font-size: 12px;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode {
+	grid-column: 3;
+	grid-row: 2;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM {
+	grid-column: 3;
+	grid-row: 3;
+	max-width: 100%;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupCPM,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPerformers,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperIcons,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperVote {
+	display: none;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeatured {
+	grid-column: 3;
+	grid-row: 4;
+	justify-self: end;
+	width: auto;
+	height: auto;
+	line-height: 1.2;
+	min-width: 0;
+	max-width: 150px;
+	padding: 5px 9px;
+	border-radius: 999px;
+	-webkit-transform: none;
+	transform: none;
+	box-shadow: none;
+	opacity: 1;
+	font-size: 12px;
+	font-weight: 700;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeaturedReview {
+	display: none;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperFeaturedReview {
+	display: block;
+	grid-column: 3;
+	grid-row: 1 / 7;
+	align-self: stretch;
+	justify-self: stretch;
+	height: 100%;
+	max-height: none;
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: #f7fafc;
+	border: 1px solid #e2ebf2;
+	color: #33485c;
+	font-size: 11px;
+	line-height: 1.25;
+	white-space: normal;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown {
+	grid-column: 3;
+	grid-row: 5 / 7;
+	position: relative;
+	left: auto;
+	top: auto;
+	right: auto;
+	bottom: auto;
+	width: auto;
+	align-self: end;
+	justify-self: end;
+	z-index: 20;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperTime,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperGroupMode,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperCPM,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperFeatured,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperEnterDropdown {
+	grid-column: 4;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown-content {
+	left: auto;
+	right: 0;
+	top: auto;
+	bottom: calc(100% - 1px);
+	width: max-content;
+	min-width: 190px;
+	max-width: 240px;
+	z-index: 30;
+}
+
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) {
+	--vwls-grid-action-clearance: 136px;
+	--vwls-grid-price-column: 112px;
+	--vwls-grid-thumb-meta-bottom: 76px;
+	--vwls-grid-rating-bottom: 126px;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime {
+	left: 8px;
+	right: auto;
+	bottom: var(--vwls-grid-thumb-meta-bottom);
+	top: auto;
+	max-width: calc(100% - var(--vwls-grid-price-column) - 24px);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	color: #fff;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM {
+	left: auto;
+	right: 8px;
+	bottom: var(--vwls-grid-thumb-meta-bottom);
+	top: auto;
+	max-width: var(--vwls-grid-price-column);
+	width: var(--vwls-grid-price-column);
+	white-space: nowrap;
+	text-align: right;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	color: #fff;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperRating {
+	left: 8px;
+	right: auto;
+	bottom: var(--vwls-grid-rating-bottom);
+	top: auto;
+	z-index: 12;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperVote {
+	display: none;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory {
+	left: 8px;
+	right: 8px;
+	bottom: 100px;
+	top: auto;
+	max-width: calc(100% - 16px);
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	color: #fff;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags {
+	left: 8px;
+	right: var(--vwls-grid-action-clearance);
+	bottom: 52px;
+	top: auto;
+	max-width: calc(100% - var(--vwls-grid-action-clearance) - 12px);
+	color: #fff;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief {
+	left: 8px;
+	right: var(--vwls-grid-action-clearance);
+	bottom: 30px;
+	max-width: calc(100% - var(--vwls-grid-action-clearance) - 12px);
+	max-height: 18px;
+	display: -webkit-box;
+	-webkit-line-clamp: 1;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown {
+	left: auto;
+	right: 8px;
+	bottom: 8px;
+	top: auto;
+	max-width: 112px;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode {
+	left: 8px;
+	right: auto;
+	bottom: 8px;
+	width: calc(50% - 12px);
+	max-width: calc(50% - 12px);
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	color: #fff;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupCPM {
+	left: calc(50% + 4px);
+	right: auto;
+	bottom: 8px;
+	width: calc(25% - 8px);
+	max-width: calc(25% - 8px);
+	padding: 0;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	color: #fff;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	text-align: left;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTitle,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPerformers,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode {
+	right: auto;
+	width: auto;
+	max-width: 240px;
+	display: inline-block;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM {
+	top: auto;
+	bottom: 96px;
+	padding: 0;
+	border-radius: 0;
+	background: transparent;
+	border: 0;
+	max-width: calc(50% - 20px);
+	color: #fff;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+	z-index: 12;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime {
+	left: 12px;
+	right: auto;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM {
+	left: auto;
+	right: 12px;
+	text-align: right;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperRating {
+	top: auto;
+	bottom: 122px;
+	left: 14px;
+	right: auto;
+	z-index: 12;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperVote {
+	top: auto;
+	bottom: 122px;
+	left: auto;
+	right: 12px;
+	z-index: 12;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupCPM {
+	left: 12px;
+	right: 12px;
+	max-width: none;
+	box-sizing: border-box;
+	background: transparent;
+	border: 0;
+	border-radius: 0;
+	padding: 0;
+	color: #fff;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.85);
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory {
+	top: 274px;
+	bottom: auto;
+	right: 132px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags {
+	top: 298px;
+	bottom: auto;
+	right: 132px;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief {
+	top: 320px;
+	bottom: auto;
+	right: 132px;
+	max-height: 18px;
+	display: -webkit-box;
+	-webkit-line-clamp: 1;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown {
+	left: auto;
+	right: 12px;
+	bottom: 12px;
+	top: auto;
+	max-width: 112px;
+}
+
+.videowhisperWebcam.layoutGrid .videowhisperFeatured,
+.videowhisperWebcam2 .videowhisperFeatured {
+	top: 18px;
+	right: -36px;
+	left: auto;
+	bottom: auto;
+	width: 142px;
+	height: 24px;
+	line-height: 24px;
+	min-width: 0;
+	max-width: none;
+	padding: 0;
+	border-radius: 0;
+	-webkit-transform: rotate(45deg);
+	transform: rotate(45deg);
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22);
+	opacity: 1;
+	text-align: center;
+	font-size: 11px;
+	font-weight: 800;
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.videowhisperWebcam.layoutGrid .videowhisperIcons,
+.videowhisperWebcam2 .videowhisperIcons {
+	top: 12px;
+	right: 12px;
+	left: auto;
+	bottom: auto;
+	width: auto;
+	max-width: 24px;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode {
+	top: 338px;
+	bottom: auto;
+	left: 12px;
+	right: auto;
+	max-width: 170px;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupCPM {
+	top: 338px;
+	bottom: auto;
+	left: 194px;
+	right: auto;
+	max-width: 80px;
+	text-align: right;
 }
 
 
@@ -1813,12 +4006,10 @@ td {
 HTMLCODE,
 		);
 
-	}
+	// Webcam App is bundled in this plugin: always merge its defaults so related
+	// settings keys (like webcamAppEnabled) are present and persisted on save.
 
-
-	static function extensions_attachment()
-	{
-		// allowed file extensions
+	return $defaults;
 		$options = self::getOptions();
 
 		if ( $options['attachment_extensions'] )
@@ -1860,6 +4051,10 @@ HTMLCODE,
 
 		$adminOptions = self::adminOptionsDefault();
 
+		if ( method_exists( __CLASS__, 'webcamAppDefaults' ) ) {
+			$adminOptions = array_merge( $adminOptions, self::webcamAppDefaults() );
+		}
+
 		$features = self::roomFeatures();
 		foreach ( $features as $key => $feature )
 		{
@@ -1879,9 +4074,2811 @@ HTMLCODE,
 			}
 		}
 
+		if ( empty( $options['listingCadenceEmphasis'] ) && isset( $options['listingBig'] ) ) {
+			$adminOptions['listingCadenceEmphasis'] = self::listingCadenceFromLegacy( $options['listingBig'] );
+		}
+
+		if ( ! isset( $options['listingFeaturedEmphasis'] ) ) {
+			$adminOptions['listingFeaturedEmphasis'] = '1';
+		}
+
+		if ( ! isset( $options['listingsConfigVersion'] ) ) {
+			$adminOptions['listingsConfigVersion'] = 1;
+		}
+
+		$adminOptions['listingBig'] = self::listingCadenceToLegacy( $adminOptions['listingCadenceEmphasis'] ?? '0' );
+
 		update_option( 'VWliveWebcamsOptions', $adminOptions );
 
 		return $adminOptions;
+	}
+
+	static function listingCadenceOptions() {
+		return array(
+			'0'     => __( 'No', 'ppv-live-webcams' ),
+			'first' => __( 'First', 'ppv-live-webcams' ),
+			'4'     => __( '1 each 4', 'ppv-live-webcams' ),
+			'8'     => __( '1 each 8', 'ppv-live-webcams' ),
+		);
+	}
+
+	static function listingCadenceFromLegacy( $legacy_value ) {
+		switch ( (string) $legacy_value ) {
+			case '1':
+				return 'first';
+			case '5':
+				return '4';
+			case '9':
+				return '8';
+			default:
+				return '0';
+		}
+	}
+
+	static function listingCadenceToLegacy( $cadence ) {
+		switch ( (string) $cadence ) {
+			case 'first':
+				return '1';
+			case '4':
+				return '5';
+			case '8':
+				return '9';
+			default:
+				return '0';
+		}
+	}
+
+	static function listingCadenceInterval( $cadence ) {
+		switch ( (string) $cadence ) {
+			case 'first':
+				return 1;
+			case '4':
+				return 5;
+			case '8':
+				return 9;
+			default:
+				return 0;
+		}
+	}
+
+	static function listingSkinSharedCss() {
+		return <<<'CSS'
+/* Listing skin shared */
+.skinVelvet,
+.skinNeon,
+.skinDirectory,
+.skinGuided,
+.skinInsight {
+	--vws-action-clearance: 98px;
+	--vws-enter-bg: #ff7a59;
+	--vws-enter-text: #ffffff;
+	--vws-enter-border: transparent;
+	--vws-enter-shadow: 0 10px 20px rgba(0, 0, 0, 0.18);
+	--vws-button-border: rgba(255, 255, 255, 0.12);
+	--vws-button-radius: 12px;
+	--vws-chip-radius: 12px;
+	--vws-chip-border: rgba(255, 255, 255, 0.10);
+	--vws-chip-shadow: 0 10px 18px rgba(0, 0, 0, 0.14);
+	--vws-popup-bg: rgba(255, 255, 255, 0.96);
+	--vws-popup-text: #1f2d3d;
+	--vws-popup-border: rgba(20, 31, 43, 0.12);
+	--vws-popup-hover-bg: rgba(20, 31, 43, 0.08);
+	--vws-popup-hover-text: #0f1d2c;
+}
+
+body[data-theme="light"] .videowhisperWebcam.skinNeon,
+body[data-theme="light"] .videowhisperWebcam2.skinNeon {
+	background: linear-gradient(180deg, #f4fbff 0%, #e5f3fa 100%);
+	border-color: #b8d9ea;
+	box-shadow: 0 16px 28px rgba(24, 90, 126, 0.12);
+}
+
+body[data-theme="light"] .skinNeon .videowhisperTitle,
+body[data-theme="light"] .skinNeon .videowhisperTime {
+	background: rgba(255, 255, 255, 0.92);
+	color: #10283b;
+	border-color: rgba(16, 40, 59, 0.08);
+}
+
+body[data-theme="light"] .skinNeon .videowhisperBrief,
+body[data-theme="light"] .skinNeon .videowhisperTags {
+	color: #3b5d73;
+}
+
+body[data-theme="light"] .skinNeon .videowhisperCPM {
+	color: #11814f;
+}
+
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutList,
+body.inverted .videowhisperWebcam.skinDirectory.layoutList,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory,
+body.inverted .videowhisperWebcam2.skinDirectory,
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutGrid,
+body.inverted .videowhisperWebcam.skinDirectory.layoutGrid,
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutHorizontal,
+body.inverted .videowhisperWebcam.skinDirectory.layoutHorizontal {
+	background: linear-gradient(180deg, #17222c 0%, #101920 100%);
+	border-color: #2d4458;
+	box-shadow: 0 18px 30px rgba(0, 0, 0, 0.24);
+}
+
+body[data-theme="dark"] .skinDirectory .videowhisperTitle,
+body[data-theme="dark"] .skinDirectory .videowhisperTime,
+body[data-theme="dark"] .skinDirectory .videowhisperCategory,
+body[data-theme="dark"] .skinDirectory .videowhisperBrief,
+body[data-theme="dark"] .skinDirectory .videowhisperTags,
+body[data-theme="dark"] .skinDirectory .videowhisperDescription,
+body[data-theme="dark"] .skinDirectory .videowhisperRating,
+body[data-theme="dark"] .skinDirectory .videowhisperCPM,
+body.inverted .skinDirectory .videowhisperTitle,
+body.inverted .skinDirectory .videowhisperTime,
+body.inverted .skinDirectory .videowhisperCategory,
+body.inverted .skinDirectory .videowhisperBrief,
+body.inverted .skinDirectory .videowhisperTags,
+body.inverted .skinDirectory .videowhisperDescription,
+body.inverted .skinDirectory .videowhisperRating,
+body.inverted .skinDirectory .videowhisperCPM {
+	color: #eef5fb;
+}
+
+body[data-theme="dark"] .videowhisperWebcam.skinGuided,
+body[data-theme="dark"] .videowhisperWebcam2.skinGuided,
+body.inverted .videowhisperWebcam.skinGuided,
+body.inverted .videowhisperWebcam2.skinGuided {
+	background: linear-gradient(180deg, #3a251c 0%, #231612 100%);
+	border-color: #6d4738;
+	box-shadow: 0 18px 30px rgba(0, 0, 0, 0.22);
+}
+
+body[data-theme="dark"] .skinGuided .videowhisperTitle,
+body[data-theme="dark"] .skinGuided .videowhisperBrief,
+body[data-theme="dark"] .skinGuided .videowhisperDescription,
+body[data-theme="dark"] .skinGuided .videowhisperTime,
+body[data-theme="dark"] .skinGuided .videowhisperCPM,
+body.inverted .skinGuided .videowhisperTitle,
+body.inverted .skinGuided .videowhisperBrief,
+body.inverted .skinGuided .videowhisperDescription,
+body.inverted .skinGuided .videowhisperTime,
+body.inverted .skinGuided .videowhisperCPM {
+	color: #fff3ea;
+}
+
+body[data-theme="dark"] .skinGuided .videowhisperCategory,
+body[data-theme="dark"] .skinGuided .videowhisperTags,
+body.inverted .skinGuided .videowhisperCategory,
+body.inverted .skinGuided .videowhisperTags {
+	background: rgba(255, 230, 214, 0.12);
+	color: #ffd7bc;
+	border-color: rgba(255, 230, 214, 0.12);
+}
+
+body[data-theme="dark"] .skinVelvet,
+body.inverted .skinVelvet {
+	--vws-popup-bg: rgba(19, 13, 22, 0.96);
+	--vws-popup-text: #f7e8ee;
+	--vws-popup-border: rgba(255, 255, 255, 0.12);
+	--vws-popup-hover-bg: rgba(255, 113, 154, 0.18);
+	--vws-popup-hover-text: #ffffff;
+}
+
+body[data-theme="dark"] .skinNeon,
+body.inverted .skinNeon {
+	--vws-popup-bg: rgba(8, 16, 25, 0.96);
+	--vws-popup-text: #ebf7ff;
+	--vws-popup-border: rgba(83, 200, 255, 0.24);
+	--vws-popup-hover-bg: rgba(17, 183, 255, 0.18);
+	--vws-popup-hover-text: #ffffff;
+}
+
+body[data-theme="dark"] .skinDirectory,
+body.inverted .skinDirectory {
+	--vws-popup-bg: rgba(16, 24, 33, 0.96);
+	--vws-popup-text: #eef5fa;
+	--vws-popup-border: rgba(255, 255, 255, 0.12);
+	--vws-popup-hover-bg: rgba(110, 181, 232, 0.18);
+	--vws-popup-hover-text: #ffffff;
+}
+
+body[data-theme="dark"] .skinGuided,
+body.inverted .skinGuided {
+	--vws-popup-bg: rgba(46, 28, 20, 0.96);
+	--vws-popup-text: #fff3eb;
+	--vws-popup-border: rgba(255, 255, 255, 0.12);
+	--vws-popup-hover-bg: rgba(243, 123, 69, 0.20);
+	--vws-popup-hover-text: #ffffff;
+}
+
+body[data-theme="dark"] .skinInsight,
+body.inverted .skinInsight {
+	--vws-popup-bg: rgba(12, 14, 26, 0.96);
+	--vws-popup-text: #f1eeff;
+	--vws-popup-border: rgba(125, 112, 255, 0.24);
+	--vws-popup-hover-bg: rgba(66, 199, 193, 0.20);
+	--vws-popup-hover-text: #ffffff;
+}
+
+.skinVelvet .videowhisperEnterDropdown,
+.skinNeon .videowhisperEnterDropdown,
+.skinDirectory .videowhisperEnterDropdown,
+.skinGuided .videowhisperEnterDropdown,
+.skinInsight .videowhisperEnterDropdown {
+	z-index: 30;
+}
+
+.skinVelvet .videowhisperEnterButton,
+.skinNeon .videowhisperEnterButton,
+.skinDirectory .videowhisperEnterButton,
+.skinGuided .videowhisperEnterButton,
+.skinInsight .videowhisperEnterButton {
+	background: var(--vws-enter-bg) !important;
+	color: var(--vws-enter-text) !important;
+	border: 1px solid var(--vws-button-border, var(--vws-enter-border));
+	box-shadow: var(--vws-enter-shadow);
+	border-radius: var(--vws-button-radius) !important;
+	text-decoration: none !important;
+}
+
+.skinVelvet .videowhisperButtonChat,
+.skinVelvet .videowhisperButtonCall,
+.skinVelvet .videowhisperButtonMessage,
+.skinNeon .videowhisperButtonChat,
+.skinNeon .videowhisperButtonCall,
+.skinNeon .videowhisperButtonMessage,
+.skinDirectory .videowhisperButtonChat,
+.skinDirectory .videowhisperButtonCall,
+.skinDirectory .videowhisperButtonMessage,
+.skinGuided .videowhisperButtonChat,
+.skinGuided .videowhisperButtonCall,
+.skinGuided .videowhisperButtonMessage,
+.skinInsight .videowhisperButtonChat,
+.skinInsight .videowhisperButtonCall,
+.skinInsight .videowhisperButtonMessage {
+	border-radius: var(--vws-button-radius) !important;
+	border: 1px solid var(--vws-button-border);
+	box-shadow: var(--vws-enter-shadow);
+	text-decoration: none !important;
+}
+
+.skinVelvet .videowhisperTitle,
+.skinVelvet .videowhisperCategory,
+.skinVelvet .videowhisperTime,
+.skinVelvet .videowhisperIcons,
+.skinNeon .videowhisperTitle,
+.skinNeon .videowhisperCategory,
+.skinNeon .videowhisperTime,
+.skinNeon .videowhisperIcons,
+.skinDirectory .videowhisperTitle,
+.skinDirectory .videowhisperCategory,
+.skinDirectory .videowhisperTime,
+.skinGuided .videowhisperTitle,
+.skinGuided .videowhisperCategory,
+.skinGuided .videowhisperTime,
+.skinInsight .videowhisperTitle,
+.skinInsight .videowhisperCategory,
+.skinInsight .videowhisperTime,
+.skinInsight .videowhisperIcons {
+	border-radius: var(--vws-chip-radius);
+	border: 1px solid var(--vws-chip-border);
+	box-shadow: var(--vws-chip-shadow);
+}
+
+.skinVelvet .videowhisperCPM,
+.skinNeon .videowhisperCPM,
+.skinDirectory .videowhisperCPM,
+.skinGuided .videowhisperCPM,
+.skinInsight .videowhisperCPM,
+.skinVelvet .videowhisperGroupCPM,
+.skinNeon .videowhisperGroupCPM,
+.skinDirectory .videowhisperGroupCPM,
+.skinGuided .videowhisperGroupCPM,
+.skinInsight .videowhisperGroupCPM {
+	right: var(--vws-action-clearance);
+	box-sizing: border-box;
+}
+
+.skinVelvet .videowhisperRating,
+.skinNeon .videowhisperRating,
+.skinDirectory .videowhisperRating,
+.skinGuided .videowhisperRating,
+.skinInsight .videowhisperRating {
+	max-width: calc(100% - var(--vws-action-clearance) - 16px);
+	box-sizing: border-box;
+}
+
+.skinVelvet .videowhisperEnterDropdown-content,
+.skinNeon .videowhisperEnterDropdown-content,
+.skinDirectory .videowhisperEnterDropdown-content,
+.skinGuided .videowhisperEnterDropdown-content,
+.skinInsight .videowhisperEnterDropdown-content {
+	background: var(--vws-popup-bg);
+	color: var(--vws-popup-text);
+	border: 1px solid var(--vws-popup-border);
+	border-radius: 14px;
+	backdrop-filter: blur(14px);
+	padding: 6px;
+	min-width: 190px;
+	overflow: hidden;
+	bottom: calc(100% - 1px);
+	right: 0;
+	box-shadow: 0 20px 30px rgba(0, 0, 0, 0.22);
+	text-align: left;
+}
+
+.skinVelvet .videowhisperTitle,
+.skinVelvet .videowhisperCategory,
+.skinVelvet .videowhisperTime,
+.skinVelvet .videowhisperTags,
+.skinVelvet .videowhisperBrief,
+.skinVelvet .videowhisperCPM,
+.skinNeon .videowhisperTitle,
+.skinNeon .videowhisperCategory,
+.skinNeon .videowhisperTime,
+.skinNeon .videowhisperTags,
+.skinNeon .videowhisperBrief,
+.skinNeon .videowhisperCPM,
+.skinDirectory .videowhisperTitle,
+.skinDirectory .videowhisperCategory,
+.skinDirectory .videowhisperTime,
+.skinDirectory .videowhisperTags,
+.skinDirectory .videowhisperBrief,
+.skinDirectory .videowhisperCPM,
+.skinGuided .videowhisperTitle,
+.skinGuided .videowhisperCategory,
+.skinGuided .videowhisperTime,
+.skinGuided .videowhisperTags,
+.skinGuided .videowhisperBrief,
+.skinGuided .videowhisperCPM,
+.skinInsight .videowhisperTitle,
+.skinInsight .videowhisperCategory,
+.skinInsight .videowhisperTime,
+.skinInsight .videowhisperTags,
+.skinInsight .videowhisperBrief,
+.skinInsight .videowhisperCPM {
+	max-width: calc(100% - 28px);
+	box-sizing: border-box;
+}
+
+.skinVelvet .videowhisperEnterDropdown-content a,
+.skinNeon .videowhisperEnterDropdown-content a,
+.skinDirectory .videowhisperEnterDropdown-content a,
+.skinGuided .videowhisperEnterDropdown-content a,
+.skinInsight .videowhisperEnterDropdown-content a {
+	color: var(--vws-popup-text);
+	border-radius: 10px;
+	padding: 8px 10px;
+	text-decoration: none !important;
+}
+
+.skinVelvet .videowhisperEnterDropdown-content a:hover,
+.skinNeon .videowhisperEnterDropdown-content a:hover,
+.skinDirectory .videowhisperEnterDropdown-content a:hover,
+.skinGuided .videowhisperEnterDropdown-content a:hover,
+.skinInsight .videowhisperEnterDropdown-content a:hover {
+	background: var(--vws-popup-hover-bg);
+	color: var(--vws-popup-hover-text);
+}
+
+.skinVelvet:not(.layoutList) .videowhisperTitle,
+.skinVelvet:not(.layoutList) .videowhisperCategory,
+.skinVelvet:not(.layoutList) .videowhisperTime,
+.skinVelvet:not(.layoutList) .videowhisperTags,
+.skinVelvet:not(.layoutList) .videowhisperBrief,
+.skinVelvet:not(.layoutList) .videowhisperCPM,
+.skinNeon:not(.layoutList) .videowhisperTitle,
+.skinNeon:not(.layoutList) .videowhisperCategory,
+.skinNeon:not(.layoutList) .videowhisperTime,
+.skinNeon:not(.layoutList) .videowhisperTags,
+.skinNeon:not(.layoutList) .videowhisperBrief,
+.skinNeon:not(.layoutList) .videowhisperCPM,
+.skinDirectory:not(.layoutList) .videowhisperTitle,
+.skinDirectory:not(.layoutList) .videowhisperCategory,
+.skinDirectory:not(.layoutList) .videowhisperTime,
+.skinDirectory:not(.layoutList) .videowhisperTags,
+.skinDirectory:not(.layoutList) .videowhisperBrief,
+.skinDirectory:not(.layoutList) .videowhisperCPM,
+.skinGuided:not(.layoutList) .videowhisperTitle,
+.skinGuided:not(.layoutList) .videowhisperCategory,
+.skinGuided:not(.layoutList) .videowhisperTime,
+.skinGuided:not(.layoutList) .videowhisperTags,
+.skinGuided:not(.layoutList) .videowhisperBrief,
+.skinGuided:not(.layoutList) .videowhisperCPM,
+.skinInsight:not(.layoutList) .videowhisperTitle,
+.skinInsight:not(.layoutList) .videowhisperCategory,
+.skinInsight:not(.layoutList) .videowhisperTime,
+.skinInsight:not(.layoutList) .videowhisperTags,
+.skinInsight:not(.layoutList) .videowhisperBrief,
+.skinInsight:not(.layoutList) .videowhisperCPM {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.skinVelvet .videowhisperCPM:empty,
+.skinVelvet .videowhisperGroupCPM:empty,
+.skinNeon .videowhisperCPM:empty,
+.skinNeon .videowhisperGroupCPM:empty,
+.skinDirectory .videowhisperCPM:empty,
+.skinDirectory .videowhisperGroupCPM:empty,
+.skinGuided .videowhisperCPM:empty,
+.skinGuided .videowhisperGroupCPM:empty,
+.skinInsight .videowhisperCPM:empty,
+.skinInsight .videowhisperGroupCPM:empty {
+	display: none;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet,
+.videowhisperWebcam.layoutList.skinNeon,
+.videowhisperWebcam.layoutList.skinDirectory,
+.videowhisperWebcam.layoutList.skinGuided,
+.videowhisperWebcam.layoutList.skinInsight {
+	display: grid !important;
+	grid-template-columns: 168px minmax(0, 1fr) 150px !important;
+	grid-auto-rows: auto !important;
+	gap: 5px 14px !important;
+	align-items: start !important;
+	width: 100% !important;
+	height: auto !important;
+	min-height: 156px !important;
+	padding: 12px !important;
+	overflow: visible !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperShade,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperShade,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperShade,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperShade,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperShade {
+	display: none !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperPreviewLink {
+	grid-column: 1 !important;
+	grid-row: 1 / 7 !important;
+	position: relative !important;
+	display: block !important;
+	width: 168px !important;
+	height: 126px !important;
+	align-self: start !important;
+	overflow: hidden !important;
+	border-radius: 12px !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperPreview {
+	position: relative !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	display: block !important;
+	width: 168px !important;
+	height: 126px !important;
+	max-width: 100% !important;
+	object-fit: cover !important;
+	border-radius: 12px !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTime,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTags,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperRating,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTime,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTags,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperRating,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTime,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTags,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperRating,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTime,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTags,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperRating,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTime,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTags,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperRating {
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	height: auto !important;
+	max-width: 100% !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	overflow: hidden !important;
+	box-sizing: border-box !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTitle {
+	grid-column: 2 !important;
+	grid-row: 1 !important;
+	font-size: 17px !important;
+	font-weight: 700 !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTime,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTime,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTime,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTime,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTime {
+	grid-column: 2 !important;
+	grid-row: 2 !important;
+	font-size: 12px !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperCategory {
+	grid-column: 2 !important;
+	grid-row: 3 !important;
+	font-size: 12px !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperDescription {
+	grid-column: 2 !important;
+	white-space: normal !important;
+	text-overflow: clip !important;
+	line-height: 1.35 !important;
+	overflow: hidden !important;
+	max-height: 38px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 2 !important;
+	-webkit-box-orient: vertical !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperDescription {
+	display: none !important;
+	max-height: 0 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperBrief {
+	max-height: 19px !important;
+	-webkit-line-clamp: 1 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperBrief {
+	grid-row: 4 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperDescription {
+	grid-row: 5 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTags,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTags,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTags,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTags,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTags {
+	grid-column: 2 !important;
+	grid-row: 6 !important;
+	font-size: 12px !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperCPM {
+	grid-column: 3 !important;
+	grid-row: 2 !important;
+	justify-self: end !important;
+	text-align: right !important;
+	white-space: nowrap !important;
+	color: inherit;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperRating,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperRating,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperRating,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperRating,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperRating {
+	grid-column: 3 !important;
+	grid-row: 1 !important;
+	justify-self: end !important;
+	white-space: nowrap !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperEnterDropdown,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperEnterDropdown,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperEnterDropdown,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperEnterDropdown,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperEnterDropdown {
+	grid-column: 3 !important;
+	grid-row: 5 / 7 !important;
+	position: relative !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	align-self: end !important;
+	justify-self: end !important;
+	z-index: 20 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperEnterDropdown-content,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperEnterDropdown-content,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperEnterDropdown-content,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperEnterDropdown-content,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperEnterDropdown-content {
+	left: auto !important;
+	right: 0 !important;
+	top: auto !important;
+	bottom: calc(100% - 1px) !important;
+	width: max-content !important;
+	min-width: 190px !important;
+	max-width: 240px !important;
+	z-index: 30 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperIcons:empty,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperIcons:empty,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperIcons:empty,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperIcons:empty,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperIcons:empty {
+	display: none !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperIcons {
+	grid-column: 3 !important;
+	grid-row: 4 !important;
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	justify-self: end !important;
+	width: auto !important;
+	max-width: 150px !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperFeatured,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperFeatured,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperFeatured,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperFeatured,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperFeatured {
+	grid-column: 3 !important;
+	grid-row: 3 !important;
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	justify-self: end !important;
+	width: auto !important;
+	height: auto !important;
+	line-height: 1.2 !important;
+	min-width: 0 !important;
+	max-width: 150px !important;
+	padding: 5px 9px !important;
+	border-radius: 999px !important;
+	-webkit-transform: none !important;
+	transform: none !important;
+	box-shadow: none !important;
+	opacity: 1 !important;
+	font-size: 12px !important;
+	font-weight: 700 !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperFeaturedReview {
+	grid-column: 3 !important;
+	grid-row: 1 !important;
+	align-self: start !important;
+	justify-self: stretch !important;
+	max-height: 58px !important;
+	padding: 8px 10px !important;
+	border-radius: 12px !important;
+	background: #f7fafc !important;
+	border: 1px solid #e2ebf2 !important;
+	color: #33485c !important;
+	font-size: 11px !important;
+	line-height: 1.25 !important;
+	overflow: hidden !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	white-space: normal !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis {
+	grid-template-columns: 190px minmax(0, 1fr) 156px !important;
+	min-height: 178px !important;
+	padding: 14px !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory {
+	grid-template-columns: 168px minmax(0, 1fr) 196px 150px !important;
+	gap: 5px 12px !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis {
+	grid-template-columns: 190px minmax(0, 1fr) 206px 156px !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperRating {
+	grid-column: 2 !important;
+	grid-row: 2 !important;
+	justify-self: start !important;
+	align-self: start !important;
+	text-align: left !important;
+	max-width: 100% !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTime,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperGroupMode,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperGroupCPM,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPerformers {
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	height: auto !important;
+	max-width: 100% !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	overflow: hidden !important;
+	box-sizing: border-box !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+	justify-self: end !important;
+	text-align: right !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTime {
+	grid-column: 4 !important;
+	grid-row: 1 !important;
+	font-size: 12px !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperGroupMode {
+	grid-column: 4 !important;
+	grid-row: 2 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCPM {
+	grid-column: 4 !important;
+	grid-row: 3 !important;
+	justify-self: end !important;
+	text-align: right !important;
+	max-width: 100% !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperGroupCPM,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPerformers,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperFeatured {
+	display: none !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCategory {
+	grid-column: 2 !important;
+	grid-row: 3 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTags {
+	grid-column: 2 !important;
+	grid-row: 4 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperBrief {
+	grid-column: 2 !important;
+	grid-row: 5 !important;
+	max-height: 36px !important;
+	-webkit-line-clamp: 2 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperDescription {
+	grid-column: 2 !important;
+	grid-row: 6 !important;
+	align-self: end !important;
+	max-height: 54px !important;
+	-webkit-line-clamp: 3 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperDescription {
+	display: -webkit-box !important;
+	max-height: 54px !important;
+	-webkit-line-clamp: 3 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperFeaturedReview {
+	grid-column: 3 !important;
+	grid-row: 1 / 7 !important;
+	align-self: stretch !important;
+	justify-self: stretch !important;
+	height: 100% !important;
+	max-height: none !important;
+	padding: 10px 12px !important;
+	white-space: normal !important;
+	overflow: hidden !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperEnterDropdown {
+	grid-column: 4 !important;
+	grid-row: 4 / 7 !important;
+	align-self: end !important;
+	justify-self: end !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperPreview {
+	width: 190px !important;
+	height: 143px !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperSnap2 {
+	position: relative !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	display: block !important;
+	width: 168px !important;
+	height: 126px !important;
+	max-width: 100% !important;
+	max-height: 100% !important;
+	object-fit: cover !important;
+	border-radius: 12px !important;
+	overflow: hidden !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperSnap2 {
+	width: 190px !important;
+	height: 143px !important;
+}
+
+@media (max-width: 700px) {
+	.videowhisperWebcam.layoutList.skinVelvet,
+	.videowhisperWebcam.layoutList.skinNeon,
+	.videowhisperWebcam.layoutList.skinDirectory,
+	.videowhisperWebcam.layoutList.skinGuided,
+	.videowhisperWebcam.layoutList.skinInsight {
+		grid-template-columns: 112px minmax(0, 1fr) !important;
+	}
+
+	.videowhisperWebcam.layoutList.skinVelvet .videowhisperPreviewLink,
+	.videowhisperWebcam.layoutList.skinNeon .videowhisperPreviewLink,
+	.videowhisperWebcam.layoutList.skinDirectory .videowhisperPreviewLink,
+	.videowhisperWebcam.layoutList.skinGuided .videowhisperPreviewLink,
+	.videowhisperWebcam.layoutList.skinInsight .videowhisperPreviewLink,
+	.videowhisperWebcam.layoutList.skinVelvet .videowhisperPreview,
+	.videowhisperWebcam.layoutList.skinNeon .videowhisperPreview,
+	.videowhisperWebcam.layoutList.skinDirectory .videowhisperPreview,
+	.videowhisperWebcam.layoutList.skinGuided .videowhisperPreview,
+	.videowhisperWebcam.layoutList.skinInsight .videowhisperPreview {
+		width: 112px !important;
+		height: 84px !important;
+	}
+
+	.videowhisperWebcam.layoutList.skinVelvet .videowhisperCPM,
+	.videowhisperWebcam.layoutList.skinNeon .videowhisperCPM,
+	.videowhisperWebcam.layoutList.skinDirectory .videowhisperCPM,
+	.videowhisperWebcam.layoutList.skinGuided .videowhisperCPM,
+	.videowhisperWebcam.layoutList.skinInsight .videowhisperCPM,
+	.videowhisperWebcam.layoutList.skinVelvet .videowhisperRating,
+	.videowhisperWebcam.layoutList.skinNeon .videowhisperRating,
+	.videowhisperWebcam.layoutList.skinDirectory .videowhisperRating,
+	.videowhisperWebcam.layoutList.skinGuided .videowhisperRating,
+	.videowhisperWebcam.layoutList.skinInsight .videowhisperRating,
+	.videowhisperWebcam.layoutList.skinVelvet .videowhisperEnterDropdown,
+	.videowhisperWebcam.layoutList.skinNeon .videowhisperEnterDropdown,
+	.videowhisperWebcam.layoutList.skinDirectory .videowhisperEnterDropdown,
+	.videowhisperWebcam.layoutList.skinGuided .videowhisperEnterDropdown,
+	.videowhisperWebcam.layoutList.skinInsight .videowhisperEnterDropdown {
+		grid-column: 2 !important;
+		justify-self: start !important;
+		text-align: left !important;
+	}
+}
+
+.skinNeon .videowhisperButtonChat,
+.skinNeon .videowhisperButtonCall,
+.skinNeon .videowhisperButtonMessage,
+.skinGuided .videowhisperButtonChat,
+.skinInsight .videowhisperButtonCall {
+	left: 10px;
+	right: auto;
+	z-index: 16;
+}
+
+.skinNeon .videowhisperButtonChat { display: none; }
+.skinNeon .videowhisperButtonCall { bottom: 52px; }
+.skinNeon .videowhisperButtonMessage { bottom: 18px; }
+.skinNeon .videowhisperEnterDropdown { right: 10px; bottom: 18px; }
+.skinNeon .videowhisperCategory { bottom: 124px; max-width: 140px; }
+.skinNeon .videowhisperCPM { bottom: 76px; right: 12px; left: auto; max-width: 112px; }
+.skinNeon .videowhisperTags { bottom: 76px; right: 132px; }
+.skinNeon .videowhisperBrief { bottom: 52px; right: 132px; }
+
+.skinGuided .videowhisperButtonChat { bottom: 16px; }
+.skinGuided .videowhisperEnterDropdown { right: 14px; bottom: 16px; }
+.skinDirectory:not(.layoutList) .videowhisperTitle,
+.skinGuided:not(.layoutList) .videowhisperTitle,
+.skinInsight:not(.layoutList) .videowhisperTitle {
+	top: 12px;
+	bottom: auto;
+	left: 14px;
+	right: 132px;
+	max-width: calc(100% - 146px);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	z-index: 15;
+}
+
+.skinDirectory:not(.layoutList) .videowhisperTime,
+.skinGuided:not(.layoutList) .videowhisperTime,
+.skinInsight:not(.layoutList) .videowhisperTime {
+	top: auto;
+	bottom: 118px;
+	left: 14px;
+	right: 132px;
+	height: auto;
+	max-width: calc(100% - 146px);
+	padding: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	z-index: 12;
+}
+
+.skinDirectory:not(.layoutList) .videowhisperCategory,
+.skinGuided:not(.layoutList) .videowhisperCategory,
+.skinInsight:not(.layoutList) .videowhisperCategory {
+	top: auto;
+	bottom: 86px;
+	left: 14px;
+	right: 132px;
+	max-width: calc(100% - 146px);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	z-index: 12;
+}
+
+.skinInsight:not(.layoutList) .videowhisperCategory {
+	bottom: 92px;
+}
+
+.skinGuided:not(.layoutList) .videowhisperTags,
+.skinInsight:not(.layoutList) .videowhisperTags {
+	top: auto;
+	bottom: 56px;
+	left: 14px;
+	right: 132px;
+	max-width: calc(100% - 146px);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	z-index: 12;
+}
+
+.skinInsight:not(.layoutList) .videowhisperTags {
+	bottom: 50px;
+}
+
+.skinGuided:not(.layoutList) .videowhisperBrief,
+.skinInsight:not(.layoutList) .videowhisperBrief {
+	top: auto;
+	bottom: 34px;
+	left: 14px;
+	right: 132px;
+	max-width: calc(100% - 146px);
+	max-height: 18px;
+	display: -webkit-box;
+	-webkit-line-clamp: 1;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	z-index: 12;
+}
+
+.skinInsight:not(.layoutList) .videowhisperBrief {
+	bottom: 28px;
+}
+
+.skinGuided:not(.layoutList) .videowhisperCPM,
+.skinInsight:not(.layoutList) .videowhisperCPM,
+.skinVelvet:not(.layoutList) .videowhisperCPM,
+.skinDirectory:not(.layoutList) .videowhisperCPM {
+	top: auto;
+	bottom: 56px;
+	left: auto;
+	right: 14px;
+	max-width: 108px;
+	width: 108px;
+	text-align: right;
+	z-index: 13;
+}
+
+.skinVelvet:not(.layoutList) .videowhisperTime {
+	top: auto;
+	bottom: 118px;
+	left: 12px;
+	right: 132px;
+	height: auto;
+	max-width: calc(100% - 144px);
+	padding: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.skinVelvet:not(.layoutList) .videowhisperCategory {
+	top: auto;
+	bottom: 86px;
+	left: 12px;
+	right: 132px;
+	max-width: calc(100% - 144px);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.skinVelvet:not(.layoutList) .videowhisperTags,
+.skinDirectory:not(.layoutList) .videowhisperTags {
+	top: auto;
+	bottom: 56px;
+	left: 12px;
+	right: 132px;
+	max-width: calc(100% - 144px);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.skinVelvet:not(.layoutList) .videowhisperBrief,
+.skinDirectory:not(.layoutList) .videowhisperBrief {
+	top: auto;
+	bottom: 34px;
+	left: 12px;
+	right: 132px;
+	max-width: calc(100% - 144px);
+	max-height: 18px;
+	display: -webkit-box;
+	-webkit-line-clamp: 1;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.skinVelvet:not(.layoutList) .videowhisperEnterDropdown,
+.skinDirectory:not(.layoutList) .videowhisperEnterDropdown,
+.skinGuided:not(.layoutList) .videowhisperEnterDropdown,
+.skinInsight:not(.layoutList) .videowhisperEnterDropdown {
+	right: 14px;
+	bottom: 12px;
+	left: auto;
+	top: auto;
+	z-index: 16;
+}
+
+.skinDirectory:not(.layoutList) .videowhisperRating {
+	top: auto;
+	bottom: 118px;
+	left: 12px;
+	right: auto;
+	max-width: calc(100% - 148px);
+	z-index: 13;
+}
+
+.skinGuided .videowhisperDescription {
+	display: none;
+}
+
+.skinInsight .videowhisperButtonCall { bottom: 16px; }
+.skinInsight .videowhisperEnterDropdown { right: 14px; bottom: 16px; }
+.skinInsight .videowhisperDescription {
+	display: none;
+}
+
+.skinDirectory.layoutList .videowhisperEnterDropdown-content {
+	left: 0;
+	right: auto;
+	width: 100%;
+	min-width: 0;
+}
+
+.skinVelvet .videowhisperTitle,
+.skinVelvet .videowhisperTime,
+.skinVelvet .videowhisperCategory,
+.skinVelvet .videowhisperTags,
+.skinVelvet .videowhisperBrief,
+.skinNeon .videowhisperTitle,
+.skinNeon .videowhisperTime,
+.skinNeon .videowhisperCategory,
+.skinNeon .videowhisperTags,
+.skinNeon .videowhisperBrief,
+.skinDirectory .videowhisperTitle,
+.skinDirectory .videowhisperTime,
+.skinDirectory .videowhisperCategory,
+.skinDirectory .videowhisperTags,
+.skinDirectory .videowhisperBrief,
+.skinGuided .videowhisperTitle,
+.skinGuided .videowhisperTime,
+.skinGuided .videowhisperCategory,
+.skinGuided .videowhisperTags,
+.skinGuided .videowhisperBrief,
+.skinInsight .videowhisperTitle,
+.skinInsight .videowhisperTime,
+.skinInsight .videowhisperCategory,
+.skinInsight .videowhisperTags,
+.skinInsight .videowhisperBrief {
+	box-sizing: border-box;
+	line-height: 1.25;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.skinVelvet:not(.layoutList) .videowhisperTime,
+.skinVelvet:not(.layoutList) .videowhisperCategory,
+.skinVelvet:not(.layoutList) .videowhisperTags,
+.skinVelvet:not(.layoutList) .videowhisperBrief,
+.skinNeon:not(.layoutList) .videowhisperTime,
+.skinNeon:not(.layoutList) .videowhisperTags,
+.skinNeon:not(.layoutList) .videowhisperBrief,
+.skinInsight:not(.layoutList) .videowhisperTime,
+.skinInsight:not(.layoutList) .videowhisperCategory,
+.skinInsight:not(.layoutList) .videowhisperTags,
+.skinInsight:not(.layoutList) .videowhisperBrief {
+	background: rgba(8, 12, 18, 0.72);
+	border: 1px solid rgba(255, 255, 255, 0.10);
+	border-radius: 10px;
+	color: #ffffff;
+	padding: 4px 8px;
+	text-shadow: none;
+}
+
+.skinDirectory:not(.layoutList) .videowhisperTime,
+.skinDirectory:not(.layoutList) .videowhisperCategory,
+.skinDirectory:not(.layoutList) .videowhisperTags,
+.skinDirectory:not(.layoutList) .videowhisperBrief,
+.skinDirectory:not(.layoutList) .videowhisperTitle,
+.skinGuided:not(.layoutList) .videowhisperTime,
+.skinGuided:not(.layoutList) .videowhisperCategory,
+.skinGuided:not(.layoutList) .videowhisperTags,
+.skinGuided:not(.layoutList) .videowhisperBrief,
+.skinGuided:not(.layoutList) .videowhisperTitle {
+	background: rgba(255, 255, 255, 0.88);
+	border: 1px solid rgba(31, 45, 61, 0.10);
+	border-radius: 10px;
+	color: #243142;
+	padding: 4px 8px;
+	text-shadow: none;
+}
+
+.skinVelvet.layoutList .videowhisperCPM {
+	color: #ffe4a8;
+}
+
+.skinNeon.layoutList .videowhisperCPM {
+	color: #11814f;
+}
+
+.skinInsight.layoutList .videowhisperCPM {
+	color: #97f3d0;
+}
+
+.skinGuided .videowhisperButtonChat,
+.skinNeon .videowhisperButtonCall,
+.skinNeon .videowhisperButtonMessage {
+	display: none;
+}
+
+.skinDirectory .videowhisperFeatured {
+	background: #155e75;
+	color: #ffffff;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid,
+.videowhisperWebcam.skinDirectory.layoutHorizontal {
+	height: 132px;
+	min-height: 132px;
+	padding: 0;
+	overflow: hidden;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperPreviewLink,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperPreview,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperSnap,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperPreviewLink,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperPreview,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperSnap {
+	position: absolute;
+	left: 10px;
+	top: 10px;
+	width: 96px !important;
+	height: 72px;
+	border-radius: 10px;
+	overflow: hidden;
+	object-fit: cover;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTitle,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperBrief,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTags,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperRating,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperCPM,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperTitle,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperBrief,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperTags,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperRating,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperCPM {
+	left: 116px;
+	right: 10px;
+	bottom: auto;
+	max-width: none;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	text-shadow: none;
+	color: #243142;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTitle,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperTitle {
+	top: 10px;
+	font-size: 14px;
+	font-weight: 700;
+	color: #102335;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperBrief,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperBrief {
+	top: 34px;
+	max-height: 32px;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTags,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperTags {
+	top: 70px;
+	right: 92px;
+	white-space: nowrap;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperRating,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperRating {
+	top: 92px;
+	left: 10px;
+	right: auto;
+	width: 96px;
+	max-width: 96px;
+	text-align: center;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperCPM,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperCPM {
+	top: 92px;
+	left: auto;
+	right: 92px;
+	width: auto;
+	max-width: 92px;
+	color: #1264a3;
+	text-align: right;
+	font-weight: 700;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperEnterDropdown,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperEnterDropdown {
+	right: 10px;
+	bottom: 10px;
+}
+
+.videowhisperWebcam2.skinDirectory {
+	width: 360px;
+	height: 180px;
+	min-height: 180px;
+	padding: 0;
+	overflow: hidden;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperPreviewLink,
+.videowhisperWebcam2.skinDirectory .videowhisperPreview,
+.videowhisperWebcam2.skinDirectory .videowhisperPreview2,
+.videowhisperWebcam2.skinDirectory .videowhisperSnap,
+.videowhisperWebcam2.skinDirectory .videowhisperSnap2 {
+	position: absolute;
+	left: 10px;
+	top: 10px;
+	width: 132px !important;
+	height: 99px;
+	border-radius: 12px;
+	overflow: hidden;
+	object-fit: cover;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperTitle,
+.videowhisperWebcam2.skinDirectory .videowhisperBrief,
+.videowhisperWebcam2.skinDirectory .videowhisperTags,
+.videowhisperWebcam2.skinDirectory .videowhisperDescription,
+.videowhisperWebcam2.skinDirectory .videowhisperRating,
+.videowhisperWebcam2.skinDirectory .videowhisperCPM {
+	left: 154px;
+	right: 12px;
+	bottom: auto;
+	max-width: none;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	text-shadow: none;
+	color: #243142;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperTitle {
+	top: 12px;
+	font-size: 15px;
+	font-weight: 700;
+	color: #102335;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperBrief {
+	top: 38px;
+	max-height: 34px;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperTags {
+	top: 76px;
+	right: 92px;
+	white-space: nowrap;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperDescription {
+	left: 10px;
+	right: 92px;
+	top: 130px;
+	max-height: 38px;
+	display: -webkit-box;
+	-webkit-line-clamp: 2;
+	-webkit-box-orient: vertical;
+	white-space: normal;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperRating {
+	top: 100px;
+	left: 10px;
+	right: auto;
+	width: 132px;
+	max-width: 132px;
+	text-align: center;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperCPM {
+	top: 102px;
+	left: auto;
+	right: 92px;
+	width: auto;
+	max-width: 92px;
+	color: #1264a3;
+	text-align: right;
+	font-weight: 700;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperEnterDropdown {
+	right: 12px;
+	bottom: 12px;
+}
+
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTitle,
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperBrief,
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTags,
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperRating,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperTitle,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperBrief,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperTags,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperDescription,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperRating,
+body.inverted .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTitle,
+body.inverted .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperBrief,
+body.inverted .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTags,
+body.inverted .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperRating,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperTitle,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperBrief,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperTags,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperDescription,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperRating {
+	color: #eef6fb;
+}
+CSS;
+	}
+
+	static function listingSkinFields() {
+		return array(
+			'customCSS',
+			'listingTemplate',
+			'listingTemplate2',
+			'listingTemplateList',
+			'listingTemplateHorizontal',
+			'layoutDefault',
+			'listingsMenu',
+			'perPage',
+			'thumbWidth',
+			'thumbHeight',
+			'listingFeaturedEmphasis',
+			'listingCadenceEmphasis',
+			'listingBig',
+		);
+	}
+
+	static function listingSkinExtract( $options ) {
+		$fields = array();
+		foreach ( self::listingSkinFields() as $field ) {
+			$fields[ $field ] = isset( $options[ $field ] ) ? (string) $options[ $field ] : '';
+		}
+
+		return $fields;
+	}
+
+	static function listingSkinNormalize( $skin, $fallback_name = '' ) {
+		if ( ! is_array( $skin ) ) {
+			return null;
+		}
+
+		$name        = sanitize_text_field( $skin['name'] ?? $fallback_name );
+		$description = sanitize_text_field( $skin['description'] ?? '' );
+		$locked      = ! empty( $skin['locked'] );
+		$fields      = is_array( $skin['fields'] ?? null ) ? $skin['fields'] : array();
+		$normalized  = array();
+
+		foreach ( self::listingSkinFields() as $field ) {
+			$normalized[ $field ] = isset( $fields[ $field ] ) && is_scalar( $fields[ $field ] ) ? (string) $fields[ $field ] : '';
+		}
+
+		if ( '' === $normalized['listingCadenceEmphasis'] && '' !== $normalized['listingBig'] ) {
+			$normalized['listingCadenceEmphasis'] = self::listingCadenceFromLegacy( $normalized['listingBig'] );
+		}
+
+		if ( '' === $normalized['listingFeaturedEmphasis'] ) {
+			$normalized['listingFeaturedEmphasis'] = '1';
+		}
+
+		if ( '' === $normalized['perPage'] ) {
+			$normalized['perPage'] = '5';
+		}
+
+		if ( '' === $normalized['thumbWidth'] ) {
+			$normalized['thumbWidth'] = '240';
+		}
+
+		if ( '' === $normalized['thumbHeight'] ) {
+			$normalized['thumbHeight'] = '180';
+		}
+
+		$normalized['listingBig'] = self::listingCadenceToLegacy( $normalized['listingCadenceEmphasis'] );
+		if ( false === strpos( $normalized['customCSS'], '/* Listing skin shared */' ) ) {
+			$normalized['customCSS'] .= "\n\n" . self::listingSkinSharedCss();
+		}
+
+		if ( '' === $name ) {
+			$name = $fallback_name ? $fallback_name : __( 'Saved Skin', 'ppv-live-webcams' );
+		}
+
+		return array(
+			'name'        => $name,
+			'description' => $description,
+			'locked'      => $locked,
+			'fields'      => $normalized,
+		);
+	}
+
+	static function listingSkinApply( &$options, $skin ) {
+		if ( empty( $skin['fields'] ) || ! is_array( $skin['fields'] ) ) {
+			return;
+		}
+
+		foreach ( self::listingSkinFields() as $field ) {
+			if ( isset( $skin['fields'][ $field ] ) ) {
+				$options[ $field ] = $skin['fields'][ $field ];
+			}
+		}
+	}
+
+	static function listingSkinDemoCookieName() {
+		return 'vmls_listing_demo_skin';
+	}
+
+	static function listingSkinDemoHideCookieName() {
+		return 'vmls_listing_demo_skin_hidden';
+	}
+
+	static function listingSkinDemoActiveKey( $catalog ) {
+		$cookie_key  = sanitize_title( wp_unslash( $_COOKIE[ self::listingSkinDemoCookieName() ] ?? '' ) );
+
+		if ( $cookie_key && isset( $catalog[ $cookie_key ] ) ) {
+			return $cookie_key;
+		}
+
+		return '';
+	}
+
+	static function listingSkinDemoApply( &$options ) {
+		if ( '0' === (string) ( $options['listingSkinDemoMode'] ?? '1' ) ) {
+			return array( '', array() );
+		}
+
+		$catalog    = self::listingSkinCatalog( $options, self::adminOptionsDefault() );
+		$active_key = self::listingSkinDemoActiveKey( $catalog );
+
+		if ( $active_key && isset( $catalog[ $active_key ] ) ) {
+			self::listingSkinApply( $options, $catalog[ $active_key ] );
+		}
+
+		return array( $active_key, $catalog );
+	}
+
+	static function listingSkinDemoSwitcher( $options, $active_key, $catalog ) {
+		if ( '0' === (string) ( $options['listingSkinDemoMode'] ?? '1' ) || empty( $catalog ) ) {
+			return '';
+		}
+
+		$hidden_until = intval( $_COOKIE[ self::listingSkinDemoHideCookieName() ] ?? 0 );
+		if ( $hidden_until > time() ) {
+			return '';
+		}
+
+		$html  = '<div class="videowhisperDemoSkinSwitcher">';
+		$html .= '<div class="videowhisperDemoSkinHeader">';
+		$html .= '<div class="videowhisperDemoSkinTitle">' . esc_html__( 'Browser-Local Preview', 'ppv-live-webcams' ) . '</div>';
+		$html .= '<button type="button" class="videowhisperDemoSkinHide" aria-label="' . esc_attr__( 'Hide browser-local preview for 24 hours', 'ppv-live-webcams' ) . '" title="' . esc_attr__( 'Hide for 24 hours', 'ppv-live-webcams' ) . '">&times;</button>';
+		$html .= '</div>';
+		$html .= '<div class="videowhisperDemoSkinControls">';
+		$html .= '<select class="videowhisperDemoSkinSelect" aria-label="' . esc_attr__( 'Browser-local preview listing skin', 'ppv-live-webcams' ) . '">';
+		$html .= '<option value="" ' . selected( $active_key, '', false ) . '>' . esc_html__( 'Current Site Default', 'ppv-live-webcams' ) . '</option>';
+
+		foreach ( $catalog as $skin_key => $skin ) {
+			$html .= '<option value="' . esc_attr( $skin_key ) . '" ' . selected( $active_key, $skin_key, false ) . '>' . esc_html( $skin['name'] ) . '</option>';
+		}
+
+		$html .= '</select>';
+		$html .= '<button type="button" class="ui mini primary button videowhisperDemoSkinApply">' . esc_html__( 'Apply', 'ppv-live-webcams' ) . '</button>';
+		$html .= '</div>';
+		$html .= '<div class="videowhisperDemoSkinHint">' . esc_html__( 'Preview only in this browser. Expires after 24 hours, then returns to current site defaults.', 'ppv-live-webcams' ) . '</div>';
+		$html .= '<div class="videowhisperDemoSkinNotice" aria-live="polite"></div>';
+		$html .= '</div>';
+
+		return $html;
+	}
+
+	static function listingSkinLayouts() {
+		return array(
+			'grid'       => __( 'Preview Grid', 'ppv-live-webcams' ),
+			'list'       => __( 'Full Row List', 'ppv-live-webcams' ),
+			'horizontal' => __( 'Horizontal Slider', 'ppv-live-webcams' ),
+		);
+	}
+
+	static function listingSkinMenus() {
+		return array(
+			'auto' => __( 'Auto', 'ppv-live-webcams' ),
+			'1'    => __( 'Menus', 'ppv-live-webcams' ),
+			'0'    => __( 'Dropdowns', 'ppv-live-webcams' ),
+		);
+	}
+
+	static function listingSkinMakeKey( $name, $catalog ) {
+		$base_key = sanitize_title( $name );
+		if ( '' === $base_key ) {
+			$base_key = 'skin';
+		}
+
+		$key = $base_key;
+		$i   = 2;
+		while ( isset( $catalog[ $key ] ) ) {
+			$key = $base_key . '-' . $i;
+			$i++;
+		}
+
+		return $key;
+	}
+
+	static function listingSkinMatchKey( $options, $catalog ) {
+		$current = self::listingSkinExtract( $options );
+
+		foreach ( $catalog as $key => $skin ) {
+			if ( ! empty( $skin['fields'] ) && $current === $skin['fields'] ) {
+				return $key;
+			}
+		}
+
+		return '';
+	}
+
+	static function listingSkinCatalog( $options = null, $options_default = null ) {
+		if ( null === $options_default ) {
+			$options_default = self::adminOptionsDefault();
+		}
+
+		$catalog = self::listingSkinBuiltins( $options_default );
+		$custom  = $options['listingSkins'] ?? array();
+
+		if ( is_array( $custom ) ) {
+			foreach ( $custom as $key => $skin ) {
+				$normalized = self::listingSkinNormalize( $skin, $key );
+				if ( $normalized ) {
+					$normalized['locked'] = false;
+					$catalog[ sanitize_title( $key ) ?: $key ] = $normalized;
+				}
+			}
+		}
+
+		return $catalog;
+	}
+
+	static function listingSkinBuiltins( $options_default ) {
+		$base_css = $options_default['customCSS'] . "\n\n";
+
+		$classic = array(
+			'name'        => __( 'Classic Default', 'ppv-live-webcams' ),
+			'description' => __( 'Original plugin listing look with balanced preview cards.', 'ppv-live-webcams' ),
+			'locked'      => true,
+			'fields'      => array(
+				'customCSS'                 => $options_default['customCSS'],
+				'listingTemplate'           => $options_default['listingTemplate'],
+				'listingTemplate2'          => $options_default['listingTemplate2'],
+				'listingTemplateList'       => $options_default['listingTemplateList'],
+				'listingTemplateHorizontal' => $options_default['listingTemplateHorizontal'],
+				'layoutDefault'             => $options_default['layoutDefault'],
+				'listingsMenu'              => $options_default['listingsMenu'],
+				'perPage'                   => '9',
+				'thumbWidth'                => (string) $options_default['thumbWidth'],
+				'thumbHeight'               => (string) $options_default['thumbHeight'],
+				'listingFeaturedEmphasis'   => '0',
+				'listingCadenceEmphasis'    => '0',
+				'listingBig'                => '0',
+			),
+		);
+
+		$velvet_showcase = array(
+			'name'        => __( 'Velvet Showcase', 'ppv-live-webcams' ),
+			'description' => __( 'Cinematic dark grid with premium overlays and larger featured cards.', 'ppv-live-webcams' ),
+			'locked'      => true,
+			'fields'      => array(
+				'layoutDefault'             => 'list',
+				'listingsMenu'              => '1',
+				'perPage'                   => '8',
+				'thumbWidth'                => '320',
+				'thumbHeight'               => '240',
+				'listingBig'                => '5',
+				'listingTemplate'           => <<<'HTML'
+				<div class="videowhisperWebcam skinVelvet #performerStatus# layoutGrid">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperShade"></div>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperIcons">#icons#</div>
+				<div class="videowhisperTime">#age#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplate2'          => <<<'HTML'
+				<div class="videowhisperWebcam2 skinVelvet skinVelvetLarge #performerStatus#">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperShade"></div>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperIcons">#icons#</div>
+				<div class="videowhisperTime">#age#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateList'       => <<<'HTML'
+				<div class="videowhisperWebcam skinVelvet #performerStatus# layoutList">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperTime">#age#</div>
+				<div class="videowhisperIcons">#icons#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperDescription">#roomDescription#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				<div class="videowhisperRating">#rating#</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateHorizontal' => <<<'HTML'
+				<div class="videowhisperWebcam skinVelvet #performerStatus# layoutHorizontal">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperShade"></div>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperTime">#age#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'customCSS'                 => $base_css . <<<'CSS'
+/* Skin: Velvet Showcase */
+.videowhisperWebcam.skinVelvet,
+.videowhisperWebcam2.skinVelvet {
+	border: 0;
+	border-radius: 18px;
+	background: linear-gradient(180deg, #26101d 0%, #100811 100%);
+	box-shadow: 0 18px 36px rgba(0, 0, 0, 0.32);
+	overflow: hidden;
+}
+
+.skinVelvet .videowhisperShade {
+	position: absolute;
+	inset: auto 0 0 0;
+	height: 60%;
+	background: linear-gradient(180deg, rgba(16, 8, 17, 0) 0%, rgba(16, 8, 17, 0.92) 100%);
+	z-index: 2;
+}
+
+.skinVelvet .videowhisperTitle,
+.skinVelvet .videowhisperTime,
+.skinVelvet .videowhisperBrief,
+.skinVelvet .videowhisperTags,
+.skinVelvet .videowhisperCategory,
+.skinVelvet .videowhisperCPM,
+.skinVelvet .videowhisperIcons {
+	z-index: 3;
+	text-shadow: none;
+}
+
+.skinVelvet .videowhisperTitle {
+	max-width: 170px;
+	background: rgba(12, 9, 18, 0.78);
+	font-size: 16px;
+	letter-spacing: 0.02em;
+	padding: 8px 10px;
+	border-radius: 999px;
+}
+
+.skinVelvet .videowhisperIcons {
+	top: 10px;
+	right: 10px;
+	background: rgba(12, 9, 18, 0.78);
+	padding: 6px 8px;
+	border-radius: 999px;
+}
+
+.skinVelvet .videowhisperTime,
+.skinVelvet .videowhisperCategory,
+.skinVelvet .videowhisperBrief,
+.skinVelvet .videowhisperTags,
+.skinVelvet .videowhisperCPM {
+	left: 12px;
+	right: 12px;
+	max-width: none;
+	background: none;
+}
+
+.skinVelvet .videowhisperTime { bottom: 126px; color: #f5d8df; }
+.skinVelvet .videowhisperCategory { bottom: 104px; color: #f9b5c2; font-size: 10px; text-transform: uppercase; letter-spacing: 0.08em; }
+.skinVelvet .videowhisperBrief { bottom: 54px; color: #fff; font-size: 12px; }
+.skinVelvet .videowhisperTags { bottom: 32px; color: #f5d8df; font-size: 10px; }
+.skinVelvet .videowhisperCPM { bottom: 10px; right: 96px; color: #ffe4a8; font-weight: 700; font-size: 13px; }
+
+.skinVelvet .videowhisperEnterDropdown {
+	right: 10px;
+	bottom: 10px;
+	z-index: 4;
+}
+
+.skinVelvet .videowhisperEnterButton {
+	background: linear-gradient(135deg, #ff719a 0%, #d54c72 100%);
+	border-radius: 999px;
+	font-weight: 700;
+	box-shadow: 0 10px 20px rgba(213, 76, 114, 0.35);
+}
+
+.skinVelvet .videowhisperFeatured {
+	background: #f7b24d;
+	box-shadow: 0 0 0 3px #f7b24d, 0 21px 5px -18px rgba(0,0,0,0.45);
+	opacity: 1;
+	color: #371809;
+}
+
+.skinVelvetLarge {
+	border-radius: 24px;
+	box-shadow: 0 20px 40px rgba(0, 0, 0, 0.42);
+}
+CSS,
+			),
+		);
+
+		$neon_spotlight = array(
+			'name'        => __( 'Neon Spotlight', 'ppv-live-webcams' ),
+			'description' => __( 'High-contrast live marketplace grid with bold action color and bright status accents.', 'ppv-live-webcams' ),
+			'locked'      => true,
+			'fields'      => array(
+				'layoutDefault'             => 'grid',
+				'listingsMenu'              => 'auto',
+				'perPage'                   => '12',
+				'thumbWidth'                => '360',
+				'thumbHeight'               => '270',
+				'listingBig'                => '1',
+				'listingTemplate'           => <<<'HTML'
+				<div class="videowhisperWebcam skinNeon #performerStatus# layoutGrid">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperIcons">#icons#</div>
+				<div class="videowhisperTime">#age#</div>
+				<div class="videowhisperCategory">#groupMode#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#buttonChat#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplate2'          => <<<'HTML'
+				<div class="videowhisperWebcam2 skinNeon skinNeonLarge #performerStatus#">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperIcons">#icons#</div>
+				<div class="videowhisperTime">#age#</div>
+				<div class="videowhisperCategory">#groupMode#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#buttonChat#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateList'       => <<<'HTML'
+				<div class="videowhisperWebcam skinNeon #performerStatus# layoutList">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperIcons">#icons#</div>
+				<div class="videowhisperTime">#age#</div>
+				<div class="videowhisperCategory">#groupMode#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateHorizontal' => <<<'HTML'
+				<div class="videowhisperWebcam skinNeon #performerStatus# layoutHorizontal">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperCategory">#groupMode#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'customCSS'                 => $base_css . <<<'CSS'
+/* Skin: Neon Spotlight */
+.videowhisperWebcam.skinNeon,
+.videowhisperWebcam2.skinNeon {
+	border: 1px solid #222b38;
+	border-radius: 16px;
+	background: #0f141d;
+	box-shadow: 0 12px 24px rgba(0, 0, 0, 0.28);
+}
+
+.skinNeon .videowhisperTitle,
+.skinNeon .videowhisperCategory,
+.skinNeon .videowhisperTime,
+.skinNeon .videowhisperCPM,
+.skinNeon .videowhisperTags,
+.skinNeon .videowhisperBrief,
+.skinNeon .videowhisperIcons {
+	text-shadow: none;
+	z-index: 3;
+}
+
+.skinNeon .videowhisperTitle {
+	background: rgba(15, 20, 29, 0.88);
+	padding: 6px 10px;
+	border-radius: 12px;
+	max-width: 150px;
+}
+
+.skinNeon .videowhisperCategory {
+	left: 10px;
+	right: auto;
+	bottom: 94px;
+	padding: 5px 8px;
+	background: #11b7ff;
+	border-radius: 999px;
+	text-shadow: none;
+	font-weight: 700;
+	color: #021320;
+	max-width: calc(52% - 20px);
+}
+
+.skinNeon .videowhisperTime {
+	left: auto;
+	right: 10px;
+	bottom: 96px;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	box-shadow: none;
+	border-radius: 0;
+	max-width: calc(44% - 20px);
+	color: #f3f9ff;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9);
+	text-align: right;
+}
+
+.skinNeon .videowhisperTags,
+.skinNeon .videowhisperBrief,
+.skinNeon .videowhisperCPM {
+	left: 10px;
+	right: 10px;
+	max-width: none;
+}
+
+.skinNeon .videowhisperBrief { bottom: 42px; right: 132px; font-size: 12px; }
+.skinNeon .videowhisperTags { bottom: 66px; right: 132px; font-size: 10px; color: #9fc5dc; }
+.skinNeon .videowhisperCPM { bottom: 66px; left: auto; right: 12px; max-width: 112px; padding: 0; background: transparent; box-shadow: none; color: #6ff2aa; font-weight: 700; text-align: right; }
+
+.skinNeon .videowhisperButtonChat,
+.skinNeon .videowhisperEnterButton {
+	background: #ff5e3a;
+	border-radius: 999px;
+	font-weight: 700;
+}
+
+.skinNeon .videowhisperFeatured {
+	background: #11b7ff;
+	box-shadow: 0 0 0 3px #11b7ff, 0 21px 5px -18px rgba(0,0,0,0.5);
+	color: #081019;
+	opacity: 1;
+}
+
+.skinNeonLarge {
+	box-shadow: 0 18px 32px rgba(0, 0, 0, 0.34);
+}
+CSS,
+			),
+		);
+
+		$trusted_directory = array(
+			'name'        => __( 'Trusted Directory', 'ppv-live-webcams' ),
+			'description' => __( 'Consultation-first directory with detailed rows, ratings, and trust cues.', 'ppv-live-webcams' ),
+			'locked'      => true,
+			'fields'      => array(
+				'layoutDefault'             => 'list',
+				'listingsMenu'              => '1',
+				'perPage'                   => '10',
+				'thumbWidth'                => '240',
+				'thumbHeight'               => '180',
+				'listingBig'                => '0',
+				'listingTemplate'           => <<<'HTML'
+				<div class="videowhisperWebcam skinDirectory #performerStatus# layoutGrid">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperRating">#rating#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplate2'          => <<<'HTML'
+				<div class="videowhisperWebcam2 skinDirectory #performerStatus#">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperDescription">#roomDescription#</div>
+				<div class="videowhisperRating">#rating#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateList'       => <<<'HTML'
+				<div class="videowhisperWebcam skinDirectory #performerStatus# layoutList">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperTime">#age#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperDescription">#roomDescription#</div>
+				<div class="videowhisperFeaturedReview">#featuredReview#</div>
+				<div class="videowhisperRating">#rating#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#buttonCall#
+				#buttonMessage#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateHorizontal' => <<<'HTML'
+				<div class="videowhisperWebcam skinDirectory #performerStatus# layoutHorizontal">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'customCSS'                 => $base_css . <<<'CSS'
+/* Skin: Trusted Directory */
+.videowhisperWebcam.skinDirectory.layoutGrid,
+.videowhisperWebcam.skinDirectory.layoutHorizontal {
+	height: 120px;
+	min-height: 120px;
+	background: #ffffff;
+	border-color: #d9e3ea;
+	box-shadow: 0 8px 18px rgba(25, 50, 74, 0.08);
+}
+
+.skinDirectory.layoutGrid .videowhisperPreviewLink,
+.skinDirectory.layoutGrid .videowhisperPreview,
+.skinDirectory.layoutGrid .videowhisperSnap,
+.skinDirectory.layoutHorizontal .videowhisperPreviewLink,
+.skinDirectory.layoutHorizontal .videowhisperPreview,
+.skinDirectory.layoutHorizontal .videowhisperSnap {
+	position: absolute;
+	left: 8px;
+	top: 8px;
+	width: 104px !important;
+	height: 78px;
+	border-radius: 12px;
+	overflow: hidden;
+}
+
+.skinDirectory.layoutGrid .videowhisperTitle,
+.skinDirectory.layoutHorizontal .videowhisperTitle { left: 122px; right: 8px; top: 10px; bottom: auto; max-width: none; }
+.skinDirectory.layoutGrid .videowhisperCategory,
+.skinDirectory.layoutHorizontal .videowhisperCategory { left: 122px; right: 8px; top: 36px; bottom: auto; max-width: none; }
+.skinDirectory.layoutGrid .videowhisperRating,
+.skinDirectory.layoutHorizontal .videowhisperRating { left: 122px; right: auto; top: 58px; bottom: auto; }
+.skinDirectory.layoutGrid .videowhisperCPM,
+.skinDirectory.layoutHorizontal .videowhisperCPM { left: 122px; right: 82px; top: 82px; bottom: auto; max-width: none; color: #1264a3; }
+.skinDirectory.layoutGrid .videowhisperEnterDropdown,
+.skinDirectory.layoutHorizontal .videowhisperEnterDropdown { right: 8px; bottom: 8px; }
+.skinDirectory.layoutGrid .videowhisperFeatured,
+.skinDirectory.layoutHorizontal .videowhisperFeatured { display: none; }
+
+.videowhisperWebcam2.skinDirectory {
+	width: 360px;
+	height: 180px;
+	min-height: 180px;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperPreviewLink,
+.videowhisperWebcam2.skinDirectory .videowhisperPreview2,
+.videowhisperWebcam2.skinDirectory .videowhisperSnap2 {
+	position: absolute;
+	left: 10px;
+	top: 10px;
+	width: 150px !important;
+	height: 112px;
+	border-radius: 14px;
+	overflow: hidden;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperTitle { left: 174px; right: 12px; top: 14px; bottom: auto; }
+.videowhisperWebcam2.skinDirectory .videowhisperCategory { left: 174px; right: 12px; top: 42px; bottom: auto; }
+.videowhisperWebcam2.skinDirectory .videowhisperRating { left: 174px; top: 68px; bottom: auto; }
+.videowhisperWebcam2.skinDirectory .videowhisperCPM { left: 174px; right: 92px; top: 98px; bottom: auto; max-width: none; color: #1264a3; }
+.videowhisperWebcam2.skinDirectory .videowhisperEnterDropdown { right: 12px; bottom: 12px; }
+
+.videowhisperWebcam.skinDirectory.layoutList {
+	float: none;
+	display: grid;
+	grid-template-columns: 96px minmax(0, 1fr) 128px;
+	gap: 8px;
+	align-items: start;
+	width: 100%;
+	height: auto;
+	padding: 8px;
+	margin: 0 0 6px;
+	border: 1px solid #d9e3ea;
+	border-radius: 16px;
+	background: #ffffff;
+	box-shadow: 0 10px 24px rgba(25, 50, 74, 0.08);
+	overflow: visible;
+}
+
+.skinDirectory.layoutList .videowhisperPreviewLink,
+.skinDirectory.layoutList .videowhisperPreview,
+.skinDirectory.layoutList .videowhisperSnap {
+	display: block;
+	position: relative;
+	width: 84px !important;
+	height: 63px;
+	border-radius: 10px;
+	overflow: hidden;
+	margin: 0;
+}
+
+.skinDirectory.layoutList .videowhisperTitle,
+.skinDirectory.layoutList .videowhisperTime,
+.skinDirectory.layoutList .videowhisperCategory,
+.skinDirectory.layoutList .videowhisperBrief,
+.skinDirectory.layoutList .videowhisperTags,
+.skinDirectory.layoutList .videowhisperDescription,
+.skinDirectory.layoutList .videowhisperFeaturedReview,
+.skinDirectory.layoutList .videowhisperRating,
+.skinDirectory.layoutList .videowhisperCPM,
+.skinDirectory.layoutList .videowhisperEnterDropdown,
+.skinDirectory.layoutList .videowhisperButtonCall,
+.skinDirectory.layoutList .videowhisperButtonMessage,
+.skinDirectory.layoutList .videowhisperFeatured,
+.skinDirectory.layoutList .videowhisperIcons {
+	position: static;
+	left: auto;
+	right: auto;
+	top: auto;
+	bottom: auto;
+	max-width: none;
+	text-shadow: none;
+	margin: 0;
+	padding: 0;
+	background: none;
+	color: #1f2d3d;
+	width: auto;
+	height: auto;
+	box-shadow: none;
+	transform: none;
+	overflow: visible;
+	line-height: inherit;
+	text-align: left;
+	opacity: 1;
+	float: none;
+	display: block;
+	white-space: normal;
+	border-radius: 0;
+	border: 0;
+	z-index: auto;
+	font-size: inherit;
+	font-weight: inherit;
+	visibility: visible;
+	clip: auto;
+	clip-path: none;
+	text-decoration: none;
+	min-width: 0;
+	min-height: 0;
+	font-family: inherit;
+	box-sizing: border-box;
+	clear: none;
+	filter: none;
+}
+
+.skinDirectory.layoutList .videowhisperTitle {
+	grid-column: 2;
+	font-size: 15px;
+	font-weight: 700;
+	color: #102335;
+}
+
+.skinDirectory.layoutList .videowhisperTime,
+.skinDirectory.layoutList .videowhisperCategory,
+.skinDirectory.layoutList .videowhisperTags {
+	grid-column: 2;
+	font-size: 11px;
+	color: #5d7387;
+	margin-top: 2px;
+}
+
+.skinDirectory.layoutList .videowhisperBrief,
+.skinDirectory.layoutList .videowhisperDescription {
+	grid-column: 2;
+	font-size: 11px;
+	line-height: 1.25;
+	color: #33485c;
+	margin-top: 3px;
+	max-height: 1.3em;
+	width: auto;
+	height: auto;
+	overflow: hidden;
+}
+
+.skinDirectory.layoutList .videowhisperFeaturedReview {
+	grid-column: 3;
+	grid-row: 1 / span 4;
+	padding: 8px 10px;
+	border-radius: 14px;
+	background: #f7fafc;
+	border: 1px solid #e2ebf2;
+	margin-bottom: 10px;
+	width: auto;
+}
+
+.skinDirectory.layoutList .videowhisperRating,
+.skinDirectory.layoutList .videowhisperCPM,
+.skinDirectory.layoutList .videowhisperEnterDropdown,
+.skinDirectory.layoutList .videowhisperButtonCall,
+.skinDirectory.layoutList .videowhisperButtonMessage,
+.skinDirectory.layoutList .videowhisperFeatured {
+	grid-column: 3;
+	margin-top: 8px;
+	align-self: start;
+	justify-self: stretch;
+}
+
+.skinDirectory.layoutList .videowhisperEnterDropdown {
+	display: block;
+	width: 100%;
+	position: relative;
+	z-index: 2;
+}
+
+.skinDirectory.layoutList .videowhisperEnterButton,
+.skinDirectory.layoutList .videowhisperButtonCall,
+.skinDirectory.layoutList .videowhisperButtonMessage {
+	display: inline-flex;
+	justify-content: center;
+	align-items: center;
+	width: 100%;
+	min-height: 36px;
+	padding: 8px 10px;
+	border-radius: 12px;
+	background: #ff7a59;
+	color: #fff;
+	font-weight: 700;
+	text-decoration: none;
+}
+
+.skinDirectory.layoutList .videowhisperEnterDropdown-content {
+	left: 0;
+	right: auto;
+	width: 100%;
+	min-width: 0;
+}
+
+.skinDirectory.layoutList .videowhisperFeatured {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 8px 12px;
+	border-radius: 999px;
+	background: #e8f4ff;
+	color: #1264a3;
+	font-size: 12px;
+	font-weight: 700;
+	width: auto;
+}
+CSS,
+			),
+		);
+
+		$guided_match = array(
+			'name'        => __( 'Guided Match', 'ppv-live-webcams' ),
+			'description' => __( 'Warm guidance marketplace with friendly cards, expertise chips, and visible live actions.', 'ppv-live-webcams' ),
+			'locked'      => true,
+			'fields'      => array(
+				'layoutDefault'             => 'grid',
+				'listingsMenu'              => '0',
+				'perPage'                   => '9',
+				'thumbWidth'                => '300',
+				'thumbHeight'               => '225',
+				'listingBig'                => '5',
+				'listingTemplate'           => <<<'HTML'
+				<div class="videowhisperWebcam skinGuided #performerStatus# layoutGrid">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperTime">#age#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplate2'          => <<<'HTML'
+				<div class="videowhisperWebcam2 skinGuided skinGuidedLarge #performerStatus#">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperDescription">#roomDescription#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateList'       => <<<'HTML'
+				<div class="videowhisperWebcam skinGuided #performerStatus# layoutList">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperDescription">#roomDescription#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateHorizontal' => <<<'HTML'
+				<div class="videowhisperWebcam skinGuided #performerStatus# layoutHorizontal">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'customCSS'                 => $base_css . <<<'CSS'
+/* Skin: Guided Match */
+.videowhisperWebcam.skinGuided,
+.videowhisperWebcam2.skinGuided {
+	border: 1px solid #f0d8c7;
+	border-radius: 22px;
+	background: linear-gradient(180deg, #fff7f2 0%, #ffffff 100%);
+	box-shadow: 0 14px 30px rgba(173, 110, 58, 0.12);
+}
+
+.skinGuided .videowhisperTitle,
+.skinGuided .videowhisperCategory,
+.skinGuided .videowhisperTags,
+.skinGuided .videowhisperBrief,
+.skinGuided .videowhisperDescription,
+.skinGuided .videowhisperTime,
+.skinGuided .videowhisperCPM {
+	text-shadow: none;
+	color: #5a3b28;
+	max-width: none;
+	left: 14px;
+	right: 14px;
+	background: none;
+}
+
+.skinGuided .videowhisperTitle {
+	top: auto;
+	bottom: 118px;
+	font-size: 18px;
+	font-weight: 700;
+	padding: 0;
+}
+
+.skinGuided .videowhisperCategory,
+.skinGuided .videowhisperTags {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	width: auto;
+	max-width: 85%;
+	padding: 5px 10px;
+	border-radius: 999px;
+	background: #fff0e4;
+	color: #9a5a2b;
+	font-size: 10px;
+	text-transform: uppercase;
+	letter-spacing: 0.06em;
+}
+
+.skinGuided .videowhisperCategory { bottom: 86px; }
+.skinGuided .videowhisperTags { bottom: 58px; }
+.skinGuided .videowhisperBrief { bottom: 32px; font-size: 12px; }
+.skinGuided .videowhisperTime { top: 12px; left: auto; right: 14px; max-width: none; }
+.skinGuided .videowhisperCPM { bottom: 8px; right: 104px; color: #d86039; font-weight: 700; }
+
+.skinGuided .videowhisperEnterButton {
+	background: #f37b45;
+	border-radius: 14px;
+	box-shadow: 0 10px 18px rgba(243, 123, 69, 0.24);
+	font-weight: 700;
+}
+
+.skinGuided .videowhisperFeatured {
+	background: #ffcc67;
+	box-shadow: 0 0 0 3px #ffcc67, 0 21px 5px -18px rgba(0,0,0,0.3);
+	color: #6c4310;
+	opacity: 1;
+}
+
+.videowhisperWebcam.skinGuided.layoutList {
+	float: none;
+	display: grid;
+	grid-template-columns: 176px minmax(0, 1fr) 164px;
+	gap: 12px;
+	align-items: start;
+	width: 100%;
+	height: auto;
+	padding: 12px;
+	margin: 0 0 12px;
+	overflow: visible;
+}
+
+.skinGuided.layoutList .videowhisperPreviewLink,
+.skinGuided.layoutList .videowhisperPreview,
+.skinGuided.layoutList .videowhisperSnap {
+	display: block;
+	position: relative;
+	width: 176px !important;
+	height: 132px;
+	border-radius: 16px;
+	overflow: hidden;
+	margin: 0;
+}
+
+.skinGuided.layoutList .videowhisperTitle,
+.skinGuided.layoutList .videowhisperCategory,
+.skinGuided.layoutList .videowhisperTags,
+.skinGuided.layoutList .videowhisperBrief,
+.skinGuided.layoutList .videowhisperDescription,
+.skinGuided.layoutList .videowhisperCPM,
+.skinGuided.layoutList .videowhisperEnterDropdown,
+.skinGuided.layoutList .videowhisperButtonChat,
+.skinGuided.layoutList .videowhisperFeatured {
+	position: static;
+	left: auto;
+	right: auto;
+	top: auto;
+	bottom: auto;
+	margin: 0;
+	max-width: none;
+	width: auto;
+	height: auto;
+	box-sizing: border-box;
+}
+
+.skinGuided.layoutList .videowhisperTitle,
+.skinGuided.layoutList .videowhisperCategory,
+.skinGuided.layoutList .videowhisperTags,
+.skinGuided.layoutList .videowhisperBrief,
+.skinGuided.layoutList .videowhisperDescription,
+.skinGuided.layoutList .videowhisperCPM {
+	grid-column: 2;
+	left: auto;
+	right: auto;
+}
+
+.skinGuided.layoutList .videowhisperTitle {
+	font-size: 18px;
+	font-weight: 700;
+	padding: 0;
+	color: #5a3b28;
+}
+
+.skinGuided.layoutList .videowhisperCategory,
+.skinGuided.layoutList .videowhisperTags {
+	display: inline-flex;
+	justify-self: start;
+	max-width: 100%;
+	margin-top: 6px;
+	padding: 5px 9px;
+	border-radius: 12px;
+}
+
+.skinGuided.layoutList .videowhisperBrief,
+.skinGuided.layoutList .videowhisperDescription {
+	font-size: 13px;
+	line-height: 1.45;
+	margin-top: 6px;
+	max-height: 3em;
+	overflow: hidden;
+}
+
+.skinGuided.layoutList .videowhisperCPM,
+.skinGuided.layoutList .videowhisperEnterDropdown,
+.skinGuided.layoutList .videowhisperButtonChat,
+.skinGuided.layoutList .videowhisperFeatured {
+	grid-column: 3;
+	justify-self: stretch;
+	align-self: start;
+	margin-top: 8px;
+}
+
+.skinGuided.layoutList .videowhisperFeatured {
+	width: auto;
+	display: inline-flex;
+	justify-content: center;
+	align-items: center;
+	padding: 8px 10px;
+	border-radius: 12px;
+}
+
+.skinGuided.layoutList .videowhisperEnterDropdown {
+	display: block;
+	width: 100%;
+	position: relative;
+	z-index: 4;
+}
+
+.skinGuided.layoutList .videowhisperEnterButton,
+.skinGuided.layoutList .videowhisperButtonChat {
+	display: inline-flex;
+	justify-content: center;
+	align-items: center;
+	width: 100%;
+	min-height: 36px;
+	padding: 8px 10px;
+	border-radius: 12px;
+	text-decoration: none !important;
+}
+
+.skinGuided.layoutList .videowhisperEnterDropdown-content {
+	left: 0;
+	right: auto;
+	width: 100%;
+	min-width: 0;
+}
+CSS,
+			),
+		);
+
+		$insight_lounge = array(
+			'name'        => __( 'Insight Lounge', 'ppv-live-webcams' ),
+			'description' => __( 'Mystic live expert gallery with glowing dark cards and specialist tags.', 'ppv-live-webcams' ),
+			'locked'      => true,
+			'fields'      => array(
+				'layoutDefault'             => 'list',
+				'listingsMenu'              => '1',
+				'perPage'                   => '9',
+				'thumbWidth'                => '320',
+				'thumbHeight'               => '240',
+				'listingBig'                => '9',
+				'listingTemplate'           => <<<'HTML'
+				<div class="videowhisperWebcam skinInsight #performerStatus# layoutGrid">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperIcons">#icons#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#buttonCall#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplate2'          => <<<'HTML'
+				<div class="videowhisperWebcam2 skinInsight skinInsightLarge #performerStatus#">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperIcons">#icons#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperBrief">#roomBrief#</div>
+				<div class="videowhisperDescription">#roomDescription#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#buttonCall#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateList'       => <<<'HTML'
+				<div class="videowhisperWebcam skinInsight #performerStatus# layoutList">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperTags">#roomTags#</div>
+				<div class="videowhisperDescription">#roomDescription#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#buttonCall#
+				#enter#
+				</div>
+				HTML,
+				'listingTemplateHorizontal' => <<<'HTML'
+				<div class="videowhisperWebcam skinInsight #performerStatus# layoutHorizontal">
+				<a class="videowhisperPreviewLink" href="#url#">#preview#</a>
+				<div class="videowhisperTitle">#name#</div>
+				<div class="videowhisperCategory">#roomCategory#</div>
+				<div class="videowhisperCPM">#clientCPM# #currency#/m</div>
+				#featured#
+				#enter#
+				</div>
+				HTML,
+				'customCSS'                 => $base_css . <<<'CSS'
+/* Skin: Insight Lounge */
+.videowhisperWebcam.skinInsight,
+.videowhisperWebcam2.skinInsight {
+	border: 1px solid #2f2c57;
+	border-radius: 20px;
+	background: radial-gradient(circle at top, rgba(73, 64, 148, 0.35) 0%, rgba(18, 16, 40, 0.98) 48%, rgba(11, 11, 24, 1) 100%);
+	box-shadow: 0 18px 36px rgba(6, 5, 20, 0.42);
+}
+
+.skinInsight .videowhisperTitle,
+.skinInsight .videowhisperIcons,
+.skinInsight .videowhisperCategory,
+.skinInsight .videowhisperTags,
+.skinInsight .videowhisperBrief,
+.skinInsight .videowhisperDescription,
+.skinInsight .videowhisperCPM {
+	text-shadow: none;
+	z-index: 3;
+}
+
+.skinInsight .videowhisperTitle {
+	background: rgba(8, 8, 18, 0.78);
+	padding: 8px 10px;
+	border-radius: 12px;
+	max-width: 165px;
+}
+
+.skinInsight .videowhisperCategory,
+.skinInsight .videowhisperTags {
+	left: 14px;
+	right: 14px;
+	max-width: none;
+	padding: 6px 10px;
+	border-radius: 999px;
+	background: rgba(110, 92, 214, 0.18);
+	color: #d9d0ff;
+	font-size: 10px;
+	letter-spacing: 0.05em;
+	text-transform: uppercase;
+}
+
+.skinInsight .videowhisperCategory { bottom: 96px; }
+.skinInsight .videowhisperTags { bottom: 66px; }
+.skinInsight .videowhisperBrief { bottom: 36px; left: 14px; right: 14px; max-width: none; color: #f5f3ff; }
+.skinInsight .videowhisperCPM { bottom: 10px; left: 14px; right: 104px; color: #97f3d0; font-weight: 700; max-width: none; }
+
+.skinInsight .videowhisperButtonCall,
+.skinInsight .videowhisperEnterButton {
+	background: linear-gradient(135deg, #7562f8 0%, #42c7c1 100%);
+	border-radius: 14px;
+	font-weight: 700;
+}
+
+.skinInsight .videowhisperFeatured {
+	background: #42c7c1;
+	box-shadow: 0 0 0 3px #42c7c1, 0 21px 5px -18px rgba(0,0,0,0.45);
+	color: #0a2120;
+	opacity: 1;
+}
+CSS,
+			),
+		);
+
+		return array(
+			'classic-default'   => self::listingSkinNormalize( $classic, $classic['name'] ),
+			'velvet-showcase'   => self::listingSkinNormalize( $velvet_showcase, $velvet_showcase['name'] ),
+			'neon-spotlight'    => self::listingSkinNormalize( $neon_spotlight, $neon_spotlight['name'] ),
+			'trusted-directory' => self::listingSkinNormalize( $trusted_directory, $trusted_directory['name'] ),
+			'guided-match'      => self::listingSkinNormalize( $guided_match, $guided_match['name'] ),
+			'insight-lounge'    => self::listingSkinNormalize( $insight_lounge, $insight_lounge['name'] ),
+		);
 	}
 
 
@@ -1899,9 +6896,33 @@ HTMLCODE,
 		return $ids;
 	}
 
+	/**
+	 * Lazy-load default options only when needed.
+	 * This prevents massive unserialize() operations on every admin page load.
+	 * 
+	 * @param array|null $optionsDefault Reference parameter to store/cache the defaults
+	 * @return array The default options array
+	 */
+	static function getOptionsDefault( &$optionsDefault = null ) {
+		if ( $optionsDefault === null ) {
+			$optionsDefault = self::adminOptionsDefault();
+		}
+		return $optionsDefault;
+	}
+
 	static function adminOptions()
 	{
 		$options = self::getAdminOptions();
+		$old_custom_post = $options['custom_post'] ?? 'webcam';
+		$settings_saved = false;
+		$rewrite_flushed = false;
+
+		$active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'setup';
+		
+		// Lazy-load $optionsDefault only when needed (not for requirements or other tabs that don't use it).
+		// This avoids massive unserialize() operations on every admin page load, which can exhaust memory.
+		$optionsDefault = null;
+
 
 		if ( isset( $_POST ) )
 		{
@@ -1919,65 +6940,111 @@ HTMLCODE,
 				{
 					if ( isset( $_POST[ $key ] ) )
 					{
-						$options[ $key ] = trim( sanitize_textarea_field( $_POST[ $key ] ) );
+						$options[ $key ] = trim( sanitize_textarea_field( wp_unslash( $_POST[ $key ] ) ) );
 					}
 				}
 
+				// Ensure critical Webcam App toggle persists even when older option sets
+				// are missing newly introduced keys.
+				if ( isset( $_POST['webcamAppEnabled'] ) ) {
+					$options['webcamAppEnabled'] = (int) sanitize_text_field( wp_unslash( $_POST['webcamAppEnabled'] ) ) ? 1 : 0;
+				}
+
+				if ( isset( $_POST['webcamAppSnapshotsEnabled'] ) ) {
+					$options['webcamAppSnapshotsEnabled'] = (int) sanitize_text_field( wp_unslash( $_POST['webcamAppSnapshotsEnabled'] ) ) ? 1 : 0;
+				}
+
+				if ( isset( $_POST['webcamAppSnapshotTimeout'] ) ) {
+					$options['webcamAppSnapshotTimeout'] = max( 0, (int) sanitize_text_field( wp_unslash( $_POST['webcamAppSnapshotTimeout'] ) ) );
+				}
+
+				if ( isset( $_POST['webcamAppSnapshotInterval'] ) ) {
+					$options['webcamAppSnapshotInterval'] = max( 0, (int) sanitize_text_field( wp_unslash( $_POST['webcamAppSnapshotInterval'] ) ) );
+				}
+
+				if ( isset( $_POST['webcamAppSnapshotMaxWidth'] ) ) {
+					$options['webcamAppSnapshotMaxWidth'] = max( 0, (int) sanitize_text_field( wp_unslash( $_POST['webcamAppSnapshotMaxWidth'] ) ) );
+				}
+
+				if ( isset( $_POST['webcamAppSnapshotMaxHeight'] ) ) {
+					$options['webcamAppSnapshotMaxHeight'] = max( 0, (int) sanitize_text_field( wp_unslash( $_POST['webcamAppSnapshotMaxHeight'] ) ) );
+				}
+
+				if ( isset( $_POST['webcamAppSnapshotQuality'] ) ) {
+					$snapshot_quality = (float) sanitize_text_field( wp_unslash( $_POST['webcamAppSnapshotQuality'] ) );
+					if ( $snapshot_quality < 0.1 ) {
+						$snapshot_quality = 0.1;
+					}
+					if ( $snapshot_quality > 1.0 ) {
+						$snapshot_quality = 1.0;
+					}
+					$options['webcamAppSnapshotQuality'] = $snapshot_quality;
+				}
+
+				// Demo mode setting was removed; keep behavior disabled for all installs.
+				$options['webcamAppDemoMode'] = 0;
+
 				// sanitize html
 				foreach (['suspendMessage', 'pendingMessage', 'dashboardMessage', 'dashboardMessageBottom', 'listingTemplate', 'listingTemplate2', 'listingTemplateList', 'listingTemplateHorizontal' ] as $optionName) if ( isset( $_POST[$optionName] ) )
-						$options[$optionName] = wp_kses_post( $_POST[$optionName] );
+						$options[$optionName] = wp_kses_post( wp_unslash( $_POST[$optionName] ) );
 
 
 				//sanitize as title
 				foreach (['custom_post', 'rolePerformer', 'roleClient', 'roleStudio' ] as $optionName) if ( isset( $_POST[$optionName] ) ) 
-				$options[$optionName] = sanitize_title_with_dashes(  $_POST[$optionName] );
+				$options[$optionName] = sanitize_title_with_dashes( wp_unslash( $_POST[$optionName] ) );
+
+				foreach ( array( 'payoutMethodsConfig', 'goalsConfig', 'profileFieldsConfig', 'groupModesConfig', 'appSetupConfig', 'appRolesConfig', 'recordFieldsConfig', 'labelsConfig' ) as $config_option ) {
+					if ( isset( $_POST[ $config_option ] ) ) {
+						$options[ $config_option ] = self::sanitize_posted_textarea( $config_option );
+					}
+				}
 
 					// config sanitizing & parsing
 					
 					
 					if ( isset( $_POST['payoutMethodsConfig'] ) )
 					{
-						$options['payoutMethods'] = parse_ini_string( sanitize_textarea_field( $_POST['payoutMethodsConfig'] ), true );
+						$options['payoutMethods'] = self::parse_ini_config( self::sanitize_posted_textarea( 'payoutMethodsConfig' ), true );
 					}
 
 					if ( isset( $_POST['goalsConfig'] ) )
 					{
-						$options['goalsDefault'] = parse_ini_string( sanitize_textarea_field( $_POST['goalsConfig'] ), true );
+						$options['goalsDefault'] = self::parse_ini_config( self::sanitize_posted_textarea( 'goalsConfig' ), true );
 					}
 
 				if ( isset( $_POST['profileFieldsConfig'] ) )
 				{
-					$options['profileFields'] = parse_ini_string( sanitize_textarea_field( $_POST['profileFieldsConfig'] ), true );
+					$options['profileFields'] = self::parse_ini_config( self::sanitize_posted_textarea( 'profileFieldsConfig' ), true );
 				}
 
 				if ( isset( $_POST['groupModesConfig'] ) )
 				{
-					$options['groupModes'] = parse_ini_string( sanitize_textarea_field( $_POST['groupModesConfig'] ), true );
+					$options['groupModes'] = self::parse_ini_config( self::sanitize_posted_textarea( 'groupModesConfig' ), true );
 				}
 
 				if ( isset( $_POST['appSetupConfig'] ) )
 				{
-					$options['appSetup'] = parse_ini_string( sanitize_textarea_field( $_POST['appSetupConfig'] ), true );
+					$options['appSetup'] = self::parse_ini_config( self::sanitize_posted_textarea( 'appSetupConfig' ), true );
 				}
 
 				if ( isset( $_POST['appRolesConfig'] ) )
 				{
-					$options['appRoles'] = parse_ini_string( sanitize_textarea_field( $_POST['appRolesConfig'] ), true );
+					$options['appRoles'] = self::parse_ini_config( self::sanitize_posted_textarea( 'appRolesConfig' ), true );
 				}
 
 				if ( isset( $_POST['recordFieldsConfig'] ) )
 				{
-					$options['recordFields'] = parse_ini_string( sanitize_textarea_field( $_POST['recordFieldsConfig'] ), true );
+					$options['recordFields'] = self::parse_ini_config( self::sanitize_posted_textarea( 'recordFieldsConfig' ), true );
 				}
 
 				if ( isset( $_POST['labelsConfig'] ) )
 				{
-					$options['labels'] = parse_ini_string( sanitize_textarea_field( $_POST['labelsConfig'] ), false );
+					$options['labels'] = self::parse_ini_config( self::sanitize_posted_textarea( 'labelsConfig' ), false );
 				}
 
-				//sanitize xml
+				//sanitize json
 				foreach ([ 'tipOptions' ] as $optionName) if ( isset( $_POST[$optionName] ) )
-						$options[$optionName] =  sanitize_textarea_field( htmlspecialchars_decode( htmlspecialchars( $_POST[$optionName] ) ) ) ;
+						$options[$optionName] =  sanitize_textarea_field( $_POST[$optionName] ) ;
 
 
 					// menus by role
@@ -1996,30 +7063,94 @@ HTMLCODE,
 					}
 				}
 
+				if ( 'listings' === $active_tab ) {
+					self::getOptionsDefault( $optionsDefault ); // Lazy-load defaults for this tab
+					$listing_skins = self::listingSkinCatalog( $options, $optionsDefault );
+					$options['listingSkinDemoMode'] = '0' === (string) ( $options['listingSkinDemoMode'] ?? '1' ) ? '0' : '1';
+					unset( $options['listingSkinDemoDefault'] );
+					if ( isset( $_POST['listingCadenceEmphasis'] ) ) {
+						$cadence = sanitize_text_field( wp_unslash( $_POST['listingCadenceEmphasis'] ) );
+						if ( ! array_key_exists( $cadence, self::listingCadenceOptions() ) ) {
+							$cadence = '0';
+						}
+						$options['listingCadenceEmphasis'] = $cadence;
+					}
+
+					$options['listingBig'] = self::listingCadenceToLegacy( $options['listingCadenceEmphasis'] ?? '0' );
+					$options['listingsConfigVersion'] = (int) ( $options['listingsConfigVersion'] ?? 0 ) + 1;
+
+				if ( isset( $_POST['listingSkinApply'] ) ) {
+						$skin_key = sanitize_title( wp_unslash( $_POST['listingSkinApply'] ) );
+						if ( isset( $listing_skins[ $skin_key ] ) ) {
+							self::listingSkinApply( $options, $listing_skins[ $skin_key ] );
+							$options['listingSkinActive'] = $skin_key;
+						}
+					} elseif ( isset( $_POST['listingSkinSave'] ) ) {
+						$skin_name = sanitize_text_field( wp_unslash( $_POST['listingSkinName'] ?? '' ) );
+						if ( '' === $skin_name ) {
+							$skin_name = __( 'Saved Listing Skin', 'ppv-live-webcams' ) . ' ' . gmdate( 'Y-m-d H:i' );
+						}
+
+						$custom_skins = is_array( $options['listingSkins'] ?? null ) ? $options['listingSkins'] : array();
+						$skin_key     = self::listingSkinMakeKey( $skin_name, $listing_skins );
+						$custom_skins[ $skin_key ] = array(
+							'name'        => $skin_name,
+							'description' => __( 'Saved from current listings settings.', 'ppv-live-webcams' ),
+							'locked'      => false,
+							'fields'      => self::listingSkinExtract( $options ),
+						);
+						$options['listingSkins']      = $custom_skins;
+						$options['listingSkinActive'] = $skin_key;
+					} elseif ( isset( $_POST['listingSkinDelete'] ) ) {
+						$skin_key = sanitize_title( wp_unslash( $_POST['listingSkinDelete'] ) );
+						if ( isset( $options['listingSkins'][ $skin_key ] ) ) {
+							unset( $options['listingSkins'][ $skin_key ] );
+							if ( ( $options['listingSkinActive'] ?? '' ) === $skin_key ) {
+								$options['listingSkinActive'] = '';
+							}
+						}
+					}
+
+					$options['listingSkinActive'] = self::listingSkinMatchKey( $options, self::listingSkinCatalog( $options, $optionsDefault ) );
+				}
+
+				// Track restream metadata to custom post meta when restream-related options are saved
+				if ( isset($active_tab) && $active_tab == 'restream' && ( isset( $_POST['reStreams'] ) || isset( $_POST['streamsPath'] ) || isset( $_POST['httpstreamer'] ) || isset( $_POST['httprestreamer'] ) ) ) {
+					self::updateRestreamMetadata();
+				}
+
 				update_option( 'VWliveWebcamsOptions', $options );
+				$settings_saved = true;
+
+				$new_custom_post = $options['custom_post'] ?? 'webcam';
+				if ( $new_custom_post && $new_custom_post !== $old_custom_post ) {
+					self::webcam_post();
+					flush_rewrite_rules();
+					$rewrite_flushed = true;
+				}
 			}
 		}
 
-		$optionsDefault = self::adminOptionsDefault();
-
-		$active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'setup';
-
 		// <span class="nav-tab dashicons dashicons-admin-generic"></span>
-
-?>
-<div class="wrap">
-<div id="icon-options-general" class="icon32"><br></div>
-<h2>VideoWhisper PPV Live Webcams - Paid Videochat Site Solution</h2>
-</div>
+		?>
+		<div class="wrap">
+			<?php self::renderAdminPageStyles(); ?>
+			<?php if ( $settings_saved ) : ?>
+				<div class="notice notice-success is-dismissible"><p><strong><?php esc_html_e( 'Settings saved.', 'ppv-live-webcams' ); ?></strong> <?php echo esc_html( $rewrite_flushed ? __( 'Room permalink rules were refreshed for the updated room slug.', 'ppv-live-webcams' ) : __( 'Changes were stored successfully.', 'ppv-live-webcams' ) ); ?></p></div>
+			<?php endif; ?>
+			<?php self::renderAdminTabIntro( $active_tab, $options ); ?>
 
 <nav class="nav-tab-wrapper wp-clearfix">
 	<a href="admin.php?page=live-webcams&tab=webrtc" class="nav-tab <?php echo $active_tab == 'webrtc' ? 'nav-tab-active' : ''; ?>">WebRTC</a>
 		<a href="admin.php?page=live-webcams&tab=app" class="nav-tab <?php echo $active_tab == 'app' ? 'nav-tab-active' : ''; ?>">HTML5 Videochat</a>
+		<a href="admin.php?page=live-webcams&tab=webcamapp" class="nav-tab <?php echo $active_tab == 'webcamapp' ? 'nav-tab-active' : ''; ?>">Webcam App</a>
 
 	<a href="admin.php?page=live-webcams&tab=server" class="nav-tab <?php echo $active_tab == 'server' ? 'nav-tab-active' : ''; ?>">RTMP / HLS</a>
 	<a href="admin.php?page=live-webcams&tab=hls" class="nav-tab <?php echo $active_tab == 'hls' ? 'nav-tab-active' : ''; ?>">FFmpeg / Record / Push RTMP</a>
 
+	<?php if ( $options['rtmpServer'] == 'wowza' ) : ?>
 	<a href="admin.php?page=live-webcams&tab=restream" class="nav-tab <?php echo $active_tab == 'restream' ? 'nav-tab-active' : ''; ?>">ReStream RTSP</a>
+	<?php endif; ?>
 
 	<a href="admin.php?page=live-webcams&tab=pages" class="nav-tab <?php echo $active_tab == 'pages' ? 'nav-tab-active' : ''; ?>">Pages & Menus</a>
 	<a href="admin.php?page=live-webcams&tab=customize" class="nav-tab <?php echo $active_tab == 'customize' ? 'nav-tab-active' : ''; ?>">Customize</a>
@@ -2065,6 +7196,7 @@ HTMLCODE,
 	<a href="admin.php?page=live-webcams&tab=translate" class="nav-tab <?php echo $active_tab == 'translate' ? 'nav-tab-active' : ''; ?>">DeepL / Translate</a>
 
 	<a href="admin.php?page=live-webcams&tab=import" class="nav-tab <?php echo $active_tab == 'import' ? 'nav-tab-active' : ''; ?>">Import Settings</a>
+	<a href="admin.php?page=live-webcams&tab=videowhisper" class="nav-tab <?php echo $active_tab == 'videowhisper' ? 'nav-tab-active' : ''; ?>">VideoWhisper</a>
 	<a href="admin.php?page=live-webcams&tab=reset" class="nav-tab <?php echo $active_tab == 'reset' ? 'nav-tab-active' : ''; ?>">Reset</a>
 	<a href="admin.php?page=live-webcams&tab=requirements" class="nav-tab <?php echo $active_tab == 'requirements' ? 'nav-tab-active' : ''; ?>">Requirements & Troubleshooting</a>
 
@@ -2076,6 +7208,72 @@ HTMLCODE,
 
 <form method="post" action="<?php echo wp_nonce_url( sanitize_text_field( $_SERVER['REQUEST_URI'] ) , 'vwsec' ); ?>">
 		<?php
+		if ( in_array( $active_tab, array( 'group', 'record', 'profile' ), true ) ) {
+			$editor_js_path  = dirname( plugin_dir_path( __FILE__ ) ) . '/static/js/admin-config-editor.js';
+			$editor_css_path = dirname( plugin_dir_path( __FILE__ ) ) . '/static/css/admin-config-editor.css';
+			$editor_js_ver   = file_exists( $editor_js_path ) ? filemtime( $editor_js_path ) : '1';
+			$editor_css_ver  = file_exists( $editor_css_path ) ? filemtime( $editor_css_path ) : '1';
+
+			wp_enqueue_style( 'ppv-live-webcams-admin-config-editor', dirname( plugin_dir_url( __FILE__ ) ) . '/static/css/admin-config-editor.css', array(), $editor_css_ver );
+			wp_enqueue_script( 'ppv-live-webcams-admin-config-editor', dirname( plugin_dir_url( __FILE__ ) ) . '/static/js/admin-config-editor.js', array(), $editor_js_ver, false );
+			wp_localize_script(
+				'ppv-live-webcams-admin-config-editor',
+				'vwsConfigEditorI18n',
+				array(
+				/* translators: %d: line number */
+				'sectionNameEmpty' => __( 'Line %d: section name is empty.', 'ppv-live-webcams' ),
+				/* translators: 1: line number, 2: section name */
+				'sectionDuplicated' => __( 'Line %1$d: section "%2$s" is duplicated.', 'ppv-live-webcams' ),
+				/* translators: %d: line number */
+				'parameterBeforeSection' => __( 'Line %d: parameter found before any section header.', 'ppv-live-webcams' ),
+				/* translators: %d: line number */
+				'expectedKeyValue' => __( 'Line %d: expected key = value.', 'ppv-live-webcams' ),
+				/* translators: %d: line number */
+				'parameterNameEmpty' => __( 'Line %d: parameter name is empty.', 'ppv-live-webcams' ),
+				'defaultLoaded' => __( 'Default configuration loaded below. Save Settings to keep it, or continue editing before saving.', 'ppv-live-webcams' ),
+				'saveSettings' => __( 'Save Settings', 'ppv-live-webcams' ),
+				'validConfiguration' => __( 'Valid configuration', 'ppv-live-webcams' ),
+				'configurationNeedsAttention' => __( 'Configuration needs attention', 'ppv-live-webcams' ),
+				'syntaxValid' => __( 'Syntax is valid and ready to save.', 'ppv-live-webcams' ),
+				'syntaxErrors' => __( 'Code contains INI syntax errors.', 'ppv-live-webcams' ),
+				/* translators: %d: number of active items */
+				'activeCount' => __( '%d active', 'ppv-live-webcams' ),
+				/* translators: %s: plural item type, e.g. rooms or modes */
+				'noneConfigured' => __( 'No %s configured yet.', 'ppv-live-webcams' ),
+				'disabled' => __( 'Disabled', 'ppv-live-webcams' ),
+				'up' => __( 'Up', 'ppv-live-webcams' ),
+				'down' => __( 'Down', 'ppv-live-webcams' ),
+				'remove' => __( 'Remove', 'ppv-live-webcams' ),
+				/* translators: %s: item name */
+				'confirmRemove' => __( 'Remove "%s"?', 'ppv-live-webcams' ),
+				/* translators: 1: item type, 2: item name */
+				'removed' => __( 'Removed %1$s "%2$s". Save changes to persist it.', 'ppv-live-webcams' ),
+				'advancedParameters' => __( 'Advanced parameters', 'ppv-live-webcams' ),
+				'advancedHelp' => __( 'Use this area for legacy or uncommon parameters that are not listed in the visual form. One key = value pair per line.', 'ppv-live-webcams' ),
+				'newItem' => __( 'New Item', 'ppv-live-webcams' ),
+				'syntaxInvalid' => __( 'Configuration syntax is invalid.', 'ppv-live-webcams' ),
+				/* translators: %s: singular item type */
+				'newEntity' => __( 'New %s', 'ppv-live-webcams' ),
+				/* translators: %s: singular item type */
+				'added' => __( 'Added new %s. Save changes to persist it.', 'ppv-live-webcams' ),
+				'view' => __( 'View', 'ppv-live-webcams' ),
+				'hide' => __( 'Hide', 'ppv-live-webcams' ),
+				'confirmRestore' => __( 'Restore the default configuration text for this section?', 'ppv-live-webcams' ),
+				'restored' => __( 'Default configuration restored. Save changes to keep it.', 'ppv-live-webcams' ),
+				'visualDisabled' => __( 'The current code contains syntax issues, so Visual mode stays disabled until the code is valid again.', 'ppv-live-webcams' ),
+				'untitled' => __( 'Untitled', 'ppv-live-webcams' ),
+				)
+			);
+			wp_print_styles( 'ppv-live-webcams-admin-config-editor' );
+			wp_print_scripts( 'ppv-live-webcams-admin-config-editor' );
+		}
+		?>
+		<?php
+
+		// Lazy-load default options only when rendering tabs that need them (except requirements/troubleshooting)
+		if ( 'requirements' !== $active_tab ) {
+			self::getOptionsDefault( $optionsDefault );
+		}
 
 		switch ( $active_tab )
 		{
@@ -2473,15 +7671,20 @@ This functionality requires web and streaming services on same server (host) whe
 		<?php
 				if ( $testAddress = sanitize_text_field(  $_GET['testAddress'] ?? '' ) )
 				{
-					
-					$testAddress = base64_decode( $testAddress );
-					echo '<h4>Trying Address</h4>';
-					echo esc_html( $testAddress );
-					
-					echo esc_html( self::restreamTest( $testAddress, $options ) );
+					if ( ! current_user_can( 'manage_options' ) ) {
+						echo '<div class="error"><p>Insufficient permissions.</p></div>';
+					} elseif ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( $_GET['_wpnonce'] ), 'vw_restream_test' ) ) {
+						echo '<div class="error"><p>Security check failed. Please try again.</p></div>';
+					} else {
+						$testAddress = base64_decode( $testAddress );
+						echo '<h4>Trying Address</h4>';
+						echo esc_html( $testAddress );
+
+						echo esc_html( self::restreamTest( $testAddress, $options ) );
+					}
 				}
 				
-					if ( $removeStream = intval( $_GET['removeStream'] ) ?? 0 ) {
+					if ( ( $removeStream = intval( $_GET['removeStream'] ?? 0 ) ) && isset( $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'vw_restream_remove' ) ) {
 					echo '<h4>Removing Streams</h4>';
 
 					$roomPost = get_post( $removeStream );
@@ -2551,7 +7754,7 @@ This functionality requires web and streaming services on same server (host) whe
 
 				$posts = get_posts( $args );
 
-				echo '<table><tr><th>Room</th><th>Owner</th><th>Remove</th><th>Streams</th><th>Paused</th><th>Accessed</th><th>Accessed by an user</th><th>Owner active</th><th>Broadcast</th><th>Thumb</th></tr>';
+				echo '<table><tr><th>Room</th><th>Owner</th><th>Remove</th><th>Streams</th><th>Info</th><th>Paused</th><th>Accessed</th><th>Accessed by an user</th><th>Owner active</th><th>Broadcast</th><th>Thumb</th></tr>';
 
 				if ( is_array( $posts ) && count( $posts ) ) {
 						foreach ( $posts as $post ) {
@@ -2584,7 +7787,7 @@ This functionality requires web and streaming services on same server (host) whe
 							foreach ($reStreams as $stream => $address) 
 							{
 								$addresses[ $stream ] = $address;
-								echo '<div><a class="secondary button" target="_vwtry" href="admin.php?page=live-webcams&tab=restream&testAddress=' . esc_attr ( urlencode( base64_encode($address) ) ) . '">Try</a> <a class="secondary button" href="admin.php?page=live-webcams&tab=restream&removeStream=' . esc_url($stream) . '">Remove</a></TD><TD><small>' . esc_html( htmlspecialchars( $address ) ) . '</small></div>';
+								echo '<div><a class="secondary button" target="_vwtry" href="' . esc_url( wp_nonce_url( 'admin.php?page=live-webcams&tab=restream&testAddress=' . urlencode( base64_encode($address) ), 'vw_restream_test' ) ) . '">Try</a> <a class="secondary button" href="' . esc_url( wp_nonce_url( 'admin.php?page=live-webcams&tab=restream&removeStream=' . urlencode( $stream ), 'vw_restream_remove' ) ) . '">Remove</a></TD><TD><small>' . esc_html( htmlspecialchars( $address ) ) . '</small></div>';
 							}
 							echo '</TD>';
 							
@@ -2612,11 +7815,16 @@ Stream files in configured streams folder:
 				<?php
 					echo esc_html( $options['streamsPath'] );
 
-				$removeFile =  base64_decode( sanitize_text_field( $_GET['removeFile'] ?? '' ) );
+				$removeFile = '';
+				if ( isset( $_GET['removeFile'], $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'vw_restream_remove_file' ) ) {
+					$removeFile = base64_decode( sanitize_text_field( wp_unslash( $_GET['removeFile'] ) ) );
+				}
 				if ( $removeFile ) {
 					echo '<br>Remove: ' . esc_html( $removeFile );
 
-					if ( substr( $removeFile, 0, strlen( $options['streamsPath'] ) ) == $options['streamsPath'] ) {
+					$streamsReal = realpath( $options['streamsPath'] );
+					$fileReal    = realpath( $removeFile );
+					if ( $streamsReal && $fileReal && dirname( $fileReal ) === $streamsReal && substr( $fileReal, -7 ) === '.stream' ) {
 						if ( file_exists( $removeFile ) ) {
 							unlink( $removeFile );
 						} else {
@@ -2639,7 +7847,7 @@ Stream files in configured streams folder:
 					foreach ( $files as $file ) {
 						$address = file_get_contents( $file );
 						echo '<BR>' . esc_html( $file . ' : ' . htmlspecialchars( $address ) );
-						echo ' <a class="secondary button" href="admin.php?page=live-webcams&tab=restream&removeFile=' .  urlencode( base64_encode( $file ) ) . '">Remove</a> | ';
+						echo ' <a class="secondary button" href="' . esc_url( wp_nonce_url( 'admin.php?page=live-webcams&tab=restream&removeFile=' . urlencode( base64_encode( $file ) ), 'vw_restream_remove_file' ) ) . '">Remove</a> | ';
 
 						$found = array_search($address, $addresses);
 						
@@ -2732,7 +7940,7 @@ Restreaming updates done by WP cron that also updates snapshots.
 			break;
 		
 
-		case 'moderator';
+		case 'moderator':
 
 ?>
 <h3>Moderators</h3>
@@ -2745,7 +7953,7 @@ Moderators can access group chats (including paid) silently and kick users. Mode
 <?php
 			break;
 
-		case 'lovense';
+		case 'lovense':
 
 ?>
 <h3>Lovense Integration</h3>
@@ -2791,7 +7999,7 @@ HTML5 Videochat can notify Lovense API of tips, for toy reactions. When performe
 <?php
 			break;
 
-		case 'buddypress';
+		case 'buddypress':
 
 ?>
 <h3>BuddyPress/BuddyBoss Integration</h3>
@@ -2891,7 +8099,7 @@ HTML5 Videochat can notify Lovense API of tips, for toy reactions. When performe
 
 			break;
 
-		case 'customize';
+		case 'customize':
 
 			$options['custom_post']   = sanitize_title_with_dashes( $options['custom_post'] );
 			$options['rolePerformer'] = sanitize_title_with_dashes( trim( $options['rolePerformer'] ) );
@@ -2905,7 +8113,7 @@ Customize content, roles depending on site type and theme. This is a wizard to c
 <input name="custom_post" type="text" id="custom_post" size="12" maxlength="32" value="<?php echo esc_html( strtolower( $options['custom_post'] ) ); ?>"/>
 <br>Custom post name for webcams (only alphanumeric, lower case). Will be used for webcams urls.
 <br>Ex: webcam, room, office, venue, meeting, conference, business, company, shop, agency
-<br>Save <a href="options-permalink.php">Settings > Permalinks</a> to apply new URL structure and make new post types accessible.
+<br>Saving this field now refreshes WordPress rewrite rules automatically so the new room URL structure is applied immediately.
 <br>In many use cases, each performer needs 1 room and that is created automatically on first access from dashboard.
 <br>Custom post name also needs to be updated in other plugins that may provide features for it, like for <a href="admin.php?page=paid-membership&tab=content">MicroPayments - Paid Content</a>.
 <br>Warning: Changing this at runtime breaks all previously created rooms. New settings only applies for new posts. Previous posts (with previous custom type) will no longer be accessible and performers will need to configure new listings. Should be configured before going live. If room type changed at runtime, existing performers need to select the new room (from Select/Manage Rooms) before going live, as room post of previous type remains selected. Restoring a previous type, will also restore that.
@@ -3007,7 +8215,7 @@ Each room listing has a profile, own settings, assigned categories, tags, videos
 				<?php
 
 			break;
-		case 'messages';
+		case 'messages':
 ?>
 <h3><?php _e( 'Paid Questions and Messages', 'ppv-live-webcams' ); ?></h3>
 Client is charged when sending question and performer gets paid on reply. Performer earning ratio is applied on earnings, similar to pay per minute.
@@ -3063,7 +8271,7 @@ Client is charged when sending question and performer gets paid on reply. Perfor
 				<?php
 
 			break;
-		case 'sms';
+		case 'sms':
 ?>
 <h3><?php _e( 'SMS Notifications', 'ppv-live-webcams' ); ?></h3>
 Integrate SMS notification. These are sent in addition to email notifications for some features implemented by PaidVideochat solution: questions/messages, frontend forgot password. Notifications need be configured and enabled for 1 SMS plugin (and gateway).
@@ -3144,7 +8352,7 @@ else echo 'Not detected. <a href="plugin-install.php?s=wp%20sms&tab=search&type=
 <?php
 		
 		break;		
-		case 'random';
+		case 'random':
 ?>
 
 
@@ -3226,7 +8434,7 @@ room_text=false
 
 			break;
 
-		case 'pages';
+		case 'pages':
 
 			/*
 				'videowhisper_webcams' => __('Webcams', 'ppv-live-webcams'),
@@ -3245,6 +8453,43 @@ room_text=false
 				echo '<p>Saving pages setup.</p>';
 				self::setupPages();
 				$options = self::getAdminOptions();
+			}
+
+			$pages = self::setupPagesList( $options );
+
+			if ( isset( $_GET['reset_page_content'] ) )
+			{
+				$reset_shortcode = sanitize_key( wp_unslash( $_GET['reset_page_content'] ) );
+
+				if ( array_key_exists( $reset_shortcode, $pages ) )
+				{
+					$reset_nonce = sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ?? '' ) );
+
+					if ( wp_verify_nonce( $reset_nonce, 'vw_reset_page_content_' . $reset_shortcode ) )
+					{
+						$reset_page_id = intval( $options[ 'p_' . $reset_shortcode ] ?? 0 );
+						$reset_result  = self::resetSetupPageContent( $reset_shortcode, $reset_page_id, $options );
+
+						if ( is_wp_error( $reset_result ) )
+						{
+							echo '<div class="notice notice-error"><p>' . esc_html( $reset_result->get_error_message() ) . '</p></div>';
+						}
+						elseif ( $reset_result )
+						{
+							echo '<div class="notice notice-success is-dismissible"><p>' . esc_html__( 'Page content was reset to the default template.', 'ppv-live-webcams' ) . '</p></div>';
+						}
+						else
+						{
+							echo '<div class="notice notice-warning"><p>' . esc_html__( 'Select or create the page first, then reset its content.', 'ppv-live-webcams' ) . '</p></div>';
+						}
+
+						$options = self::getAdminOptions();
+					}
+					else
+					{
+						echo '<div class="notice notice-error"><p>' . esc_html__( 'Invalid reset request.', 'ppv-live-webcams' ) . '</p></div>';
+					}
+				}
 			}
 
 			submit_button( __( 'Update Pages', 'ppv-live-webcams' ) );
@@ -3292,11 +8537,11 @@ A sample VideoWhisper menu will also be added when adding pages: can be configur
 
 
 <h3>Feature Pages</h3>
+<p><strong><?php esc_html_e( 'Disclaimer:', 'ppv-live-webcams' ); ?></strong> <?php esc_html_e( 'Each site owner or business is responsible for reviewing and adapting all pages, terms, policies, pricing, moderation rules, and user information published on the site based on the niche, location, and operating model.', 'ppv-live-webcams' ); ?></p>
 These pages are required for specific turnkey site solution functionality. If you edit pages with shortcodes to add extra content, make sure shortcodes remain present.
 				<?php
 
-			$pages   = self::setupPagesList();
-			$content = self::setupPagesContent();
+			$pages = self::setupPagesList( $options );
 
 			foreach ( $pages as $shortcode => $title )
 			{
@@ -3320,7 +8565,24 @@ These pages are required for specific turnkey site solution functionality. If yo
 					{
 						echo '<a href="post.php?post=' . esc_attr( $pid ) . '&action=edit">edit</a> | ';
 					}
-					echo 'Default content: ' . ( array_key_exists( $shortcode, $content ) ? esc_html( $content[ $shortcode ] ) : esc_html( "[$shortcode]" ) ) . '';
+					if ( $pid )
+					{
+						$reset_url = wp_nonce_url(
+							add_query_arg(
+								array(
+									'page'               => 'live-webcams',
+									'tab'                => 'pages',
+									'reset_page_content' => $shortcode,
+								),
+								admin_url( 'admin.php' )
+							),
+							'vw_reset_page_content_' . $shortcode
+						);
+
+						echo '<a href="' . esc_url( $reset_url ) . '" onclick="return confirm(\'' . esc_js( __( 'Reset this page content to the plugin default? This replaces the current page content.', 'ppv-live-webcams' ) ) . '\');">reset content</a> | ';
+					}
+
+					echo 'Default content: ' . esc_html( self::setupPageDefaultExcerpt( $shortcode, $options ) );
 
 				}
 			}
@@ -3995,7 +9257,7 @@ Unoconv is required for converting documents to accessible formats.
 					<?php
 				echo 'Path from settings: ' . esc_html( $options['unoconvPath'] ) . '<br>';
 
-				$cmd    = $options['unoconvPath'] . ' --version';
+				$cmd    = sanitize_text_field( $options['unoconvPath'] ) . ' --version';
 				$output = '';
 				if ( $options['enable_exec'] )
 				{
@@ -4132,6 +9394,10 @@ GeoIP is required for performers to ban certain countries, regions from accessin
 ?>
 <h3><?php _e( 'Import Options', 'ppv-live-webcams' ); ?></h3>
 Import/Export plugin settings and options.
+
+<p style="background: #f0f6f0; border-left: 4px solid #00a32a; padding: 12px 16px; margin: 12px 0;">
+	<strong>Quick turnkey setup:</strong> Prefer <a href="admin.php?page=live-webcams&tab=webrtc"><strong>Automated Configuration</strong></a> from the WebRTC tab with a VideoWhisper account (free demo or paid hosting plan). Use this Import tab mainly for legacy imports or advanced manual migration.
+</p>
 				<?php
 
 				$importURL = sanitize_text_field( $_POST['importURL'] ?? '' );
@@ -4175,7 +9441,8 @@ Import/Export plugin settings and options.
 ?>
 <h4>Settings Import URL</h4>
 <input name="importURL" type="text" id="importURL" size="120" maxlength="256" value=""/>
-<br/>If you have an account with VideoWhisper go to <a href="https://consult.videowhisper.com/my-accounts/">My Accounts</a> and use Configure Apps button for the account you want to use. Copy and paste the Settings Import URL here. 
+<br/>Recommended: Start from <a href="admin.php?page=live-webcams&tab=webrtc">WebRTC &gt; Automated Configuration</a> for quick turnkey setup with a free or paid VideoWhisper account.
+<br/>If you need URL-based import, go to <a href="https://consult.videowhisper.com/my-accounts/">My Accounts</a> and use Configure Apps for the account you want to use, then copy and paste the Settings Import URL here.
 <br/>If you don't have a streaming plan, yet, get one from <a href="https://webrtchost.com/hosting-plans/#Streaming-Only">WebRTC Host</a>.
 <br/>If you change your plan, import settings again as this also includes streaming plan limitations to avoid streams from being rejected.
 <?php 
@@ -4223,6 +9490,748 @@ submit_button( "Import");
 
 			break;
 
+		case 'videowhisper':
+		?>
+		<h3>VideoWhisper Account Services</h3>
+        <?php self::streamingSecuritySettings( 'connection' ); ?>
+		<p>Connect to <a href="https://consult.videowhisper.com" target="_blank">VideoWhisper</a> to register for a free streaming account, import server settings, and sync configuration — all from this page.</p>
+
+		<?php
+		// Current connection state
+		$vwsConnected = ! empty( $options['vwsAccountToken'] ) && ! empty( $options['vwsContactId'] );
+		$vwsRemoteURL = rtrim( trim( $options['vwsRemoteURL'] ?? 'https://consult.videowhisper.com' ), '/' );
+		if ( '' === $vwsRemoteURL ) {
+			$vwsRemoteURL = 'https://consult.videowhisper.com';
+		}
+		?>
+
+		<?php if ( $vwsConnected ) : ?>
+		<div id="vws-account-info" style="margin: 15px 0; padding: 16px 20px; border-left: 4px solid #00a32a; background: #f0f6f0; border-radius: 0 4px 4px 0;">
+			<h4 style="margin: 0 0 12px 0; color: #1d2327;">✓ Connected Account</h4>
+			<table class="widefat fixed" style="max-width: 600px; background: transparent; border: none;">
+				<tbody>
+					<tr><th style="width: 140px; padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Account Name</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><code><?php echo esc_html( $options['vwsAccount'] ?? '—' ); ?></code></td></tr>
+					<tr><th style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Account Token</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><code><?php echo esc_html( substr( $options['vwsAccountToken'] ?? '', 0, 20 ) . '...' ); ?></code></td></tr>
+					<?php
+					$contactName  = $options['vwsContactName'] ?? '';
+					$contactEmail = $options['vwsContactEmail'] ?? '';
+					$planName      = $options['vwsPlanName'] ?? '';
+					$planPropsJson = $options['vwsPlanProperties'] ?? '';
+					$planProps     = $planPropsJson ? json_decode( $planPropsJson, true ) : null;
+					$accountCreated = $options['vwsAccountCreated'] ?? '';
+					if ( $contactName || $contactEmail ) : ?>
+					<tr><th style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Contact</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><?php
+						if ( $contactName ) echo esc_html( $contactName );
+						if ( $contactEmail ) echo ( $contactName ? ' &mdash; ' : '' ) . esc_html( $contactEmail );
+					?></td></tr>
+					<?php endif; ?>
+					<?php if ( $planName ) : ?>
+					<tr><th style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Plan</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><strong><?php echo esc_html( $planName ); ?></strong></td></tr>
+					<?php endif; ?>
+					<?php if ( is_array( $planProps ) && ! empty( $planProps ) ) : ?>
+					<tr><th style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Plan Properties</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><?php
+						$parts = array();
+						foreach ( $planProps as $pk => $pv ) {
+							$parts[] = '<strong>' . esc_html( $pk ) . ':</strong> ' . esc_html( $pv );
+						}
+						echo implode( ' &nbsp;|&nbsp; ', $parts );
+					?></td></tr>
+					<?php endif; ?>
+					<?php if ( $accountCreated ) : ?>
+					<tr><th style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Created</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><?php echo esc_html( $accountCreated ); ?></td></tr>
+					<?php endif; ?>
+					<?php
+					$lastSync = intval( $options['vwsLastSyncTime'] ?? 0 );
+					$tokenExpires = intval( $options['vwsRemoteTokenExpires'] ?? 0 );
+					if ( $lastSync > 0 ) : ?>
+					<tr><th style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Last Sync</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><?php echo esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $lastSync + ( get_option( 'gmt_offset', 0 ) * HOUR_IN_SECONDS ) ) ); ?></td></tr>
+					<?php endif; ?>
+					<?php if ( $tokenExpires > 0 ) :
+						$isExpired = ( time() > $tokenExpires );
+					?>
+					<tr><th style="padding: 6px 10px;">Session Expires</th><td style="padding: 6px 10px;"><?php
+						echo esc_html( date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $tokenExpires + ( get_option( 'gmt_offset', 0 ) * HOUR_IN_SECONDS ) ) );
+						if ( $isExpired ) {
+							echo ' <span style="color: #b32d2e; font-weight: bold;">— Expired</span>';
+						}
+					?></td></tr>
+					<?php elseif ( ! empty( $options['vwsRemoteToken'] ) ) : ?>
+					<tr><th style="padding: 6px 10px;">Session Expires</th><td style="padding: 6px 10px;">Never</td></tr>
+					<?php endif; ?>
+				</tbody>
+				</table>
+				<p id="vws-account-actions" class="description"><?php esc_html_e( 'Update Settings pushes this plugin’s callback URLs to the connected account without importing local server settings. Sync Account retrieves/imports the latest account, server and plan settings, then pushes this plugin’s callbacks. Both actions intentionally replace another plugin/site’s callback selection for this account; other apps sharing it may need reconfiguration when reused.', 'ppv-live-webcams' ); ?></p>
+<div style="margin-top: 12px;">
+					<button type="button" class="button button-primary" id="vws-sync-btn">Sync Account</button>
+					<button type="button" class="button" id="vws-update-settings-btn" style="margin-left: 8px;">Update Settings</button>
+					<button type="button" class="button" id="vws-disconnect-btn" style="margin-left: 8px;">Disconnect</button>
+				</div>
+			
+<div id="vws-sync-result" style="margin-top: 10px;"></div>
+		</div>
+		<?php else : ?>
+		<div style="margin: 15px 0; padding: 12px 16px; border-left: 4px solid #dba617; background: #fff8e5;">
+			<strong>Not connected.</strong> Register or login below to connect your VideoWhisper account.
+		</div>
+		<?php endif; ?>
+
+		<hr>
+
+		<div id="vws-wizard" style="max-width: 700px;">
+			<h4 id="vws-wizard-title"><?php echo $vwsConnected ? 'Reconnect or Change Account' : 'Connect to VideoWhisper'; ?></h4>
+
+			<!-- Connect button: fetches /remote/config before showing wizard -->
+			<div id="vws-step-connect">
+				<button type="button" class="button button-primary" id="vws-connect-btn">Connect</button>
+				<span class="description" style="margin-left: 8px;">Show Registration / Login form from the Remote Connect URL. You can use the same contact email as on the support site.</span>
+				<div id="vws-connect-result" style="margin-top: 8px;"></div>
+			</div>
+
+			<!-- Mode selector + wizard steps: hidden until Connect succeeds -->
+			<div id="vws-wizard-steps" style="display:none;">
+			<div style="margin-bottom: 12px;">
+				<label><input type="radio" name="vws_mode" value="register" checked> New Contact (Register)</label>&nbsp;&nbsp;
+				<label><input type="radio" name="vws_mode" value="login"> Existing Contact (Login)</label>
+			</div>
+
+			<!-- Step 1: Register/Login -->
+			<div id="vws-step-register">
+				<h5>Step 1: Register</h5>
+				<table class="form-table">
+					<tr><th>Name</th><td><input type="text" id="vws-name" size="40" value="<?php echo esc_attr( wp_get_current_user()->display_name ); ?>"/></td></tr>
+					<tr><th>Email</th><td><input type="email" id="vws-email" size="40" value="<?php echo esc_attr( wp_get_current_user()->user_email ); ?>"/><br><small>A confirmation code will be sent to this email address — it is required to complete registration.</small></td></tr>
+				</table>
+				<div id="vws-form-fields"></div>
+				<div id="vws-form-terms" style="margin: 8px 0;"></div>
+				<button type="button" class="button button-primary" id="vws-register-btn">Register</button>
+				<div id="vws-register-result" style="margin-top: 8px;"></div>
+			</div>
+
+			<div id="vws-step-login" style="display:none;">
+				<h5>Step 1: Login</h5>
+				<p>Enter your email and request a login PIN. If you already have a PIN, enter it directly and click <strong>Login</strong>.</p>
+				<table class="form-table">
+					<tr><th>Email</th><td><input type="email" id="vws-login-email" size="40" value="<?php echo esc_attr( wp_get_current_user()->user_email ); ?>"/></td></tr>
+					<tr><th>PIN</th><td>
+						<input type="text" id="vws-login-pin" size="10" maxlength="6" style="font-size:16px; letter-spacing:3px;" placeholder="______"/>
+						<button type="button" class="button" id="vws-login-sendpin-btn" style="margin-left: 8px;">Send PIN</button>
+						<br><small>Enter the 6-character PIN from your email. Click <em>Send PIN</em> to request a new one.</small>
+					</td></tr>
+				</table>
+				<button type="button" class="button button-primary" id="vws-login-btn">Login</button>
+				<div id="vws-login-result" style="margin-top: 8px;"></div>
+			</div>
+
+			<!-- Step 2: Confirm -->
+			<div id="vws-step-confirm" style="display:none;">
+				<h5>Step 2: Confirm Email</h5>
+				<p>A confirmation PIN has been sent to your email. Check your inbox (and spam folder).</p>
+				<p><small>Can't find it? Also check other categories like <em>Updates</em> in your email client. Confirmation emails can sometimes take a while to arrive, especially when using email forwarders.</small></p>
+				<table class="form-table">
+					<tr><th>Confirmation PIN</th><td><input type="text" id="vws-pin" size="10" maxlength="6" style="font-size:16px; letter-spacing:3px;"/></td></tr>
+				</table>
+				<button type="button" class="button button-primary" id="vws-confirm-btn">Confirm</button>
+				<div id="vws-confirm-result" style="margin-top: 8px;"></div>
+			</div>
+
+			<!-- Step 3: Select Account -->
+			<div id="vws-step-accounts" style="display:none;">
+				<h5>Step 3: Select Account</h5>
+				<div id="vws-accounts-list"></div>
+				<div id="vws-accounts-result" style="margin-top: 8px;"></div>
+			</div>
+
+			<!-- Step 4: Done -->
+			<div id="vws-step-done" style="display:none;">
+				<div style="padding: 16px; background: #f0f6f0; border-left: 4px solid #00a32a; margin: 10px 0;">
+					<strong>✓ Connected successfully!</strong>
+					<p>Streaming settings have been imported and your local stream/notify URLs have been pushed to your VideoWhisper account.</p>
+					<p>Click <strong>Save Changes</strong> or reload the page to see the updated settings on the Server tab.</p>
+				</div>
+			</div>
+			</div><!-- /#vws-wizard-steps -->
+		</div>
+
+			<hr>
+			<details style="max-width:700px;">
+				<summary style="cursor:pointer; font-weight:600;">Advanced Settings: Custom Connect CRM</summary>
+				<h4>Remote Connect URL</h4>
+				<input name="vwsRemoteURL" type="text" id="vwsRemoteURL" size="80" maxlength="256" value="<?php echo esc_attr( $vwsRemoteURL ); ?>"/>
+				<br>The VideoWhisper CRM site that provides free accounts and streaming services. Change this only when deploying a separate CRM and streaming server to share accounts.
+				<?php submit_button( __( 'Save Changes', 'ppv-live-webcams' ) ); ?>
+			</details>
+
+		<script>
+		(function($) {
+			var remoteURL = <?php echo wp_json_encode( $vwsRemoteURL ); ?>;
+			var defaultRemoteURL = 'https://consult.videowhisper.com';
+			var apiBase = remoteURL + '/wp-json/video-live-support/v1/remote/';
+			var ajaxURL = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) ); ?>;
+			var nonce = <?php echo wp_json_encode( wp_create_nonce( 'vws_remote_connect' ) ); ?>;
+			var state = { contact_id: 0, pin: '', token: '' };
+			var formFields = [];
+			var enforceReferrerMatch = false;
+			var streamUrl = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) . '?action=vmls_stream' ); ?>;
+			var notifyUrl = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) . '?action=vmls_notify' ); ?>;
+			var loginURL = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) . '?action=vmls_webcamapp_login' ); ?>;
+			var siteUrl = <?php echo wp_json_encode( home_url() ); ?>;
+			// consent labels (translated server side); {termsUrl} is replaced with the terms URL
+			var vwsTermsAgreeHtml = <?php /* translators: %s: link to the terms of service */ echo wp_json_encode( sprintf( esc_html__( 'I agree to the %s', 'ppv-live-webcams' ), '<a href="{termsUrl}" target="_blank">' . esc_html__( 'terms of service', 'ppv-live-webcams' ) . '</a>' ) ); ?>;
+			var vwsTermsAgreeError = <?php echo wp_json_encode( __( 'Please agree to the terms of service.', 'ppv-live-webcams' ) ); ?>;
+			var clientReturnUrl = <?php echo wp_json_encode( admin_url( 'admin.php?page=live-webcams&tab=videowhisper' ) ); ?>;
+			var confirmationParam = new URLSearchParams(window.location.search).get('confirmation') || '';
+
+			function getClientSiteDomain() {
+				return (siteUrl || '').replace(/^https?:\/\//i, '').replace(/^www\./i, '').replace(/\/.*$/, '').toLowerCase();
+			}
+
+				function withRemoteContext(payload) {
+					payload = payload || {};
+					payload.client_plugin = 'ppv-live-webcams';
+				payload.client_site_url = siteUrl;
+				payload.client_site = getClientSiteDomain();
+					return payload;
+				}
+
+				function remotePost(endpoint, payload) {
+					return $.ajax({
+						url: apiBase + endpoint,
+						method: 'POST',
+						data: JSON.stringify(withRemoteContext(payload || {})),
+						contentType: 'application/json; charset=UTF-8',
+						dataType: 'json'
+					});
+				}
+
+				function loadConfig() {
+				var btn = $('#vws-connect-btn');
+				btn.prop('disabled', true).text('Connecting...');
+				$('#vws-connect-result').html('');
+				remoteURL = ($('#vwsRemoteURL').val() || defaultRemoteURL).replace(/\/+$/, '') || defaultRemoteURL;
+				$('#vwsRemoteURL').val(remoteURL);
+				apiBase = remoteURL + '/wp-json/video-live-support/v1/remote/';
+
+				$.get(apiBase + 'config').done(function(data) {
+					if (data.error) {
+						$('#vws-connect-result').html('<div style="padding: 12px 16px; border-left: 4px solid #b32d2e; background: #fef0f0; margin-top: 8px;"><strong>Remote Connect API is not available</strong> at <code>' + escHtml(remoteURL) + '</code>. It may be currently disabled. Contact <a href="' + escAttr(remoteURL) + '/" target="_blank">' + escHtml(remoteURL) + '</a> to inquire about an account.</div>');
+						btn.prop('disabled', false).text('Connect');
+						return;
+					}
+					enforceReferrerMatch = !!data.enforce_referrer_match;
+					if (data.form && data.fields) {
+						var html = '<table class="form-table">';
+						data.fields.forEach(function(f) {
+							formFields.push(f.name);
+							html += '<tr><th>' + escHtml(f.name) + '</th><td>';
+							if ((f.type === 'select' || f.type === 'multiselect') && f.options) {
+								var isMulti = (f.type === 'multiselect');
+								var useCheckboxes = isMulti && f.options.length <= 15;
+								if (useCheckboxes) {
+									html += '<div id="vws-field-' + escAttr(f.name) + '" class="vws-checkbox-group">';
+									f.options.forEach(function(o) {
+										html += '<label style="display:inline-block; margin:0 14px 6px 0;"><input type="checkbox" value="' + escAttr(o) + '"> ' + escHtml(o) + '</label>';
+									});
+									html += '</div>';
+								} else {
+									html += '<select id="vws-field-' + escAttr(f.name) + '"' + (isMulti ? ' multiple size="' + Math.min(f.options.length, 6) + '"' : '') + '>';
+									if (!isMulti) html += '<option value="">-</option>';
+									f.options.forEach(function(o) { html += '<option value="' + escAttr(o) + '">' + escHtml(o) + '</option>'; });
+									html += '</select>';
+									if (isMulti) html += '<br><small>Hold Ctrl/Cmd to select multiple.</small>';
+								}
+							} else if (f.type === 'textarea') {
+								html += '<textarea id="vws-field-' + escAttr(f.name) + '" rows="3" cols="40"></textarea>';
+							} else if (f.type === 'toggle') {
+								html += '<input type="checkbox" id="vws-field-' + escAttr(f.name) + '" value="1">';
+							} else {
+								var val = '';
+								if (f.name === 'Website') val = siteUrl;
+								html += '<input type="text" id="vws-field-' + escAttr(f.name) + '" size="40" value="' + escAttr(val) + '"' + (f.name === 'Website' && enforceReferrerMatch ? ' readonly' : '') + '>';
+							}
+							if (f.instructions) html += '<br><small>' + escHtml(f.instructions) + '</small>';
+							html += '</td></tr>';
+						});
+						html += '</table>';
+						$('#vws-form-fields').html(html);
+
+						if (data.form.terms) {
+							var termsHtml = '<label><input type="checkbox" id="vws-agree-terms"> ';
+							if (data.form.termsUrl) {
+								termsHtml += vwsTermsAgreeHtml.replace('{termsUrl}', escAttr(data.form.termsUrl));
+							} else {
+								termsHtml += escHtml(data.form.terms);
+							}
+							termsHtml += '</label>';
+							$('#vws-form-terms').html(termsHtml);
+						}
+					}
+					// Show wizard steps, hide Connect button
+					$('#vws-step-connect').hide();
+					$('#vws-wizard-steps').show();
+				}).fail(function(xhr) {
+					var detail = (xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : '';
+					var msg = '<div style="padding: 12px 16px; border-left: 4px solid #b32d2e; background: #fef0f0; margin-top: 8px;">' +
+						'<strong>Remote Connect API is not available</strong> at <code>' + escHtml(remoteURL) + '</code>.' +
+						(detail ? ' Server: ' + escHtml(detail) : '') +
+						'<br>The Remote Connect API may be currently disabled on the server.' +
+						' Contact <a href="' + escAttr(remoteURL) + '/" target="_blank">' + escHtml(remoteURL) + '</a> to inquire about getting an account.' +
+						'</div>';
+					$('#vws-connect-result').html(msg);
+					btn.prop('disabled', false).text('Connect');
+				});
+			}
+
+			// Connect button click
+			$('#vws-connect-btn').on('click', loadConfig);
+
+			// Mode Toggle
+			$('input[name=vws_mode]').on('change', function() {
+				if ($(this).val() === 'login') {
+					$('#vws-step-register').hide();
+					$('#vws-step-login').show();
+				} else {
+					$('#vws-step-register').show();
+					$('#vws-step-login').hide();
+				}
+			});
+
+			// Register
+			$('#vws-register-btn').on('click', function() {
+				var btn = $(this);
+				btn.prop('disabled', true);
+				var fields = {};
+				formFields.forEach(function(name) {
+					var el = $('#vws-field-' + name.replace(/[^a-zA-Z0-9]/g, '\\$&'));
+					if (el.length) {
+						if (el.hasClass('vws-checkbox-group')) {
+							var checked = [];
+							el.find('input:checked').each(function() {
+								checked.push($(this).val());
+							});
+							fields[name] = checked.join(', ');
+						} else if (el.is(':checkbox')) {
+							fields[name] = el.is(':checked') ? '1' : '0';
+						} else if (el.is('select[multiple]')) {
+							var selected = el.val();
+							fields[name] = selected ? selected.join(', ') : '';
+						} else {
+							fields[name] = el.val();
+						}
+					}
+				});
+
+				if ($('#vws-agree-terms').length && !$('#vws-agree-terms').is(':checked')) {
+					$('#vws-register-result').html('<span style="color:#b32d2e;">' + escHtml(vwsTermsAgreeError) + '</span>');
+					btn.prop('disabled', false);
+					return;
+				}
+
+					remotePost('register', {
+						name: $('#vws-name').val(),
+						email: $('#vws-email').val(),
+						fields: fields,
+						client_return_url: clientReturnUrl
+					}).done(function(data) {
+					if (data.error) {
+						if (data.confirmed) {
+							// Already registered — switch to login
+							$('#vws-register-result').html('<span style="color:#dba617;">' + escHtml(data.error) + '</span>');
+							$('input[name=vws_mode][value=login]').prop('checked', true).trigger('change');
+							$('#vws-login-email').val($('#vws-email').val());
+						} else {
+							$('#vws-register-result').html('<span style="color:#b32d2e;">' + escHtml(data.error) + '</span>');
+						}
+					} else {
+						state.contact_id = data.contact_id;
+						$('#vws-step-confirm').show();
+						$('#vws-register-result').html('<span style="color:#00a32a;">' + escHtml(data.message) + '</span>');
+					}
+					btn.prop('disabled', false);
+				}).fail(function(xhr) {
+					var msg = xhr.responseJSON ? xhr.responseJSON.error || 'Request failed' : 'Request failed';
+					var resultHtml = '<span style="color:#b32d2e;">' + escHtml(msg) + '</span>';
+
+					// If domain conflict (409), extract domain from siteUrl and offer reminder
+					if (xhr.status === 409 && msg.indexOf('already exists for domain') !== -1) {
+						var domainForReminder = siteUrl.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+						resultHtml += '<br><button type="button" class="button" id="vws-register-reminder" style="margin-top:8px;">Request Reminder for ' + escHtml(domainForReminder) + '</button>';
+						resultHtml += '<br><small style="color:#666;">This will send a login PIN to the email originally used to register the account for this domain.</small>';
+					}
+
+					$('#vws-register-result').html(resultHtml);
+
+					// Wire reminder button if present
+					$('#vws-register-reminder').on('click', function() {
+						var rBtn = $(this);
+						rBtn.prop('disabled', true).text('Sending...');
+						var domainForReminder = siteUrl.replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/.*$/, '');
+							remotePost('reminder', {
+								account_name: domainForReminder,
+								client_return_url: clientReturnUrl
+							}).done(function(rdata) {
+							var rmsg = rdata.message || 'Reminder sent.';
+							$('#vws-register-result').html('<span style="color:#00a32a;">' + escHtml(rmsg) + '</span>' +
+								'<br><small>Login with the original email to access the account for this domain.</small>' +
+								'<br><button type="button" class="button button-primary" id="vws-goto-login-from-register" style="margin-top:8px;">Login Now</button>');
+							$('#vws-goto-login-from-register').on('click', function() { switchToLogin(''); });
+						}).fail(function(rxhr) {
+							var rmsg = rxhr.responseJSON ? rxhr.responseJSON.error || 'Reminder request failed.' : 'Reminder request failed.';
+							$('#vws-register-result').html('<span style="color:#b32d2e;">' + escHtml(rmsg) + '</span>');
+						});
+					});
+
+					if (xhr.responseJSON && xhr.responseJSON.contact_id) state.contact_id = xhr.responseJSON.contact_id;
+					if (xhr.responseJSON && !xhr.responseJSON.confirmed && xhr.responseJSON.contact_id) $('#vws-step-confirm').show();
+					btn.prop('disabled', false);
+				});
+			});
+
+			// Login - Send PIN
+			$('#vws-login-sendpin-btn').on('click', function() {
+				var btn = $(this);
+				var email = $('#vws-login-email').val().trim();
+				if (!email) {
+					$('#vws-login-result').html('<span style="color:#b32d2e;">Please enter your email address.</span>');
+					return;
+				}
+				btn.prop('disabled', true).text('Sending...');
+					remotePost('login', {
+						email: email,
+						client_return_url: clientReturnUrl
+					}).done(function(data) {
+					state.contact_id = data.contact_id || 0;
+					$('#vws-login-result').html('<span style="color:#00a32a;">' + escHtml(data.message || 'PIN sent! Check your email.') + '</span>');
+					btn.prop('disabled', false).text('Send PIN');
+				}).fail(function(xhr) {
+					var msg = xhr.responseJSON ? xhr.responseJSON.error || 'Request failed' : 'Request failed';
+					$('#vws-login-result').html('<span style="color:#b32d2e;">' + escHtml(msg) + '</span>');
+					btn.prop('disabled', false).text('Send PIN');
+				});
+			});
+
+			// Login - Submit PIN
+			$('#vws-login-btn').on('click', function() {
+				var btn = $(this);
+				var email = $('#vws-login-email').val().trim();
+				var pin = $('#vws-login-pin').val().trim();
+				if (!email) {
+					$('#vws-login-result').html('<span style="color:#b32d2e;">Please enter your email address.</span>');
+					return;
+				}
+				if (!pin) {
+					$('#vws-login-result').html('<span style="color:#b32d2e;">Please enter the PIN from your email. Click <em>Send PIN</em> if you need one.</span>');
+					return;
+				}
+				btn.prop('disabled', true).text('Logging in...');
+				// Confirm directly with email + PIN (no need to call /login first)
+					remotePost('confirm', {
+						email: email,
+						pin: pin
+					}).done(function(cdata) {
+					if (cdata.error) {
+						$('#vws-login-result').html('<span style="color:#b32d2e;">' + escHtml(cdata.error) + '</span>');
+						btn.prop('disabled', false).text('Login');
+					} else {
+						state.contact_id = cdata.contact_id || 0;
+						state.pin = cdata.contact_pin || pin;
+						if (cdata.remote_token) {
+							state.remote_token = cdata.remote_token;
+							state.remote_token_expires = cdata.remote_token_expires || 0;
+						}
+						if (cdata.accounts && cdata.accounts.length > 0) {
+							showAccounts(cdata.accounts, cdata.accounts_limit || 0);
+							$('#vws-step-login').hide();
+							if (cdata.settings && cdata.accounts.length === 1) {
+								importSettings(cdata.accounts[0].token, cdata.settings);
+							}
+						} else {
+							$('#vws-step-login').hide();
+							showAccounts(cdata.accounts || [], cdata.accounts_limit || 0);
+						}
+						btn.prop('disabled', false).text('Login');
+					}
+				}).fail(function(xhr) {
+					var msg = xhr.responseJSON ? xhr.responseJSON.error || 'PIN verification failed' : 'PIN verification failed';
+					$('#vws-login-result').html('<span style="color:#b32d2e;">' + escHtml(msg) + '</span>');
+					btn.prop('disabled', false).text('Login');
+				});
+			});
+
+			// Reset wizard — go back to mode selector, clear results
+			function resetWizard() {
+				$('#vws-step-confirm').hide();
+				$('#vws-step-accounts').hide();
+				$('#vws-step-done').hide();
+				$('#vws-register-result').html('');
+				$('#vws-login-result').html('');
+				$('#vws-confirm-result').html('');
+				$('#vws-accounts-result').html('');
+				$('#vws-pin').val('');
+				$('#vws-login-pin').val('');
+				$('input[name=vws_mode][value=login]').prop('checked', true).trigger('change');
+				state = { contact_id: 0, pin: '', token: '', remote_token: '', remote_token_expires: 0 };
+			}
+
+			// Switch to login mode with email pre-filled (used after reminder)
+			function switchToLogin(email) {
+				resetWizard();
+				if (email) $('#vws-login-email').val(email);
+				$('#vws-login-result').html('<span style="color:#00a32a;">Enter the PIN from your email and click <strong>Login</strong>.</span>');
+			}
+
+			// Confirm PIN
+			$('#vws-confirm-btn').on('click', function() {
+				var btn = $(this);
+				btn.prop('disabled', true);
+				var pin = $('#vws-pin').val().trim();
+					remotePost('confirm', {
+						contact_id: state.contact_id,
+						pin: pin
+					}).done(function(data) {
+					if (data.error) {
+						$('#vws-confirm-result').html('<span style="color:#b32d2e;">' + escHtml(data.error) + '</span>');
+					} else {
+						state.pin = data.contact_pin || pin;
+						if (data.remote_token) {
+							state.remote_token = data.remote_token;
+							state.remote_token_expires = data.remote_token_expires || 0;
+						}
+						if (data.accounts && data.accounts.length > 0) {
+							showAccounts(data.accounts, data.accounts_limit || 0);
+							if (data.settings && data.accounts.length === 1) {
+								importSettings(data.accounts[0].token, data.settings);
+							}
+						} else {
+							showAccounts([], data.accounts_limit || 0);
+							if (data.account_exists_domain) {
+								var reminderHtml = '<span style="color:#dba617;">An account for <strong>' + escHtml(data.account_exists_domain) + '</strong> exists under a different contact.</span>';
+								reminderHtml += ' <button type="button" class="button" id="vws-request-reminder" style="margin-top:8px;">Request Reminder</button>';
+								reminderHtml += ' <button type="button" class="button" id="vws-connect-other-email" style="margin-top:8px;">Connect Other Email</button>';
+								$('#vws-confirm-result').html(reminderHtml);
+
+								$('#vws-connect-other-email').on('click', function() { switchToLogin(''); });
+
+								$('#vws-request-reminder').on('click', function() {
+									var rBtn = $(this);
+									rBtn.prop('disabled', true).text('Sending...');
+										remotePost('reminder', {
+											account_name: data.account_exists_domain,
+											client_return_url: clientReturnUrl
+										}).done(function(rdata) {
+										var msg = rdata.message || 'Reminder sent.';
+										$('#vws-confirm-result').html('<span style="color:#00a32a;">' + escHtml(msg) + '</span>' +
+											'<br><small>Login with the original email to access the account for this domain.</small>' +
+											'<br><button type="button" class="button button-primary" id="vws-goto-login-from-confirm" style="margin-top:8px;">Login Now</button>');
+										$('#vws-goto-login-from-confirm').on('click', function() { switchToLogin(''); });
+									}).fail(function(xhr) {
+										var msg = xhr.responseJSON ? xhr.responseJSON.error || 'Reminder request failed.' : 'Reminder request failed.';
+										$('#vws-confirm-result').html('<span style="color:#b32d2e;">' + escHtml(msg) + '</span>');
+									});
+								});
+							}
+						}
+					}
+					btn.prop('disabled', false);
+				}).fail(function(xhr) {
+					var msg = xhr.responseJSON ? xhr.responseJSON.error || 'Confirmation failed' : 'Confirmation failed';
+					$('#vws-confirm-result').html('<span style="color:#b32d2e;">' + escHtml(msg) + '</span>');
+					btn.prop('disabled', false);
+				});
+			});
+
+			function showAccounts(accounts, accountsLimit) {
+				$('#vws-step-accounts').show();
+				var html = '';
+				if (accounts.length > 0) {
+					var clientDomain = getClientSiteDomain();
+					var isRecommended = function(a) {
+						return !!(clientDomain && a.name && a.name.toLowerCase().indexOf(clientDomain) === 0);
+					};
+					accounts = accounts.slice().sort(function(a, b) {
+						return (isRecommended(b) ? 1 : 0) - (isRecommended(a) ? 1 : 0);
+					});
+					html += '<table class="widefat fixed striped"><thead><tr><th>Account</th><th>Token</th><th>Action</th></tr></thead><tbody>';
+					accounts.forEach(function(a) {
+						html += '<tr><td>' + escHtml(a.name) + (isRecommended(a) ? ' <span style="color:#00a32a; font-weight:bold;">(Recommended)</span>' : '') + '</td><td><code>' + escHtml(a.token.substring(0, 20)) + '...</code></td>';
+						html += '<td><button type="button" class="button button-primary vws-select-account" data-token="' + escAttr(a.token) + '">Use This Account</button></td></tr>';
+					});
+					html += '</tbody></table>';
+				} else {
+					html += '<p style="color:#dba617;">No accounts found for this contact. Create a new account below.</p>';
+				}
+
+				// Create New Account or limit warning
+				var limit = parseInt(accountsLimit) || 0;
+				if (limit > 0 && accounts.length >= limit) {
+					html += '<p style="color:#b32d2e; margin-top:10px;"><strong>Account limit reached</strong> (' + accounts.length + '/' + limit + '). Cannot create additional accounts. Contact support for assistance.</p>';
+				} else {
+					html += '<div id="vws-new-account-section" style="margin-top:12px;">';
+					html += '<button type="button" class="button" id="vws-show-new-account">Create New Account</button>';
+					html += '<div id="vws-new-account-form" style="display:none; margin-top:10px; padding:12px; background:#f6f7f7; border:1px solid #c3c4c7; border-radius:4px;">';
+					html += '<h5 style="margin:0 0 8px;">Create New Account</h5>';
+					html += '<label>Website / Domain: <input type="text" id="vws-new-account-website" size="40" value="' + escAttr(siteUrl) + '"' + (enforceReferrerMatch ? ' readonly' : '') + '></label>';
+					html += '<br><small>The domain name for this account (e.g. mysite.com).</small>';
+					html += '<br><button type="button" class="button button-primary" id="vws-create-account-btn" style="margin-top:8px;">Create Account</button>';
+					html += ' <button type="button" class="button" id="vws-cancel-new-account" style="margin-top:8px;">Cancel</button>';
+					html += '<div id="vws-new-account-result" style="margin-top:8px;"></div>';
+					html += '</div></div>';
+				}
+
+				$('#vws-accounts-list').html(html);
+
+				if (accounts.length === 0) {
+					$('#vws-show-new-account').hide();
+					$('#vws-new-account-form').show();
+				}
+
+				$('.vws-select-account').on('click', function() {
+					var token = $(this).data('token');
+					$(this).prop('disabled', true).text('Loading...');
+						remotePost('settings', { token: token }).done(function(data) {
+						if (data.settings) {
+							importSettings(token, data.settings, data.account || null);
+						}
+					}).fail(function() {
+						$('#vws-accounts-result').html('<span style="color:#b32d2e;">Failed to retrieve settings.</span>');
+					});
+				});
+
+				$('#vws-show-new-account').on('click', function() {
+					$(this).hide();
+					$('#vws-new-account-form').show();
+				});
+
+				$('#vws-cancel-new-account').on('click', function() {
+					$('#vws-new-account-form').hide();
+					$('#vws-show-new-account').show();
+				});
+
+				$('#vws-create-account-btn').on('click', function() {
+					var btn = $(this);
+					var website = $('#vws-new-account-website').val().trim();
+					if (!website) {
+						$('#vws-new-account-result').html('<span style="color:#b32d2e;">Please enter a website / domain.</span>');
+						return;
+					}
+					btn.prop('disabled', true).text('Creating...');
+					var payload = {
+						contact_id: state.contact_id,
+						website: website
+					};
+					if (state.remote_token) {
+						payload.remote_token = state.remote_token;
+					} else {
+						payload.pin = state.pin;
+					}
+						remotePost('account_new', payload).done(function(data) {
+						if (data.error) {
+							$('#vws-new-account-result').html('<span style="color:#b32d2e;">' + escHtml(data.error) + '</span>');
+							btn.prop('disabled', false).text('Create Account');
+						} else {
+							$('#vws-new-account-result').html('<span style="color:#00a32a;">' + escHtml(data.message || 'Account created!') + '</span>');
+								if (data.account && data.account.token && data.settings) {
+									importSettings(data.account.token, data.settings, data.account);
+								} else if (data.account && data.account.token) {
+									remotePost('settings', { token: data.account.token }).done(function(settingsData) {
+										if (settingsData.settings) {
+											importSettings(data.account.token, settingsData.settings, settingsData.account || data.account);
+										} else if (data.accounts) {
+											showAccounts(data.accounts, data.accounts_limit || accountsLimit);
+										}
+									}).fail(function() {
+										if (data.accounts) {
+											showAccounts(data.accounts, data.accounts_limit || accountsLimit);
+										}
+									});
+								} else if (data.accounts) {
+									showAccounts(data.accounts, data.accounts_limit || accountsLimit);
+								}
+						}
+					}).fail(function(xhr) {
+						var rjson = xhr.responseJSON || {};
+						var msg = rjson.error || 'Account creation failed';
+						var errHtml = '<span style="color:#b32d2e;">' + escHtml(msg) + '</span>';
+						if (rjson.account_exists_domain) {
+							errHtml += '<br><button type="button" class="button" id="vws-acct-request-reminder" style="margin-top:8px;">Request Reminder for ' + escHtml(rjson.account_exists_domain) + '</button>';
+							errHtml += ' <button type="button" class="button" id="vws-acct-connect-other" style="margin-top:8px;">Connect Other Email</button>';
+						}
+						$('#vws-new-account-result').html(errHtml);
+						if (rjson.account_exists_domain) {
+							$('#vws-acct-request-reminder').on('click', function() {
+								var rBtn = $(this);
+								rBtn.prop('disabled', true).text('Sending...');
+									remotePost('reminder', {
+										account_name: rjson.account_exists_domain,
+										client_return_url: clientReturnUrl
+									}).done(function(rdata) {
+									$('#vws-new-account-result').html('<span style="color:#00a32a;">' + escHtml(rdata.message || 'Reminder sent.') + '</span><br><small>Login with the original email to access the account for this domain.</small>');
+								}).fail(function(xhr2) {
+									var rmsg = xhr2.responseJSON ? xhr2.responseJSON.error || 'Reminder request failed.' : 'Reminder request failed.';
+									$('#vws-new-account-result').html('<span style="color:#b32d2e;">' + escHtml(rmsg) + '</span>');
+								});
+							});
+							$('#vws-acct-connect-other').on('click', function() { switchToLogin(''); });
+						}
+						btn.prop('disabled', false).text('Create Account');
+					});
+				});
+			}
+
+				function importSettings(token, settings, account) {
+				state.token = token;
+				var saveData = {
+					action: 'vmls_vws_remote_save',
+					_wpnonce: nonce,
+					token: token,
+					contact_id: state.contact_id,
+					contact_pin: state.pin,
+					remote_token: state.remote_token || '',
+					remote_token_expires: state.remote_token_expires || 0,
+					settings: JSON.stringify(settings),
+					stream_url: streamUrl,
+					notify_url: notifyUrl,
+					login_url: loginURL
+				};
+				if (account) saveData.account_info = JSON.stringify(account);
+				// Save connection state and imported settings via AJAX
+				$.post(ajaxURL, saveData).done(function(resp) {
+					if (resp && resp.success && resp.data && resp.data.push_warning) {
+						$('#vws-done-result').text(resp.data.push_warning);
+					}
+
+					$('#vws-step-done').show();
+					$('#vws-step-accounts').hide();
+					$('#vws-step-confirm').hide();
+				}).fail(function() {
+					$('#vws-accounts-result').html('<span style="color:#b32d2e;">Failed to save settings locally.</span>');
+				});
+				}
+
+				$('#vws-disconnect-btn').on('click', function() {
+				if (!confirm('Disconnect from VideoWhisper? Server settings will be kept but connection state will be cleared.')) return;
+				$.post(ajaxURL, {
+					action: 'vmls_vws_remote_save',
+					_wpnonce: nonce,
+					disconnect: 1
+				}).done(function() {
+					location.reload();
+				});
+			});
+
+			function escHtml(s) { return $('<span>').text(s || '').html(); }
+			function escAttr(s) { return (s || '').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+			// Auto-connect and pre-fill PIN if confirmation param present in URL
+			if (confirmationParam) {
+				$('#vws-pin').val(confirmationParam);
+				// Auto-trigger connect to load the wizard
+				loadConfig();
+			}
+		})(jQuery);
+		</script>
+		<?php
+		break;
+
 		case 'reset':
 ?>
 <h3><?php _e( 'Reset Options', 'ppv-live-webcams' ); ?></h3>
@@ -4233,13 +10242,19 @@ This resets some options to defaults. Useful when upgrading plugin and new defau
 
 			if ( $confirm )
 			{
+				// Verify nonce for CSRF protection
+				$nonce = isset($_GET['_wpnonce']) ? sanitize_text_field($_GET['_wpnonce']) : '';
+				if ( ! wp_verify_nonce( $nonce, 'vw_reset_options' ) ) {
+					echo '<div class="notice notice-error"><p>' . esc_html__('Security check failed! Invalid nonce.', 'ppv-live-webcams') . '</p></div>';
+					break;
+				}
 				echo '<h4>Resetting...</h4>';
 			} else
 			{
-				echo '<p><A class="button" href="admin.php?page=live-webcams&tab=reset&confirm=1">Yes, Reset These Settings!</A></p>';
+				echo '<p><A class="button" href="' . esc_url( wp_nonce_url( 'admin.php?page=live-webcams&tab=reset&confirm=1', 'vw_reset_options' ) ) . '">Yes, Reset These Settings!</A></p>';
 			}
 
-			$resetOptions = array( 'customCSS', 'dashboardCSS', 'listingTemplate', 'listingTemplate2', 'listingTemplateList', 'listingTemplateHorizontal', 'listingBig', 'supportRTMP', 'alwaysRTMP', 'supportP2P', 'alwaysP2P', 'parametersPerformer', 'parametersPerformerPresentation', 'parametersClient', 'parametersClientPresentation', 'ppvCloseAfter', 'ppvBillAfter', 'custom_post', 'detect_hls', 'detect_mpeg', 'tipOptions' );
+			$resetOptions = array( 'customCSS', 'dashboardCSS', 'listingTemplate', 'listingTemplate2', 'listingTemplateList', 'listingTemplateHorizontal', 'listingBig', 'listingFeaturedEmphasis', 'listingCadenceEmphasis', 'supportRTMP', 'alwaysRTMP', 'supportP2P', 'alwaysP2P', 'parametersPerformer', 'parametersPerformerPresentation', 'parametersClient', 'parametersClientPresentation', 'ppvCloseAfter', 'ppvBillAfter', 'custom_post', 'detect_hls', 'detect_mpeg', 'tipOptions' );
 
 			foreach ( $resetOptions as $opt )
 			{
@@ -4257,29 +10272,27 @@ This resets some options to defaults. Useful when upgrading plugin and new defau
 
 			break;
 
-		case 'group':
-			$options['groupModesConfig'] =  stripslashes( $options['groupModesConfig'] ) ;
+	case 'webcamapp':
+		self::webcamAppOptions( $active_tab );
+		break;
 
+		case 'group':
 ?>
 			<h3>Room Chat Modes Setup</h3>
-Configure group chat room mode presets. Performers can select room mode for webcam room when going live (in example Free Chat, Broadcast, Paid Group Show, Calls Only, Video Conference).
-In HTML5 Videochat with Advanced interface, performer can also customize the chatroom at runtime, from Options tab.
+Configure reusable group chat room presets. Performers select one of these modes when they go live, so the mode name and description should make sense to staff and performers.
+<br>HTML5 Videochat performers can still fine tune some room settings at runtime from the Options tab, but these presets define the starting room behavior.
 
-<h4>Group Modes</h4>
-<textarea name="groupModesConfig" id="groupModesConfig" cols="100" rows="12"><?php echo esc_textarea( $options['groupModesConfig'] ); ?></textarea>
-<BR>Configure modes as sections. Set cost per minute as "cpm", 2 way cost as "cpm2". Many HTML5 Videochat - Room settings can be configured per chat mode. Some default settings are for older legacy interfaces, with no effect in HTML5 Videochat.
-Default:<br><textarea readonly cols="100" rows="6"><?php echo esc_textarea( $optionsDefault['groupModesConfig'] ); ?></textarea>
-
-<BR>Parsed configuration (should be an array or arrays) JSON:<BR>
-				<?php
-
-			echo esc_html( json_encode( $options['groupModes'] ) );
-?>
-<BR>Serialized:<BR>
-				<?php
-
-			echo esc_html( serialize( $options['groupModes'] ) );
-?>
+			<?php
+			self::render_config_editor(
+				array(
+					'schema'         => 'group',
+					'config_key'     => 'groupModesConfig',
+					'config'         => $options['groupModesConfig'],
+					'default_config' => $optionsDefault['groupModesConfig'],
+					'parsed'         => $options['groupModes'],
+				)
+			);
+			?>
 
 <h4>MicroPayments Author Subscriptions</h4>
 Paid group chat modes can be accessed by subscription (instead of pay per minute) with MicroPayments plugin. Performer configures a subscription tier from Performer Dashboard > Setup tab and during paid group shows subscribers access for free and other users have to pay per minute. To only allow subscribers to access, remove webcam post type from VideoWhisper &gt; MicroPayments plugin settings > Author Subscriptions > Externally Managed Post Types so MicroPayments disables access to chat interface for rest of users.
@@ -4339,42 +10352,28 @@ Paid group chat modes can be accessed by subscription (instead of pay per minute
 			$options['recordFieldsConfig'] = stripslashes( $options['recordFieldsConfig'] );
 ?>
 			<h3>Account Administrative Records and Verification/Approval</h3>
-Configure fields, questions for performing users, as necessary: details required for approval, verification, payouts. These details are included on Performer Registration page and can be edited later from Performer Dashboard. 
+Configure the approval and compliance fields performers need to complete for verification, payouts, and later updates. These details can appear during performer registration and stay available from Performer Dashboard afterwards.
 <BR><a href="admin.php?page=live-webcams-records">Review Records and Approve Accounts</a>
 
-<h4>Fields / Questions</h4>
+			<?php
+			self::render_config_editor(
+				array(
+					'schema'         => 'record',
+					'config_key'     => 'recordFieldsConfig',
+					'config'         => $options['recordFieldsConfig'],
+					'default_config' => $optionsDefault['recordFieldsConfig'],
+					'parsed'         => $options['recordFields'],
+				)
+			);
+			?>
 
-<textarea name="recordFieldsConfig" id="recordFieldsConfig" cols="100" rows="12"><?php echo esc_textarea( $options['recordFieldsConfig'] ); ?></textarea>
-				<?php
-			if ( $options['recordFieldsConfig'] && ! $options['recordFields'] )
-			{
-				echo '<br><b>Warning: Configuration syntax error! Please review & correct.</b>';
-			}
-?>
-<BR>Save to setup.
-<br>Configure fields as sections with these parameters: 
-<br>type = text/textarea/select/checkboxes/file
-<br>instructions = instructions to end user for filling field
-<br>options = values (separated by /), for type = select/checkboxes
-<br>required = true for fields that need to be filled for registration/approval
-<br>personal = true for fields requird per person
-<br>*If a value contains special characters it needs to be enclosed in double-quotes ("").
-<br>Default:<br><textarea readonly cols="100" rows="6"><?php echo esc_textarea( $optionsDefault['recordFieldsConfig'] ); ?></textarea>
-
-<small>
-<BR>Parsed records configuration (should be an array or arrays) JSON:<BR>
-				<?php
-
-			echo esc_html( json_encode( $options['recordFields'] ) );
-
-?>
-<BR>Serialized:<BR>
-				<?php
-
-			echo esc_html( serialize( $options['recordFields'] ) );
-
-?>
-</small>
+<h4>Simple Registration (No Administrative Records)</h4>
+<select name="simpleRegistration" id="simpleRegistration">
+	<option value="0" <?php echo $options['simpleRegistration'] ? '' : 'selected'; ?>>Disabled</option>
+	<option value="1" <?php echo $options['simpleRegistration'] ? 'selected' : ''; ?>>Enabled</option>
+</select>
+<br>When enabled, performer and studio registration forms no longer include administrative records.
+<br>Users can still edit and submit administrative records later from their performer or studio dashboard after registration.
 
 <h4>Multi Person Accounts</h4>
 <select name="multiPerson" id="multiPerson">
@@ -4450,7 +10449,7 @@ Default:<br><textarea readonly cols="100" rows="3"><?php echo esc_textarea( $opt
 
 ?>
 			<h3>Room Listing - Profile Setup</h3>
-Configure fields, questions for room listings. These can be configured by performer and will show on room listing profile page.
+Configure the extra profile fields shown on performer room setup and on room profile/content pages.
 <br>Warning: These profile fields are for rooms, not for user profiles. Only "match" fields apply both for room profiles and client profiles, for matchmaking purposes. A performer can setup and use multiple webcam rooms. Each webcam room has a listing (and profile with these fields).
 
 
@@ -4461,29 +10460,19 @@ Configure fields, questions for room listings. These can be configured by perfor
 </select>
 <br>Enable rooms profiles and sections.
 
-<h4>Fields / Questions</h4>
-<textarea name="profileFieldsConfig" id="profileFieldsConfig" cols="100" rows="12"><?php echo esc_textarea( $options['profileFieldsConfig'] ); ?></textarea>
-				<?php
-			if ( $options['profileFieldsConfig'] && ! $options['profileFields'] )
-			{
-				echo '<br><b>Warning: Configuration syntax error! Please review & correct.</b>';
-			}
-?>
-<BR>Save to setup. Configure fields as sections with parameters "type", "instructions", "options" (values separated by |), "filter", "icon" as necessary .
-<br>Type:  text/textarea/select/multiselect/checkboxes/language/location/continent/country/region 
-<br>If a value contains any non-alphanumeric characters it needs to be enclosed in double-quotes ("").
-<br>Fields that contain options can also be used as filters for listings, by configuring "filter = enabled".
-<br>Supported filter types: fields with options (select/multiselect/checkboxes) and language/location. Not implemented for continent/country/region .
-<br>Fields for matchmaking are marked with parameter match=enabled and match=mirror for mirroring (define 2 options and setting one will match the other, ex. Man looking for Woman/Woman looking for Man). Matchmaking parameters apply both to room profiles and client user accounts (rooms match with clients). Hide labels with hideLabel=true . Matchmaking fields show on registration pages.
-<br>The icon field represents a class name for an icon to show next to the field (in example "list icon"). Interface includes <a href="https://semantic-ui.com/elements/icon.html">Semantic UI icons</a>.
-<br>Paramenter default can setup a default value. 
-<br>Filters can be resource intensive in MySQL queries (making listings load slowly). As optimization you can add an index for metas: CREATE INDEX meta_value ON `wp_postmeta` (meta_value(10)) USING BTREE
-<br>Default:<br><textarea readonly cols="100" rows="6"><?php echo esc_textarea( $optionsDefault['profileFieldsConfig'] ); ?></textarea>
+			<?php
+			self::render_config_editor(
+				array(
+					'schema'         => 'profile',
+					'config_key'     => 'profileFieldsConfig',
+					'config'         => $options['profileFieldsConfig'],
+					'default_config' => $optionsDefault['profileFieldsConfig'],
+					'parsed'         => $options['profileFields'],
+				)
+			);
+			?>
 
-<BR>Parsed fields configuration (should be an array or arrays) JSON:<BR>
-<?php
-echo  esc_html( wp_json_encode( $options['profileFields'], JSON_UNESCAPED_SLASHES ) );
-?>
+<p class="description">Filters can be resource intensive in MySQL queries on very large sites. If you use many profile filters, consider adding a database index for metas: <code>CREATE INDEX meta_value ON wp_postmeta (meta_value(10)) USING BTREE</code>.</p>
 
 <h4>Default Profile Field Icon</h4>
 <input name="profileFieldIcon" id="profileFieldIcon" type="text" size="20" maxlength="128" value="<?php echo esc_attr( $options['profileFieldIcon'] ); ?>"/>
@@ -4732,15 +10721,45 @@ Play a teaser while offline. When selecting teaser also disables any scheduling 
 			break;
 			
 		case 'server':
+
+		$vwsConnectedServer = ! empty( $options['vwsAccountToken'] ) && ! empty( $options['vwsContactId'] );
 ?>
 <h3>RTMP / HLS Server Settings</h3>
-RTMP is required for supporting external encoders like OBS or Larix Broadcaster that broadcast RTMP. RTMP streams play as HLS in browsers. RTMP to HLS is the recommended method for reliablie and scalable 1 to many live streaming. 
-<br>Settings can be quickly imported (as provided for VideoWhisper setups):
-<br><a href="admin.php?page=live-webcams&tab=import" class="button">Import Settings</a>
+<p>RTMP is required for supporting external encoders like OBS or Larix Broadcaster that broadcast RTMP. RTMP streams play as HLS in browsers.</p>
 
-<BR>For a quick, hassle free and cost effective setup, start with <a href="https://site2stream.com/html5/">turnkey live streaming site plan</a> instead of setting up own live streaming servers.
-<BR>Recommended Hosting: <a href="https://webrtchost.com/hosting-plans/" target="_vwhost">Complete Hosting with HTML5 Live Streaming</a> - All hosting requirements including HTML5 live streaming server services, SSL for site and streaming, specific server tools and configurations for advanced features.
+<div style="display: flex; gap: 20px; flex-wrap: wrap; margin: 20px 0;">
+	<!-- Automated option -->
+	<div style="flex: 1; min-width: 300px; border: 2px solid <?php echo $vwsConnectedServer ? '#00a32a' : '#2271b1'; ?>; border-radius: 8px; padding: 20px; background: <?php echo $vwsConnectedServer ? '#f0f6f0' : '#f6f7f7'; ?>;">
+		<h4 style="margin-top: 0; color: #1d2327;">⚡ Automated (VideoWhisper)</h4>
+		<p>Connect to <a href="https://consult.videowhisper.com" target="_blank">VideoWhisper</a> for automated RTMP/HLS server configuration. Settings are imported directly — no manual configuration needed.</p>
+		<ul style="margin: 10px 0;">
+			<li><strong>Free demo account</strong> — Get started immediately for testing and development.</li>
+			<li><strong>Paid plans</strong> — <a href="https://webrtchost.com/hosting-plans/" target="_blank">VideoWhisper hosting plans</a> for production streaming with higher limits.</li>
+		</ul>
+		<?php if ( $vwsConnectedServer ) : ?>
+			<p style="color: #00a32a; font-weight: bold;">✓ Connected — Account: <?php echo esc_html( $options['vwsAccount'] ?? '—' ); ?></p>
+		<?php endif; ?>
+		<a href="admin.php?page=live-webcams&tab=videowhisper" class="button button-primary">
+			<?php echo $vwsConnectedServer ? 'Manage VideoWhisper Account' : 'Connect VideoWhisper Account'; ?>
+		</a>
+	</div>
 
+	<!-- Manual option -->
+	<div style="flex: 1; min-width: 300px; border: 2px solid #c3c4c7; border-radius: 8px; padding: 20px; background: #f6f7f7;">
+		<h4 style="margin-top: 0; color: #1d2327;">🔧 Manual Configuration</h4>
+		<p>Manually configure RTMP/HLS server settings. Suitable if you run your own streaming infrastructure or use Wowza Streaming Engine.</p>
+		<a href="#manual-config-server" class="button" <?php echo $vwsConnectedServer ? 'style="display:none;"' : ''; ?> onclick="document.getElementById('manual-config-server').style.display='block'; this.style.display='none'; return false;">Show Manual Settings</a>
+	</div>
+</div>
+
+<?php if ( ! $vwsConnectedServer ) : ?>
+<p style="background: #fff8e5; border-left: 4px solid #dba617; padding: 12px 16px; margin: 10px 0;">
+	<strong>Recommended:</strong> Use the <strong>Automated (VideoWhisper)</strong> option for a quick, hassle free and cost effective setup. Start with a <a href="https://site2stream.com/html5/">turnkey live streaming site plan</a> or get a free demo account for testing.
+</p>
+<?php endif; ?>
+
+<div id="manual-config-server" style="<?php echo $vwsConnectedServer ? '' : 'display:none;'; ?>">
+<hr>
 <h4>RTMP/HLS Server Type</h4>
 <select name="rtmpServer" id="rtmpServer">
   <option value="videowhisper" <?php echo $options['rtmpServer'] == 'videowhisper' ? 'selected' : ''; ?>>VideoWhisper</option>
@@ -4799,7 +10818,7 @@ echo '<input type="text" value="' . esc_attr( $stream_url ) . '" readonly size="
 }//end videowhisper settings
 
 if ( $options['rtmpServer'] == 'wowza' ) { ?>
-<br>On VideoWhisper setups, server side Stream Session Control needs to be configured by streaming server administrator, <a href="https://videowhisper.com/tickets_submit.php?topic=Stream+Session+Control">on request</a>.
+<br>On VideoWhisper setups, server side Stream Session Control needs to be configured by streaming server administrator, <a href="https://consult.videowhisper.com/">on request</a>.
 
 <h4>HTML5 WebRTC</h4>
 Latest web applications use HTML5 WebRTC for publishing user webcam. HTML5 live streaming support is compulsory for web based live streaming as Flash plugins are no longer supported since 2020. 
@@ -4862,7 +10881,7 @@ This is used for accessing transcoded streams on HLS playback. Usually available
 			) );
 ?>
 </textarea>
-<br>On VideoWhisper setups, server side Stream Session Control needs to be configured by streaming server administrator, <a href="https://videowhisper.com/tickets_submit.php?topic=Stream+Session+Control">on request</a>.
+<br>On VideoWhisper setups, server side Stream Session Control needs to be configured by streaming server administrator, <a href="https://consult.videowhisper.com/">on request</a>.
 <BR>Or based on a frontend page rewrite (RewriteRule ^^ajax$ //wp-admin/admin-ajax.php [QSA,L]), when firewall or some other plugin blocks admin-ajax.php requests:
 <br><textarea readonly cols="100" rows="4">
 				<?php
@@ -4983,35 +11002,56 @@ In Strict mode additional IPs can't be added by webLogin authorisation (not reco
 } //end wowza settings
 
 ?>
-
-<h4>Uploads Path</h4>
-<p>Path where logs and snapshots will be uploaded. Make sure you use a location outside plugin folder to avoid losing logs on updates and plugin uninstallation.</p>
-<input name="uploadsPath" type="text" id="uploadsPath" size="80" maxlength="256" value="<?php echo esc_attr( $options['uploadsPath'] ); ?>"/>
-				<?php
-			echo '<br>Default: ' . esc_html( $optionsDefault['uploadsPath'] );
-			echo '<br>WordPress Path: ' . get_home_path();
-			$upload_dir = wp_upload_dir();
-			echo '<br>Uploads Path: ' . esc_html( $upload_dir['basedir'] );
-			if ( ! strstr( $options['uploadsPath'], get_home_path() ) )
-			{
-				echo '<br><b>Warning: Uploaded files may not be accessible by web.</b>';
-			}
-			echo '<br>WordPress URL: ' . get_site_url();
-?>
-<br>Windows sample path: C:/Inetpub/vhosts/yoursite.com/httpdocs/wp-content/uploads/vw_webcams
-
-
+</div><!-- /#manual-config-server -->
 <?php
 			break;
 
 		case 'webrtc':
 	
-
+		$vwsConnected = ! empty( $options['vwsAccountToken'] ) && ! empty( $options['vwsContactId'] );
 ?> 
-<h3>WebRTC</h3>
-WebRTC live streaming requires configuring a specific server for signaling and relaying video streaming depending on network conditions.
-WebRTC can be used to broadcast and playback live video streaming in HTML5 browsers with low latency. Latency can be under 1s depending on network conditions, compared to HLS from RTMP which can be have up to 10s latency because of delivery tehnology. WebRTC is recommended for interactive scenarios and 2 way calls / conferencing but provides poor scaling capacity. 
-<br/>If you have a <a href="https://site2stream.com/html5/">turnkey</a> or <a href="https://webrtchost.com/hosting-plans/">streaming</a> plan (free or commercial) from VideoWhisper, go to <a href="admin.php?page=live-webcams&tab=import">Import Settings</a> to automatically fill streaming settings.
+<h3>WebRTC Streaming Server</h3>
+<p>Live video streaming requires a WebRTC server for signaling and relaying. Choose one of the options below to get started.</p>
+
+<div style="display: flex; gap: 20px; flex-wrap: wrap; margin: 20px 0;">
+	<!-- Automated option -->
+	<div style="flex: 1; min-width: 300px; border: 2px solid <?php echo $vwsConnected ? '#00a32a' : '#2271b1'; ?>; border-radius: 8px; padding: 20px; background: <?php echo $vwsConnected ? '#f0f6f0' : '#f6f7f7'; ?>;">
+		<h4 style="margin-top: 0; color: #1d2327;">⚡ Automated (VideoWhisper)</h4>
+		<p>Connect to <a href="https://consult.videowhisper.com" target="_blank">VideoWhisper</a> to automatically configure a live streaming server. Settings are imported directly — no manual configuration needed.</p>
+		<ul style="margin: 10px 0;">
+			<li><strong>Free demo account</strong> — Get started immediately with a free streaming account for testing and development.</li>
+			<li><strong>Paid plans</strong> — Connect an existing <a href="https://webrtchost.com/hosting-plans/" target="_blank">VideoWhisper hosting plan</a> for production streaming with higher limits.</li>
+		</ul>
+		<?php if ( $vwsConnected ) : ?>
+			<p style="color: #00a32a; font-weight: bold;">✓ Connected — Account: <?php echo esc_html( $options['vwsAccount'] ?? '—' ); ?></p>
+		<?php endif; ?>
+		<a href="admin.php?page=live-webcams&tab=videowhisper" class="button button-primary">
+			<?php echo $vwsConnected ? 'Manage VideoWhisper Account' : 'Connect VideoWhisper Account'; ?>
+		</a>
+	</div>
+
+	<!-- Manual option -->
+	<div style="flex: 1; min-width: 300px; border: 2px solid #c3c4c7; border-radius: 8px; padding: 20px; background: #f6f7f7;">
+		<h4 style="margin-top: 0; color: #1d2327;">🔧 Manual Configuration</h4>
+		<p>Manually configure your WebRTC server settings below. Suitable if you run your own streaming infrastructure or use a third-party provider.</p>
+		<ul style="margin: 10px 0;">
+			<li><strong>VideoWhisper WebRTC</strong> — P2P signaling server (NodeJS-based).</li>
+			<li><strong>Wowza Streaming Engine</strong> — Industry-standard relay server.</li>
+		</ul>
+		<a href="#manual-config" class="button" <?php echo $vwsConnected ? 'style="display:none;"' : ''; ?> onclick="document.getElementById('manual-config').style.display='block'; this.style.display='none'; return false;">Show Manual Settings</a>
+	</div>
+</div>
+
+<?php if ( ! $vwsConnected ) : ?>
+<p style="background: #fff8e5; border-left: 4px solid #dba617; padding: 12px 16px; margin: 10px 0;">
+	<strong>Recommended:</strong> Use the <strong>Automated (VideoWhisper)</strong> option to get started quickly. You can get a free demo account for testing, then upgrade to a paid plan when ready for production.
+</p>
+<?php endif; ?>
+
+<div id="manual-config" style="<?php echo $vwsConnected ? '' : 'display:none;'; ?>">
+<hr>
+<h3>WebRTC Configuration</h3>
+<p>Configure WebRTC streaming server. If you have a <a href="https://site2stream.com/html5/">turnkey</a> or <a href="https://webrtchost.com/hosting-plans/">streaming</a> plan from VideoWhisper, use the <a href="admin.php?page=live-webcams&tab=videowhisper">Automated Setup</a> instead.</p>
 
 <h4>WebRTC Streaming Server</h4>
 <select name="webrtcServer" id="webrtcServer">
@@ -5079,7 +11119,7 @@ Includes both a socket signaling server and live streaming relay server services
 <h4>Wowza SE WebRTC Application Name</h4>
 <input name="applicationWebRTC" type="text" id="applicationWebRTC" size="100" maxlength="256" value="<?php echo esc_attr( $options['applicationWebRTC'] ); ?>"/>
 <BR>Wowza Application Name (configured or WebRTC usage). Ex: videowhisper-webrtc
-<BR>Server and application must match RTMP server settings, for streams to be available across protocols. Streams published with WebRTC can be played using advanced Flash player watch interface or as plain live video in browsers that support that.
+<BR>Server and application must match RTMP server settings, for streams to be available across protocols. Streams published with WebRTC can be played as plain live video in browsers that support that.
 
 <h4>RTSP Playback Address</h4>
 <input name="rtsp_server" type="text" id="rtsp_server" size="100" maxlength="256" value="<?php echo esc_attr( $options['rtsp_server'] ); ?>"/>
@@ -5104,7 +11144,7 @@ Includes both a socket signaling server and live streaming relay server services
 
   -->
 </select>
-<br>Safari supports VP8 from version 12.1 for iOS & PC and H264 in older versions. Because Safari uses hardware encoding for H264, profile may not be suitable for playback without transcoding, depending on device: VP8 is recommended when broadcasting with latest Safari. H264 can also playback directly in HLS, MPEG, Flash without additional transcoding (only audio is transcoded). Using hardware encoding (when functional) involves lower device resource usage and longer battery life.
+<br>Safari supports VP8 from version 12.1 for iOS & PC and H264 in older versions. Because Safari uses hardware encoding for H264, profile may not be suitable for playback without transcoding, depending on device: VP8 is recommended when broadcasting with latest Safari. H264 can also playback directly in HLS and MPEG-DASH without additional transcoding (only audio is transcoded). Using hardware encoding (when functional) involves lower device resource usage and longer battery life.
 
 <h4>Audio Codec</h4>
 <select name="webrtcAudioCodec" id="webrtcAudioCodec">
@@ -5117,7 +11157,7 @@ Includes both a socket signaling server and live streaming relay server services
 <input name="ffmpegTranscodeRTC" type="text" id="ffmpegTranscodeRTC" size="100" maxlength="256" value="<?php echo esc_attr( $options['ffmpegTranscodeRTC'] ); ?>"/>
 <BR>This should convert RTMP stream to H264 baseline restricted video and Opus audio, compatible with most WebRTC supporting browsers.
 <br>For most browsers including Chrome, Safari, Firefox: -c:v libx264 -profile:v baseline -level 3.0 -c:a libopus -tune zerolatency
-<br>For some browsers like Chrome, Firefox, not Safari, when broadcasting H264 baseline from flash client video can play as is: -c:v copy -c:a libopus
+<br>For some browsers like Chrome, Firefox, not Safari, when broadcasting H264 baseline video can play as is: -c:v copy -c:a libopus
 
 <h4>Transcode streams to WebRTC</h4>
 <select name="transcodeRTC" id="transcodeRTC">
@@ -5177,6 +11217,7 @@ $sessionsVars = self::varLoad( $options['uploadsPath'] . '/sessionsApp' );
 <br>Ex: 64 or 72, 96 Default: <?php echo esc_html( $optionsDefault['webrtcAudioBitrate'] ); ?>
 <br>If client upload bitrate is limited, using higher audio bitrate also involves reducing maximum video bitrate.
 
+</div><!-- /#manual-config -->
 				<?php
 			break;
 
@@ -5190,7 +11231,7 @@ Enable: Stream Snapshots, Recording, Transcoding, HTML5 HLS / MPEG-Dash Delivery
 <br>- record streams, on request, in adaptive video containers
 <br>- push stream to a 3rd party RTMP live stream platform (like Twitch, YouTube, Facebook, Twitter)
 <br>- stream codec analysis (to detect if transcoding is necessary)
-<br>- transcode stream from legacy Flash interface for mobile playback as HTML5 HLS/MPEG-DASH
+<br>- transcode stream from external RTMP sources for mobile playback as HTML5 HLS/MPEG-DASH
 
 <h4>FFmpeg</h4>
 Recommended Hosting: <a href="https://webrtchost.com/hosting-plans/#Complete-Hosting" target="_vwhost">Complete Turnkey Streaming Hosting</a> - turnkey streaming for all protocols, configuration for archiving, transcoding streams, delivery to mobiles as HLS, WebRTC.
@@ -5298,7 +11339,7 @@ Recommended Hosting: <a href="https://webrtchost.com/hosting-plans/#Complete-Hos
 									echo esc_html( $columns[ $n ] ) . ' ';
 								}
 
-								if ( $_GET['kill'] == $columns[1] )
+								if ( isset( $_GET['kill'] ) && $_GET['kill'] === (string) $columns[1] && isset( $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( $_GET['_wpnonce'] ), 'vw_kill_process' ) )
 								{
 									$kcmd = 'kill -KILL ' . escapeshellarg( sanitize_text_field( $columns[1] ) );
 									if ( $options['enable_exec'] )
@@ -5308,7 +11349,7 @@ Recommended Hosting: <a href="https://webrtchost.com/hosting-plans/#Complete-Hos
 									echo ' <B>Killing process...</B>';
 								} else
 								{
-									echo ' <a href="admin.php?page=live-webcams&tab=hls&kill=' . esc_attr( $columns[1] ) . '">Kill</a>';
+									echo ' <a href="' . esc_url( wp_nonce_url( 'admin.php?page=live-webcams&tab=hls&kill=' . urlencode( $columns[1] ), 'vw_kill_process' ) ) . '">Kill</a>';
 								}
 
 								echo '<br>';
@@ -5521,11 +11562,38 @@ Recommended Hosting: <a href="https://webrtchost.com/hosting-plans/#Complete-Hos
 
 			self::requirementMet( 'resources' );
 
+			$vwsSupportConnected = ! empty( $options['vwsAccountToken'] ) && ! empty( $options['vwsContactId'] );
 ?>
 
 <h3>Support Resources</h3>
 Solution resources: documentation, tutorials, support.
-<p><a href="admin.php?page=live-webcams-doc" class="button primary" >Documentation</a> | <a href="https://videowhisper.com/tickets_submit.php?topic=PaidVideochat+Plugin" class="button primary" >Contact VideoWhisper</a></p>
+
+<?php if ( $vwsSupportConnected ) : ?>
+<div style="margin: 15px 0; padding: 16px 20px; border-left: 4px solid #00a32a; background: #f0f6f0; border-radius: 0 4px 4px 0;">
+	<h4 style="margin: 0 0 12px 0; color: #1d2327;">✓ Connected VideoWhisper Account</h4>
+	<table class="widefat fixed" style="max-width: 600px; background: transparent; border: none;">
+		<tbody>
+			<tr><th style="width: 140px; padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Account Name</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><code><?php echo esc_html( $options['vwsAccount'] ?? '—' ); ?></code></td></tr>
+			<?php
+			$contactName  = $options['vwsContactName'] ?? '';
+			$contactEmail = $options['vwsContactEmail'] ?? '';
+			$planName      = $options['vwsPlanName'] ?? '';
+			if ( $contactName || $contactEmail ) : ?>
+			<tr><th style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Contact</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><?php
+				if ( $contactName ) echo esc_html( $contactName );
+				if ( $contactEmail ) echo ( $contactName ? ' &mdash; ' : '' ) . esc_html( $contactEmail );
+			?></td></tr>
+			<?php endif; ?>
+			<?php if ( $planName ) : ?>
+			<tr><th style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Plan</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><strong><?php echo esc_html( $planName ); ?></strong></td></tr>
+			<?php endif; ?>
+		</tbody>
+	</table>
+	<p style="margin: 10px 0 0;"><a href="admin.php?page=live-webcams&tab=videowhisper" class="button">Manage Connection</a></p>
+</div>
+<?php endif; ?>
+
+<p><a href="admin.php?page=live-webcams-doc" class="button primary" >Documentation</a> | <a href="https://consult.videowhisper.com/" class="button primary" >Contact VideoWhisper</a></p>
 
 
 <h3>Hosting Requirements</h3>
@@ -5590,11 +11658,11 @@ Then install a plugin like <a href="https://wordpress.org/plugins/google-sitemap
 </ul>
 
 <h3>Contact and Feedback</h3>
-<a href="https://videowhisper.com/tickets_submit.php?topic=PaidVideochat+Plugin">Sumit a Ticket</a> with your questions, inquiries and VideoWhisper support staff will try to address these as soon as possible.
+<a href="https://consult.videowhisper.com/">Open a conversation</a> with your questions, inquiries and VideoWhisper support staff will try to address these as soon as possible.
 <br>VideoWhisper  can clarify requirements, features, installation steps or suggest additional services like customisations, hosting you may need for your project.
 
 <h3>Review and Discuss</h3>
-You can publicly <a href="https://wordpress.org/support/view/plugin-reviews/ppv-live-webcams">review this WP plugin</a> on the official WordPress site (after <a href="https://wordpress.org/support/register.php">registering</a>). You can describe how you use it and mention your site for visibility. You can also post on the <a href="https://wordpress.org/support/plugin/ppv-live-webcams">WP support forums</a> - these are not monitored by support so use a <a href="https://videowhisper.com/tickets_submit.php?topic=PaidVideochat+Plugin">ticket</a> if you want to contact VideoWhisper.
+You can publicly <a href="https://wordpress.org/support/view/plugin-reviews/ppv-live-webcams">review this WP plugin</a> on the official WordPress site (after <a href="https://wordpress.org/support/register.php">registering</a>). You can describe how you use it and mention your site for visibility. You can also post on the <a href="https://wordpress.org/support/plugin/ppv-live-webcams">WP support forums</a> - these are not monitored by support so use a <a href="https://consult.videowhisper.com/">conversation</a> if you want to contact VideoWhisper.
 
 <h3>News and Updates on Social Media</h3>
 Follow updates using <a href="https://twitter.com/videowhisper"> Twitter </a>, <a href="https://www.facebook.com/VideoWhisper"> Facebook </a>.
@@ -5677,7 +11745,7 @@ This plugin is translation ready and can be easily translated started from 'pot'
 			// ! Integration Settings
 			// preview
 			global $current_user;
-			get_currentuserinfo();
+			wp_get_current_user();
 
 			$options['custom_post'] = sanitize_title_with_dashes( $options['custom_post'] );
 
@@ -5685,6 +11753,10 @@ This plugin is translation ready and can be easily translated started from 'pot'
 
 <h3>General Integration Settings</h3>
 Customize WordPress integration options for videochat application, including multiple hooks. Each room has an associated webcam listing (custom WP post type).
+
+<h4>Howdy Menu Label</h4>
+<input name="howdyMenuLabel" type="text" id="howdyMenuLabel" size="40" maxlength="80" value="<?php echo esc_attr( $options['howdyMenuLabel'] ?? $optionsDefault['howdyMenuLabel'] ); ?>"/>
+<br>Label for the compact Paid Videochat section in the top right user menu. Default: <?php echo esc_html( $optionsDefault['howdyMenuLabel'] ); ?>
 
 <h4>Frontend Registration</h4>
 <select name="registerFrontend" id="registerFrontend">
@@ -5869,6 +11941,22 @@ Customize WordPress integration options for videochat application, including mul
 </textarea>
 <br>Users trying to broadcast/access rooms using these words will be disconnected.
 
+<h4>Uploads Path</h4>
+<p>Path where logs, snapshots and uploads will be stored. Use a location outside the plugin folder to avoid losing files on updates and uninstallation.</p>
+<input name="uploadsPath" type="text" id="uploadsPath" size="80" maxlength="256" value="<?php echo esc_attr( $options['uploadsPath'] ); ?>"/>
+				<?php
+			echo '<br>Default: ' . esc_html( $optionsDefault['uploadsPath'] );
+			echo '<br>WordPress Path: ' . get_home_path();
+			$upload_dir = wp_upload_dir();
+			echo '<br>Uploads Path: ' . esc_html( $upload_dir['basedir'] );
+			if ( ! strstr( $options['uploadsPath'], get_home_path() ) )
+			{
+				echo '<br><b>Warning: Uploaded files may not be accessible by web.</b>';
+			}
+			echo '<br>WordPress URL: ' . get_site_url();
+?>
+<br>Windows sample path: C:/Inetpub/vhosts/yoursite.com/httpdocs/wp-content/uploads/vw_webcams
+
 				<?php
 			break;
 
@@ -6005,7 +12093,7 @@ Sample themes: <a href="http://themeforest.net/item/jupiter-multipurpose-respons
 After selecting a theme to start from, that can be customized by a web designer experienced with WP themes. A WP designer can also create a custom theme (that meets WP coding requirements and standards).
 Solution specific CSS (like for listings and user dashboards) can be edited in plugin backend.
 Content on videochat page is generated by shortcodes from multiple plugins: videochat, profile fields, videos, pictures, ratings. There are multiple settings and CSS. Shortcodes are documented in plugin backend and can be added to pages, posts, templates.
-Flash videochat skin graphics can be edited by replacing interface images in a templates folder as described in plugin backend. Videochat application layout and functional parameters can be edited in plugin settings.
+HTML5 videochat interface elements can be customized via CSS. Videochat application layout and functional parameters can be edited in plugin settings.
 HTML5 interface elements can customized by extra CSS. A lot of core styling is done with Semantic UI.
 VideoWhisper developers can add additional options, settings to ease up customizations, for additional fees depending on exact customization requirements.
 </p>
@@ -6025,6 +12113,98 @@ VideoWhisper developers can add additional options, settings to ease up customiz
 Customize listings (mainly for [videowhisper_webcams] shortcode). Shortcode can be customized with parameters by editing <a href="post.php?post=<?php echo esc_attr( $options['p_videowhisper_webcams'] ); ?>&action=edit">Webcams page</a>, as <a href="admin.php?page=live-webcams-doc#shortcodes">documented</a>. Room profile filters to show can be <a href="admin.php?page=live-webcams&tab=profile">customized</a>.
 <BR><a href="edit.php?post_type=<?php echo esc_attr( $options['custom_post'] ); ?>">Webcam listings</a> are rooms created by performers: "Quick Edit" to set custom earning ratio, custom cost per minute for private show, featured listings.
 
+			<?php
+			$listing_skins            = self::listingSkinCatalog( $options, $optionsDefault );
+			$current_listing_skin_key = self::listingSkinMatchKey( $options, $listing_skins );
+			$listing_layouts          = self::listingSkinLayouts();
+			$listing_menus            = self::listingSkinMenus();
+			?>
+
+<h4>Skins</h4>
+<p>Apply a bundled listing look or save the current listings setup as a reusable skin. A skin updates listing CSS, all listing templates, default layout, menu mode, and emphasized card behavior together.</p>
+<p><strong>Current match:</strong> <?php echo esc_html( $current_listing_skin_key && isset( $listing_skins[ $current_listing_skin_key ] ) ? $listing_skins[ $current_listing_skin_key ]['name'] : __( 'Custom / unsaved', 'ppv-live-webcams' ) ); ?></p>
+
+<table class="form-table" role="presentation">
+	<tr>
+		<th scope="row"><label for="listingSkinDemoMode">Demo skin switcher</label></th>
+		<td>
+			<select name="listingSkinDemoMode" id="listingSkinDemoMode">
+				<option value="1" <?php selected( (string) ( $options['listingSkinDemoMode'] ?? '1' ), '1' ); ?>><?php esc_html_e( 'Enabled', 'ppv-live-webcams' ); ?></option>
+				<option value="0" <?php selected( (string) ( $options['listingSkinDemoMode'] ?? '1' ), '0' ); ?>><?php esc_html_e( 'Disabled', 'ppv-live-webcams' ); ?></option>
+			</select>
+			<br><?php esc_html_e( 'Shows a floating frontend demo widget so visitors can preview listing skins. Changes are browser-local, last 24 hours, and then return to the current site defaults.', 'ppv-live-webcams' ); ?>
+		</td>
+	</tr>
+	<tr>
+		<th scope="row"><label for="listingSkinName">Save current skin</label></th>
+		<td>
+			<input name="listingSkinName" type="text" id="listingSkinName" size="40" maxlength="120" value="" placeholder="My listing skin" />
+			<?php submit_button( __( 'Save Current as Skin', 'ppv-live-webcams' ), 'secondary', 'listingSkinSave', false ); ?>
+			<br>Saved skins stay editable through the normal listing settings after you apply them. Included skins cannot be deleted.
+		</td>
+	</tr>
+</table>
+
+<table class="widefat striped">
+	<thead>
+		<tr>
+			<th><?php esc_html_e( 'Skin', 'ppv-live-webcams' ); ?></th>
+			<th><?php esc_html_e( 'Type', 'ppv-live-webcams' ); ?></th>
+			<th><?php esc_html_e( 'Layout', 'ppv-live-webcams' ); ?></th>
+			<th><?php esc_html_e( 'Menu', 'ppv-live-webcams' ); ?></th>
+			<th><?php esc_html_e( 'Items / Thumbs', 'ppv-live-webcams' ); ?></th>
+			<th><?php esc_html_e( 'Emphasis', 'ppv-live-webcams' ); ?></th>
+			<th><?php esc_html_e( 'Description', 'ppv-live-webcams' ); ?></th>
+			<th><?php esc_html_e( 'Actions', 'ppv-live-webcams' ); ?></th>
+		</tr>
+	</thead>
+	<tbody>
+	<?php foreach ( $listing_skins as $skin_key => $skin ) : ?>
+		<tr>
+			<td>
+				<strong><?php echo esc_html( $skin['name'] ); ?></strong>
+				<?php if ( $current_listing_skin_key === $skin_key ) : ?>
+					<br><span class="description"><?php esc_html_e( 'Matches current settings', 'ppv-live-webcams' ); ?></span>
+				<?php endif; ?>
+			</td>
+			<td><?php echo esc_html( ! empty( $skin['locked'] ) ? __( 'Included', 'ppv-live-webcams' ) : __( 'Custom', 'ppv-live-webcams' ) ); ?></td>
+			<td><?php echo esc_html( $listing_layouts[ $skin['fields']['layoutDefault'] ] ?? $skin['fields']['layoutDefault'] ); ?></td>
+			<td><?php echo esc_html( $listing_menus[ $skin['fields']['listingsMenu'] ] ?? $skin['fields']['listingsMenu'] ); ?></td>
+			<td>
+				<?php
+				echo esc_html(
+					sprintf(
+						/* translators: 1: items per page, 2: thumb width, 3: thumb height. */
+						__( '%1$s items / %2$sx%3$s px', 'ppv-live-webcams' ),
+						$skin['fields']['perPage'] ?? '',
+						$skin['fields']['thumbWidth'] ?? '',
+						$skin['fields']['thumbHeight'] ?? ''
+					)
+				);
+				?>
+			</td>
+			<td>
+				<?php
+				$skin_cadence_label = self::listingCadenceOptions()[ $skin['fields']['listingCadenceEmphasis'] ?? '0' ] ?? self::listingCadenceOptions()['0'];
+				echo esc_html(
+					( ! empty( $skin['fields']['listingFeaturedEmphasis'] ) ? __( 'Featured', 'ppv-live-webcams' ) : __( 'No featured emphasis', 'ppv-live-webcams' ) ) . ' / ' . $skin_cadence_label
+				);
+				?>
+			</td>
+			<td><?php echo esc_html( $skin['description'] ); ?></td>
+			<td>
+				<button type="submit" class="button button-secondary" name="listingSkinApply" value="<?php echo esc_attr( $skin_key ); ?>"><?php esc_html_e( 'Apply', 'ppv-live-webcams' ); ?></button>
+				<?php if ( empty( $skin['locked'] ) ) : ?>
+					<button type="submit" class="button button-link-delete" name="listingSkinDelete" value="<?php echo esc_attr( $skin_key ); ?>" onclick="return confirm('Delete this saved skin?');"><?php esc_html_e( 'Delete', 'ppv-live-webcams' ); ?></button>
+				<?php else : ?>
+					<span class="description"><?php esc_html_e( 'Locked', 'ppv-live-webcams' ); ?></span>
+				<?php endif; ?>
+			</td>
+		</tr>
+	<?php endforeach; ?>
+	</tbody>
+</table>
+
 <h4>Default Listing Layout</h4>
 <select name="layoutDefault" id="layoutDefault">
   <option value="grid" <?php echo $options['layoutDefault'] == 'grid' ? 'selected' : ''; ?>>Preview Grid</option>
@@ -6043,14 +12223,14 @@ Customize listings (mainly for [videowhisper_webcams] shortcode). Shortcode can 
 </select>
 <br>Filters can show as left side menus or dropdowns. Auto will show dropdowns on mobile devices and menu on desktops where's there's more space for a side menu (recommended).
 
-<h4>Webcam Thumb Width</h4>
+<h4>Thumb Width</h4>
 <input name="thumbWidth" type="text" id="thumbWidth" size="4" maxlength="4" value="<?php echo esc_attr( $options['thumbWidth'] ); ?>"/>px
 <br>Thumbnails for listings are generated at this size (in pixels). Should be at least display size configured in CSS. Applies when thumbs are generated/updated - older thumbs will have old size until updated (by performer uploading new room picture or generating live snapshots depending on settings).
 
-<h4>Webcam Thumb Height</h4>
+<h4>Thumb Height</h4>
 <input name="thumbHeight" type="text" id="thumbHeight" size="4" maxlength="4" value="<?php echo esc_attr( $options['thumbHeight'] ); ?>"/>px
 
-<h4>Default Number of Rooms Per Page</h4>
+<h4>Items Per Page</h4>
 <input name="perPage" type="text" id="perPage" size="3" maxlength="3" value="<?php echo esc_attr( $options['perPage'] ); ?>"/>
 <br>Affects number of rows per page, depending on their sizes and content area width in Preview Grid.
 <br>For Full Row List this is also the number of rows per page.
@@ -6103,14 +12283,20 @@ Default:<br><textarea readonly cols="100" rows="3"><?php echo esc_textarea( $opt
 <br>#age# : last time online (LIVE for live performers)
 <br>#enter#  : enter button
 
-<h4>Emphasized Listings</h4>
-<select name="listingBig" id="listingBig">
-  <option value="0" <?php echo $options['listingBig'] == '0' ? 'selected' : ''; ?>>No</option>
-  <option value="1" <?php echo $options['listingBig'] == '1' ? 'selected' : ''; ?>>First</option>
-  <option value="5" <?php echo $options['listingBig'] == '5' ? 'selected' : ''; ?>>1 emphasized, 4 normal</option>
-  <option value="9" <?php echo $options['listingBig'] == '9' ? 'selected' : ''; ?>>1 emphasized, 8 normal</option>
+<h4>Featured Emphasis</h4>
+<select name="listingFeaturedEmphasis" id="listingFeaturedEmphasis">
+	<option value="1" <?php echo ! empty( $options['listingFeaturedEmphasis'] ) ? 'selected' : ''; ?>>Yes</option>
+	<option value="0" <?php echo empty( $options['listingFeaturedEmphasis'] ) ? 'selected' : ''; ?>>No</option>
 </select>
-<br>Show some listings emphasized on page to bring more attention. These can have special CSS.
+<br>Apply emphasized grid styling to featured rooms.
+
+<h4>Cadence Emphasis</h4>
+<select name="listingCadenceEmphasis" id="listingCadenceEmphasis">
+	<?php foreach ( self::listingCadenceOptions() as $cadence_value => $cadence_label ) { ?>
+	<option value="<?php echo esc_attr( $cadence_value ); ?>" <?php echo ( $options['listingCadenceEmphasis'] ?? '0' ) === $cadence_value ? 'selected' : ''; ?>><?php echo esc_html( $cadence_label ); ?></option>
+	<?php } ?>
+</select>
+<br>Optionally emphasize items in a repeating cadence in addition to featured rooms.
 
 
 <h4>Listing Template: Grid, Emphasized</h4>
@@ -6591,7 +12777,10 @@ Settings for client role and client interface in chat,  visitors and generally v
 <br>Ex: https://yoursite.com/profile/ (if profile is https://yoursite.com/profile/[user_nicename]
 <BR>Your user_nicename based link (for troubleshooting):
 				<?php
-			echo esc_html( $options['clientProfile'] ) . esc_html( $current_user->user_nicename );
+			$current_user = wp_get_current_user();
+			if ( $current_user && $current_user->user_nicename ) {
+				echo esc_html( $options['clientProfile'] ?? '' ) . esc_html( $current_user->user_nicename );
+			}
 ?>
 
 <h4>Client Wallet</h4>
@@ -6721,7 +12910,13 @@ Enable webcam room features, accessible by performer.
   <option value="0" <?php echo $options['tips'] ? '' : 'selected'; ?>>No</option>
 </select>
 <br>Enable clients to send gifts/donations to performers.
-<br>In HTML5 Videochat, gifts/donations are shared if there's multiple checked in performers and are counted towards goals that display in chat.
+
+<h4>Share Gifts/Tips with Checked-in Performers</h4>
+<select name="shareTipsWithCheckins" id="shareTipsWithCheckins">
+  <option value="1" <?php echo $options['shareTipsWithCheckins'] ? 'selected' : ''; ?>>Yes</option>
+  <option value="0" <?php echo $options['shareTipsWithCheckins'] ? '' : 'selected'; ?>>No</option>
+</select>
+<br>When enabled, the performer share of each gift/tip is split equally between all performers checked in to the room. When disabled, the room host receives the full performer share. Gifts/donations are counted towards goals that display in chat.
 				<?php
 			$options['goalsConfig'] = stripslashes( $options['goalsConfig'] );
 ?>
@@ -6777,8 +12972,8 @@ Default:<br><textarea readonly cols="120" rows="6"><?php echo esc_textarea( $opt
 			$options['tipOptions'] = stripslashes( $options['tipOptions'] ) ;
 ?>
 <textarea name="tipOptions" id="tipOptions" cols="100" rows="8"><?php echo esc_textarea( $options['tipOptions'] ); ?></textarea>
-<br>List of tip options as XML. Sounds and images must be deployed in videowhisper/templates/messenger/tips folder.
-Set amount="custom" to allow user to select amount. Custom tips only work in flash App.
+<br>List of tip options as JSON array. Each tip is an object with properties: amount, label, note, sound, image, color. Sounds and images must be deployed in videowhisper/templates/messenger/tips folder.
+Set amount="custom" to allow user to select amount.
 Default:<br><textarea readonly cols="100" rows="3"><?php echo esc_textarea( $optionsDefault['tipOptions'] ); ?></textarea>
 
 <br>Tips data parsed:
@@ -6786,24 +12981,20 @@ Default:<br><textarea readonly cols="100" rows="3"><?php echo esc_textarea( $opt
 
 			if ( $options['tipOptions'] )
 			{
-				$p = xml_parser_create();
-				xml_parse_into_struct( $p, trim( $options['tipOptions'] ), $vals, $index );
-				$error = xml_get_error_code( $p );
-				xml_parser_free( $p );
-
-				if ( $error )
+				$tipData = json_decode( $options['tipOptions'], true );
+				
+				if ( json_last_error() !== JSON_ERROR_NONE )
 				{
-					echo '<br>Error:' . esc_html( xml_error_string( $error ) );
+					echo '<br>JSON Error: ' . esc_html( json_last_error_msg() );
 				}
-
-				if ( is_array( $vals ) )
+				else if ( is_array( $tipData ) )
 				{
-					foreach ( $vals as $tKey => $tip )
+					foreach ( $tipData as $tip )
 					{
-						if ( $tip['tag'] == 'TIP' )
+						if ( is_array( $tip ) )
 						{
 							echo '<br>- ';
-							echo esc_html( json_econde( ( $tip['attributes'] ) ) ) ;
+							echo esc_html( json_encode( $tip ) );
 						}
 					}
 				}
@@ -6866,16 +13057,7 @@ Default:<br><textarea readonly cols="100" rows="3"><?php echo esc_textarea( $opt
 
 				<?php submit_button(); ?>
 
-<a name="brave"></a>
 
-<h3>Brave Tips and Rewards in Cryptocurrencies</h3>
-<a href="https://brave.com/pai553">Brave</a> is a special build of the popular Chrome browser, focused on privacy and speed (by not loading ads), already used by millions. Why use Brave? In addition to privacy and speed, users get grants, airdrops and rewards from ads they are willing to watch. Content creators (publishers) like site owners get tips and automated revenue from visitors. This is done in $BAT and can be converted to other cryptocurrencies like Bitcoin or withdrawn in USD, EUR.
-<br>Additionally, with Brave you can easily test if certain site features are disabled by privacy features, cookie restrictions or common ad blocking rules.
-	<p>How to receive contributions and tips for your site:
-	<br>+ Get the <a href="https://brave.com/pai553">Brave Browser</a>. You will get a browser wallet, airdrops and get to see how tips and contributions work.
-	<br>+ Join <a href="https://creators.brave.com/">Brave Creators Publisher Program</a> and add your site(s) as channels. If you have an established site, you may have automated contributions or tips already available from site users that accessed using Brave. Your site(s) will show with a Verified Publisher badge in Brave browser and users know they can send you tips directly.
-	<br>+ You can setup and connect an Uphold wallet to receive your earnings and be able to withdraw to bank account or different wallet. You can select to receive your deposits in various currencies and cryptocurrencies (USD, EUR, BAT, BTC, ETH and many more).
-</p>
 
 <h3>Lovense Toy Integration</h3>
 Videochat application can notify Lovense browser/extension when performer receives tips (to activate toy).
@@ -7324,7 +13506,7 @@ Configure paid solution features / pricing:
 		}
 		
 		
-		if ( ! in_array( $active_tab, array( 'setup', 'support', 'reset', 'requirements', 'billing', 'tips', 'appearance', 'payouts', 'sightengine') ) )
+		if ( ! in_array( $active_tab, array( 'setup', 'support', 'reset', 'requirements', 'billing', 'tips', 'appearance', 'payouts', 'sightengine', 'videowhisper') ) )
 		{
 			submit_button();
 		}
@@ -7345,6 +13527,62 @@ box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 
 	}
 
+	// ! Restream Metadata Tracking
+
+	static function updateRestreamMetadata()
+	{
+		$options = get_option( 'VWliveWebcamsOptions' );
+		
+		// Get all posts with reStreams metadata
+		$meta_query = array(
+			'relation' => 'AND',
+			array(
+				'key'     => 'reStreams',
+				'value'   => '',
+				'compare' => '!=',
+			),
+			array(
+				'key'     => 'reStreams',
+				'compare' => 'EXISTS',
+			),
+		);
+
+		$args = array(
+			'post_type'   => $options['custom_post'],
+			'numberposts' => -1,
+			'meta_query'  => $meta_query,
+		);
+
+		$posts = get_posts( $args );
+
+		if ( is_array( $posts ) && count( $posts ) ) {
+			foreach ( $posts as $post ) {
+				// Update restream status display flag to auto-open if not accessed in 24h
+				$last_status_check = get_post_meta( $post->ID, 'restreamStatusCheck', true );
+				if ( empty( $last_status_check ) || ( time() - intval( $last_status_check ) ) > 86400 ) {
+					update_post_meta( $post->ID, 'restreamAutoOpen', 1 );
+				}
+				
+				// Initialize metadata fields if they don't exist
+				$metadata_fields = array(
+					'restreamCodec'      => '',
+					'restreamResolution' => '',
+					'restreamFPS'        => '',
+					'restreamBitrate'    => '',
+					'restreamIssues'     => '',
+					'restreamError'      => ''
+				);
+				
+				foreach ( $metadata_fields as $field => $default ) {
+					$current = get_post_meta( $post->ID, $field, true );
+					if ( $current === '' ) {
+						update_post_meta( $post->ID, $field, $default );
+					}
+				}
+			}
+		}
+	}
+
 
 	// ! Feature Pages and Menus
 
@@ -7359,6 +13597,7 @@ box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 		// shortcode pages
 		return array(
 			'videowhisper_webcams'            => __( 'Webcams', 'ppv-live-webcams' ),
+			'videowhisper_onboarding'         => __( 'Getting Started', 'ppv-live-webcams' ),
 			'videowhisper_webcams_client'     => __( 'Client Dashboard', 'ppv-live-webcams' ),
 			'videowhisper_webcams_performer'  => __( 'Performer Dashboard', 'ppv-live-webcams' ),
 			'videowhisper_webcams_studio'     => __( 'Studio Dashboard', 'ppv-live-webcams' ),
@@ -7391,15 +13630,131 @@ box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 			$options = get_option( 'VWliveWebcamsOptions' );
 		}
 
+		$provider_label = ucwords( $options['rolePerformer'] ?? __( 'provider', 'ppv-live-webcams' ) );
+		$client_label   = ucwords( $options['roleClient'] ?? __( 'client', 'ppv-live-webcams' ) );
+		$studio_label   = ucwords( $options['roleStudio'] ?? __( 'studio', 'ppv-live-webcams' ) );
+
 		return array(
-			'videowhisper_terms'              => 'Terms of Use',
-			'videowhisper_privacy'            => 'Privacy Policy',
+			'videowhisper_terms'              => '[videowhisper_enqueue]
+<div class="ui segment">
+<h2>Terms of Use</h2>
+<p><strong>Important:</strong> This sample is a starting point only. Each site owner is responsible for publishing terms, policies, pricing, consent rules, age verification requirements, moderation standards, and user notices that match the site niche, jurisdiction, and business model.</p>
+<p>By using this website, users agree to follow the rules published on the site, provide accurate account information, and use the services only for lawful purposes. Access may be restricted, suspended, or terminated for misuse, abuse, fraud, chargebacks, policy violations, or any activity that puts users, performers, or the business at risk.</p>
+<h3>Accounts and Eligibility</h3>
+<p>Users are responsible for maintaining the confidentiality of their account credentials and for all activity that occurs under their account. Where applicable, users must satisfy the minimum legal age and identity requirements for their country, state, or region before registering, broadcasting, purchasing credits, or accessing adult or restricted content.</p>
+<h3>Platform Services</h3>
+<p>This website may provide live streams, messaging, private sessions, tips, subscriptions, digital media, and other interactive features depending on enabled site settings. Features, availability, pricing, payout rules, and access conditions may change at any time without prior notice.</p>
+<h3>Payments, Credits, and Refunds</h3>
+<p>If the site uses credits, wallets, subscriptions, or pay per minute billing, users should review the current purchase, renewal, cancellation, and refund rules before completing any transaction. Site owners should replace this paragraph with the exact billing, tax, refund, and dispute policy used by their payment providers and local regulations.</p>
+<h3>User Conduct</h3>
+<p>Users must not post, stream, request, upload, or distribute prohibited content, including unlawful material, non-consensual activity, copyrighted content without permission, harassment, exploitation, spam, fraud, malware, or any content banned by the site owner or payment processors.</p>
+<h3>Content and Moderation</h3>
+<p>The site owner may review reports, moderate content, suspend rooms, remove media, disable accounts, keep logs needed for abuse prevention, and cooperate with lawful requests. Site owners should customize this section to describe moderation workflows, complaint handling, reporting channels, and retention practices actually used on the site.</p>
+<h3>Disclaimer and Liability</h3>
+<p>The website and its services are provided according to the site owner\'s current policies and business practices. Site owners should replace this text with their own legal disclaimers, limitation of liability language, governing law, contact details, and any additional clauses required by their legal counsel.</p>
+</div>',
+			'videowhisper_privacy'            => '[videowhisper_enqueue]
+<div class="ui segment">
+<h2>Privacy Policy</h2>
+<p><strong>Important:</strong> This sample is provided only as a drafting aid. Each site owner is responsible for publishing a privacy policy that accurately reflects the data collected, processors used, payment flows, cookies, analytics, and legal obligations that apply to the site niche and operating region.</p>
+<p>This website may collect account details, contact information, profile information, billing records, IP addresses, device data, usage logs, support requests, and user generated content needed to operate live streaming, messaging, payments, fraud prevention, moderation, and customer support features.</p>
+<h3>How Information Is Used</h3>
+<p>Information may be used to deliver services, manage accounts, process payments, operate live sessions, provide support, prevent abuse, enforce site policies, personalize user experience, and comply with legal or regulatory obligations. Site owners should customize this section to reflect their actual lawful bases and processing purposes.</p>
+<h3>Cookies and Tracking</h3>
+<p>The site may use cookies or similar technologies for login sessions, security, preferences, analytics, affiliate tracking, and feature performance. Site owners should list the specific cookies, tools, consent mechanism, retention periods, and opt-out choices used on the site.</p>
+<h3>Sharing and Service Providers</h3>
+<p>Depending on the setup, user information may be shared with hosting providers, payment processors, analytics tools, moderation vendors, communication providers, and other service providers needed to operate the business. Site owners should identify these providers and disclose any international transfers where required.</p>
+<h3>Retention and User Rights</h3>
+<p>Site owners should explain how long data is retained, how deletion requests are handled, what records must be kept for fraud, tax, or compliance reasons, and how users can access, correct, export, or delete their information according to applicable law.</p>
+<h3>Security</h3>
+<p>The site owner should describe the reasonable technical and organizational safeguards used to protect user data, while clarifying that no internet service can guarantee absolute security. Replace this sample text with the actual security, breach response, and contact details used by the business.</p>
+</div>',
+			'videowhisper_onboarding'         => '<div class="ui very padded segment">
+<h1>Welcome to the Community</h1>
+<p>This starter page is designed so the site owner can edit the introduction, role descriptions, onboarding flow, and community information directly from the page editor. Update all sections to match the site niche, pricing model, moderation policies, legal obligations, and enabled features.</p>
+[videowhisper_onboarding]
+<h2>How This Site Works</h2>
+<p>A typical flow is: people create an account, ' . esc_html( $provider_label ) . 's configure their room or profile, go live when ready, and ' . esc_html( $client_label ) . 's browse, interact, and purchase access where required. The site owner controls which features are enabled, how payments work, what moderation standards apply, and what profile or verification steps are required.</p>
+<p>You can rewrite this page in your own tone and structure. Keep the buttons section above if you want a simple conversion-focused entry point for new visitors.</p>
+<h2>' . esc_html( $provider_label ) . ' Guide</h2>
+<p>' . esc_html( $provider_label ) . 's can usually create a profile, set room information, manage media, define rates, go live, receive tips, handle private calls, respond to messages, and use other monetization features that the site owner enables. Replace this paragraph with the exact workflow that applies on your site.</p>
+<ul>
+<li>Explain what profile, identity, or payout details a ' . esc_html( $provider_label ) . ' must complete before going live.</li>
+<li>Describe whether public shows, private calls, subscriptions, paid messages, or digital products are available.</li>
+<li>Clarify your moderation, content, scheduling, and support expectations.</li>
+</ul>
+<h2>' . esc_html( $client_label ) . ' Guide</h2>
+<p>' . esc_html( $client_label ) . 's can usually browse live rooms, follow favorite ' . esc_html( $provider_label ) . 's, join sessions, send tips, request private interactions, use matching tools, and access paid features based on account balance or subscriptions. Rewrite this section to match your actual onboarding and billing flow.</p>
+<ul>
+<li>Explain how a ' . esc_html( $client_label ) . ' registers and what information is required.</li>
+<li>Describe how payments, credits, subscriptions, or wallet funding work.</li>
+<li>List the main ways users can discover, contact, or interact with ' . esc_html( $provider_label ) . 's.</li>
+</ul>
+<h2>Optional Team Roles</h2>
+<p>If your site uses the ' . esc_html( $studio_label ) . ' role or any other operational roles such as moderators, affiliates, or support staff, explain here how those roles participate on the platform. Remove this section if those roles are not used.</p>
+<h2>Customize This Page</h2>
+<p>This content is intentionally generic. The business operating the site is responsible for replacing it with accurate information about eligibility, payments, refunds, moderation, privacy, community rules, support contacts, and any niche-specific guidance needed by users.</p>
+</div>',
 
 			'videowhisper_register_client'    => '[videowhisper_register_form role="' . $options['roleClient'] . '"]',
 			'videowhisper_register_performer' => '[videowhisper_register_form role="' . $options['rolePerformer'] . '"]',
 			'videowhisper_register_studio'    => '[videowhisper_register_form role="' . $options['roleStudio'] . '"]',
 
 			'videowhisper_login'              => '[videowhisper_login_form role="" register="1"]',
+		);
+	}
+
+
+	static function setupPageDefaultContent( $shortcode, $options = null )
+	{
+		if ( ! $options )
+		{
+			$options = get_option( 'VWliveWebcamsOptions' );
+		}
+
+		$content = self::setupPagesContent( $options );
+
+		if ( array_key_exists( $shortcode, $content ) )
+		{
+			return $content[ $shortcode ];
+		}
+
+		return '[' . $shortcode . ']';
+	}
+
+
+	static function setupPageDefaultExcerpt( $shortcode, $options = null )
+	{
+		$content = self::setupPageDefaultContent( $shortcode, $options );
+		$plain   = trim( preg_replace( '/\s+/', ' ', wp_strip_all_tags( strip_shortcodes( $content ) ) ) );
+
+		if ( ! $plain )
+		{
+			$plain = trim( preg_replace( '/\s+/', ' ', $content ) );
+		}
+
+		return wp_trim_words( $plain, 28, ' ...' );
+	}
+
+
+	static function resetSetupPageContent( $shortcode, $page_id, $options = null )
+	{
+		if ( ! $page_id )
+		{
+			return false;
+		}
+
+		if ( ! $options )
+		{
+			$options = get_option( 'VWliveWebcamsOptions' );
+		}
+
+		return wp_update_post(
+			array(
+				'ID'           => intval( $page_id ),
+				'post_content' => self::setupPageDefaultContent( $shortcode, $options ),
+			),
+			true
 		);
 	}
 
@@ -7438,9 +13793,6 @@ box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 			'videowhisper_register_studio'    => array( 'Studio', 'Studio Dashboard' ),
 		);
 
-		// custom content (not shortcode)
-		$content = self::setupPagesContent();
-
 		$duplicate = array( 'videowhisper_webcams', 'videowhisper_webcams_performer', 'videowhisper_webcams_client', 'videowhisper_webcams_studio' );
 
 		// create a menu and add pages
@@ -7474,14 +13826,7 @@ box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
 				$page['post_status']    = 'publish';
 				$page['post_title']     = $value;
 				$page['comment_status'] = 'closed';
-
-				if ( array_key_exists( $key, $content ) )
-				{
-					$page['post_content'] = $content[ $key ]; // custom content
-				} else
-				{
-					$page['post_content'] = '[' . $key . ']';
-				}
+				$page['post_content']   = self::setupPageDefaultContent( $key, $options );
 
 				$pid = wp_insert_post( $page );
 
@@ -7742,7 +14087,7 @@ For turnkey VideoWhisper plans, most of these steps are configured by VideoWhisp
 <br>After you installed and activated this Paid Videochat Turnkey Site - HTML5 PPV Live Webcams plugin by VideoWhisper:
 <ol>
 <li>This plugin can also use (integrate) other <a href="plugin-install.php?s=videowhisper&tab=search&type=term">plugins by Videowhisper</a>. Install and activate these (recommended): MicroPayments, VideoShareVOD, Picture Gallery, Rate Star Review.</li>
-<li>Configure streaming service settings. If you have quick configuration settings (from <a href="https://webrtchost.com/hosting-plans/">VideoWhisper plans</a>), use <a href="admin.php?page=live-webcams&tab=import">Live Webcams > Settings : Import Settings</a>. Or manually configure from Streaming Server / WebRTC / FFmpeg & HLS tabs in plugin settings. Warning: It is compulsory to fill valid streaming server settings for videochat to work. If you don't have this yet, get <a href="https://webrtchost.com/hosting-plans/">HTML5 live streaming hosting</a>.</li>
+<li>Configure streaming service settings. For the quickest turnkey setup, use <a href="admin.php?page=live-webcams&tab=webrtc">Live Webcams &gt; Settings : WebRTC &gt; Automated Configuration</a> with a VideoWhisper account (free demo or paid plan). This auto-imports the required server settings and plan limits. Use <a href="admin.php?page=live-webcams&tab=import">Import Settings</a> or manual setup from Streaming Server / WebRTC / FFmpeg &amp; HLS tabs only for custom or legacy configurations. Warning: It is compulsory to fill valid streaming server settings for videochat to work. If you don't have this yet, get <a href="https://webrtchost.com/hosting-plans/">HTML5 live streaming hosting</a>.</li>
 <li>From <a href="options-permalink.php">Settings > Permalinks</a> enable a SEO friendly structure (ex. Post name)</li>
 <li>Install and enable a <a href="admin.php?page=live-webcams&tab=billing">wallet plugin</a> (MyCRED/TeraWallet-WooCommerce).
 <br>Make sure you setup a payment option (by configuring a supported billing site you register with) and a page for users to buy credits/tokens. If you don't have a payment processor, for adult contents sites you could register with CCBill, Authorize, Zombaio and for most other types of sites you could try <a href="https://www.paypal.com/webapps/mpp/account-selection">Paypal</a>.
@@ -7812,7 +14157,7 @@ For turnkey VideoWhisper plans, most of these steps are configured by VideoWhisp
 	<br> + Harden site security with WordFence plugin: configure site Firewall and automated scans. If backend registration is disabled, extra protection like WordFence > Login Security > Enable Recaptcha may require extra login steps like "Additional verification is required for login".
 	<br> + A cache plugin reduces load from aggressive crawlers and bots but should be configured to allow dynamic/interactive content for logged in users. Solution was tested with WP Super Cache configured ONLY for visitors/crawlers, disabled for users with cookie or requests with GET parameters (so chat can be used by real people). Do NOT enable compression on dynamic sites as provided by these solutions, as that causes unnecessary overhead, including performance degradation, high resource usage.
 	<br> + Improve deliverability of notification emails (required for registration/activation): Use a WP SMTP mailing plugin https://wordpress.org/plugins/search/smtp/ . Configure with a real email account from your hosting backend (setup an email from CPanel) or external (Gmail or other provider), to send emails using SSL and all verifications. This should reduce incidents where users don’t find registration emails due to spam filter triggering. Also instruct users to check their spam folders if they don’t find registration emails, because new domain / site IP may take some time to achieve good mailing reputation. An external SMTP mailing account can be used. After configuring SMTP plugin, test registration to make sure it emails are delivered and links are not broken (some plugins may require special settings to adjust mail formatting)	
-	<br>! Warning: Install only plugins that are really necessary for project because adding many results in higher setup complexity (hassle with conflicting settings or hooks) and high resource usage per request (lower user capacity and speed for website). Often when adding plugins, less is more. If a new plugin breaks website you can remove it from wp-content/plugins/ folder with FTP or file manager in cPanel (if available). On VideoWhisper setups you can easily disable/remove/update plugins from cPanel > WordPress Toolkit. 
+	<br>! Warning: Install only plugins that are really necessary for project because adding many results in higher setup complexity (hassle with conflicting settings or hooks) and high resource usage per request (lower user capacity and speed for website). Often when adding plugins, less is more. If a new plugin breaks website you can remove it from wp-content/plugins/ folder with FTP or file manager in cPanel (if available). On VideoWhisper setups you can easily disable/remove/update plugins from cPanel > WordPress Management. 
 
 	<br><br> - Setup can be customized (theme, pages, menus, features) as described at:
 	<br>https://paidvideochat.com/customize
@@ -7823,7 +14168,7 @@ For turnkey VideoWhisper plans, most of these steps are configured by VideoWhisp
 
 	<br><br> - Contact VideoWhisper technical support anytime for clarifications, troubleshooting, upgrades, improvements:
 	<br>https://consult.videowhisper.com
-	<br>https://videowhisper.com/tickets_submit.php
+	<br>https://consult.videowhisper.com
 
 
 
@@ -8057,6 +14402,36 @@ These cookies can be registered in a cookie manager / GDPR plugin:
 		return $columns;
 	}
 
+	static function verificationDateLabel( $label, $timestamp ) {
+		if ( ! $timestamp ) {
+			return '';
+		}
+
+		return sprintf( '%s %s', $label, wp_date( 'Y M d', intval( $timestamp ) ) );
+	}
+
+	static function confirmedTimeForUser( $user_id ) {
+		$confirmed_time = intval( get_user_meta( $user_id, 'videowhisper_confirmed_time', true ) );
+		if ( $confirmed_time > 0 ) {
+			return $confirmed_time;
+		}
+
+		$activation_code = get_user_meta( $user_id, 'videowhisper_activate', true );
+		if ( $activation_code ) {
+			return 0;
+		}
+
+		$user = get_userdata( $user_id );
+		if ( $user && ! empty( $user->user_registered ) ) {
+			$fallback_time = strtotime( $user->user_registered );
+			if ( $fallback_time ) {
+				return $fallback_time;
+			}
+		}
+
+		return 0;
+	}
+
 
 	static function pre_user_query( $user_search )
 	{
@@ -8086,12 +14461,29 @@ These cookies can be registered in a cookie manager / GDPR plugin:
 	{
 		if ( $column_name == 'vwUpdated' )
 		{
-			$verified  = get_user_meta( $user_id, 'vwVerified', true );
+			$verified  = intval( get_user_meta( $user_id, 'vwVerified', true ) );
+			$verified_time = intval( get_user_meta( $user_id, 'vwVerifiedTime', true ) );
+			$confirmed_time = self::confirmedTimeForUser( $user_id );
 			$vwUpdated = get_user_meta( $user_id, 'vwUpdated', true );
 
 			$studioID = get_user_meta( $user_id, 'studioID', true );
 
-			$htmlCode  = $verified == '1' ? 'Verified' : ($verified == '2' ? 'Rejected': 'Not Verified' );
+			$status_rows = array();
+			if ( 1 === $verified ) {
+				$status_rows[] = self::verificationDateLabel( __( 'Verified', 'ppv-live-webcams' ), $verified_time );
+			} elseif ( 2 === $verified ) {
+				$status_rows[] = self::verificationDateLabel( __( 'Rejected', 'ppv-live-webcams' ), $verified_time );
+			} else {
+				$status_rows[] = __( 'Unverified', 'ppv-live-webcams' );
+			}
+
+			if ( $confirmed_time ) {
+				$status_rows[] = self::verificationDateLabel( __( 'Confirmed', 'ppv-live-webcams' ), $confirmed_time );
+			} else {
+				$status_rows[] = __( 'Unconfirmed', 'ppv-live-webcams' );
+			}
+
+			$htmlCode  = '<small style="display:block;line-height:1.45;">' . implode( '<br>', array_map( 'esc_html', array_filter( $status_rows ) ) ) . '</small>';
 			$htmlCode .= '<small style="display:block;">Updated:<br>' . ( $vwUpdated ? date( 'F j, Y, g:i a', $vwUpdated ) : 'Never' ) . '</small>';
 			if ( $studioID )
 			{
@@ -8103,7 +14495,7 @@ These cookies can be registered in a cookie manager / GDPR plugin:
 
 			if ($code)
 			{
-				$htmlCode .= '<small style="display:block;">Unconfirmed Mail</small>';
+				$htmlCode .= '<small style="display:block;">Activation pending by email</small>';
 
 				$options = self::getOptions();
 				$activation_link = add_query_arg(
@@ -9005,221 +15397,300 @@ echo '</small>';
 
 	static function adminRecords()
 	{
-?>
-<div class="wrap">
-<div id="icon-options-general" class="icon32"><br></div>
-<h2>Records Review and User Approval</h2>
-Review administrative records submitted by providers (performers/studios) and approve accounts.
-</div>
-
-			<?php
 		$options = self::getOptions();
+		$record_fields = is_array( $options['recordFields'] ?? null ) ? $options['recordFields'] : array();
+		$pending_users = self::usersPendingApproval();
+		$pending_count = is_array( $pending_users ) ? count( $pending_users ) : 0;
+		$user_id = intval( $_GET['user_id'] ?? 0 );
+		$messages = array();
 
-		if ( $user_id = intval( $_GET['user_id'] ?? 0 ) )
-		{
-
-			$user = get_userdata( $user_id );
-			if ( ! $user )
-			{
-				echo __( 'User not found: ', 'ppv-live-webcams' ) . esc_html( $user_id );
-			} else
-			{
-
-				echo '<div><hr />
-					<H3>Reviewing User Account: <a href="user-edit.php?user_id=' . esc_attr( $user_id ) . '">' . esc_html( $user->user_login ) . '</a></H3>';
-
-				if ( isset( $_POST['reject'] ) )
-				{
-					update_user_meta( $user_id, 'vwVerified', 2 ); //rejected
-					update_user_meta( $user_id, 'vwVerifiedReason', wp_kses_post( $_POST['reason'] ) ); //rejected
-					update_user_meta( $user_id, 'vwVerifiedTime', time() );
-
-					$loginURL = ( $options['p_videowhisper_login'] > 0 ? get_permalink( $options['p_videowhisper_login'] ) : wp_login_url() );
-					$mailed = wp_mail( $user->user_email, __('Account Pending', 'ppv-live-webcams') ,  __('Your account could not be approved. Login for details:', 'ppv-live-webcams') . "\r\n" . $loginURL );
-					if ( ! $mailed ) echo 'Warning: Notification email was not sent. Check WordPress mailing settings!';
-
-				}
-
-				$verified     = get_user_meta( $user_id, 'vwVerified', true );
-				$verifiedTime = get_user_meta( $user_id, 'vwVerifiedTime', true );
-
-				$adminSuspended = get_user_meta( $user_id, 'vwSuspended', true );
-				$vwUpdated      = get_user_meta( $user_id, 'vwUpdated', true );
-
-				if ( isset($_GET['verify']) && $_GET['verify'] == '1' )
-				{
-					$verified = 1;
-
-					update_user_meta( $user_id, 'vwVerified', 1 );
-					update_user_meta( $user_id, 'vwVerifiedTime', time() );
-					delete_user_meta( $user_id, 'vwVerifiedReason');
-
-					$loginURL = ( $options['p_videowhisper_login'] > 0 ? get_permalink( $options['p_videowhisper_login'] ) : wp_login_url() );
-					$mailed = wp_mail( $user->user_email,  __('Account Was Approved', 'ppv-live-webcams'), __('Login to access:', 'ppv-live-webcams') . "\r\n" . $loginURL );
-					if ( ! $mailed ) echo 'Warning: Notification email was not sent. Check WordPress mailing settings!';
-
-					self::usersPendingApproval(); //update count
-				}
-
-				if ( isset($_GET['suspend']) && $_GET['suspend'] == '1' )
-				{
-					$adminSuspended = ! $adminSuspended;
-					update_user_meta( $user_id, 'adminSuspended', $adminSuspended );
-				}
-
-				echo '<H4>' . __( 'Verification Status', 'ppv-live-webcams' ) . '</H4>';
-				echo '<B>' . ( $verified == '1' ? __( 'Approved', 'ppv-live-webcams' ) : ( $verified == '2' ? __( 'Rejected', 'ppv-live-webcams' ) :__( 'Not Verified', 'ppv-live-webcams' ) ) ) . '</B> ';
-				echo '<br><a class="button secondary" href="admin.php?page=live-webcams-records&verify=1&user_id=' . esc_attr( $user_id ) . '">' . __( 'Approve', 'ppv-live-webcams' ) . '</a> <hr>';
-
-				echo '<div class="message"><form action="admin.php?page=live-webcams-records&user_id=' . intval($user_id). '" method="post">';
-				echo '<label>Reject Reason (only if rejecting):<label><BR>';
-
-				wp_editor( get_user_meta( $user_id, 'vwVerifiedReason', true ) , 'reason', $settings = array( 'textarea_rows' => 3, 'media_buttons' => false ) );
-
-
-				echo '<BR><INPUT class="button primary" TYPE="submit" name="reject" id="reject" value="Reject">';
-				echo '</form></div><hr>';
-
-
-				echo '<BR><B>' . __( 'Suspended', 'ppv-live-webcams' ) . ': ' . ( $adminSuspended ? 'Yes' : 'No' ) . '</B> ';
-				echo '<br><a class="button secondary" href="admin.php?page=live-webcams-records&suspend=1&user_id=' . esc_attr( $user_id ) . '">' . __( 'Toggle Suspended', 'ppv-live-webcams' ) . '</a><HR>';
-
-
-
-				echo '' . __( 'Records Updated', 'ppv-live-webcams' ) . ': ' . ( $vwUpdated ? date( 'F j, Y, g:i a', $vwUpdated ) : 'Never' ) . '';
-				echo '<BR>' . __( 'Last Verified', 'ppv-live-webcams' ) . ': ' . ( $verifiedTime ? date( 'F j, Y, g:i a', $verifiedTime ) : 'Never' ) . '';
-
-				echo '<BR>' . __( 'Registration IP', 'ppv-live-webcams' ) . ': ' . esc_html( get_user_meta( $user_id, 'videowhisper_ip_register', true ) ) . '';
-				echo '<BR>' . 'Password Change IP' . ': ' . esc_html( get_user_meta( $user_id, 'videowhisper_ip_newpassword', true ) ) . '';
-
-
-				echo '<BR><HR>';
-				if ( ! is_array( $options['recordFields'] ) )
-				{
-					echo '<p>No record fields defined by administrator!</p>';
-				} else
-				{
-
-					$persons = 1;
-					if ($options['multiPerson']) 
-					{
-						$persons = get_user_meta( $user->ID, 'persons', $persons );
-						if (!$persons) $persons = 1;
-
-
-						echo '<h4>Personal Records</b><h4>';
-
-						for ($i = 1; $i <= $persons; $i++) 
-						{
-							echo '<h4>Person ' . intval( $i ). '</h4>';
-
-							foreach ( $options['recordFields'] as $field => $parameters ) 
-							if ( isset($parameters['personal']) && $parameters['personal'] )
-							{
-								$fieldCode = '<p><h5>' . esc_html( $field ) . '</h5>';
-
-								$fieldName = sanitize_title( trim( $field ) );
-								$fieldValue = get_user_meta( $user->ID, 'vwf_' . $fieldName . '_' . $i, true );
-
-								switch ( $parameters['type'] )
-								{
-								case 'file':
-									$filePath = $fieldValue ;
-									if ( file_exists( $filePath ) )
-									{
-										$fieldCode .= '<a target="_download" href="' . esc_url( self::path2url( $filePath ) ). '">' . __( 'Available', 'ppv-live-webcams' ) . '</a> ' . esc_html( self::humanSize( filesize( $filePath ) ) )  . ' ' . esc_html( pathinfo( $filePath, PATHINFO_EXTENSION ) ) . '<br>Path on server: ' . esc_html( $filePath );
-									}
-									break;
-
-								default:
-									$fieldValue = htmlspecialchars( $fieldValue  );
-									$fieldCode .= esc_html( $fieldValue );
-
-								}
-
-								if ( $fieldValue || ( isset($parameters['required']) && $parameters['required'] ) )
-								{
-									echo wp_kses_post( $fieldCode );		
-									if ( !$fieldValue ) echo '* Required and missing!';
-									echo '</p>';
-								}
-							}
-
-
-						}
-
-					}
-					
-					echo '<h4>Account Records</b><h4>';
-
-					//all common fields
-					foreach ( $options['recordFields'] as $field => $parameters )
-					{
-
-						$fieldName = sanitize_title( trim( $field ) );
-						$fieldValue = get_user_meta( $user->ID, 'vwf_' . $fieldName, true );
-
-						$fieldCode = '<p><h5>' . esc_html( $field ) . '</h5>';
-
-						if ($fieldValue) switch ( $parameters['type'] )
-						{
-						case 'file':
-							$filePath = $fieldValue;
-							if ( file_exists( $filePath ) )
-							{
-								$fieldCode .= '<a target="_download" href="' . esc_url( self::path2url( $filePath ) ) . '">' . __( 'Available', 'ppv-live-webcams' ) . '</a> ' . esc_html( self::humanSize( filesize( $filePath ) ) ) . ' ' . pathinfo( $filePath, PATHINFO_EXTENSION ) . '<br>Path on server: ' . esc_html( $filePath );
-							}
-							break;
-
-						default:
-							$fieldValue = htmlspecialchars( $fieldValue );
-							$fieldCode .= esc_html( $fieldValue );
-						}
-
-						if ( $fieldValue || ( isset($parameters['required']) && $parameters['required'] ) )
-						{
-							echo wp_kses_post( $fieldCode );		
-							if ( !$fieldValue ) echo ' <b>Required!</b>';
-							echo '</p>';
-						}
-					}
-					
-					
-					
-				}
-
-				echo '</div><p>Site admins can approve or reject performers. When rejecting performer, a reason can be provided and will be displayed to user in Performer Dashboard.</p>
-					<p>Warning: As user may update (and overwrite) this data, you may want to save it for later reference.</p>
-					<a class="button" href="user-edit.php?user_id=' . esc_attr( $user_id ) . '">Edit User</a>
-					<hr />';
+		$record_required_count = 0;
+		$record_personal_count = 0;
+		foreach ( $record_fields as $record_parameters ) {
+			if ( ! empty( $record_parameters['required'] ) ) {
+				$record_required_count++;
 			}
-		} else
-		{
-
-			echo '<h3>User Records Pending Review</h3>';
-
-			$users = self::usersPendingApproval();
-			
-			if ( count( $users ) )
-			{
-				foreach ( $users as $user )
-				{
-					echo '<b>' . esc_html( $user->user_login ) . '</b> <a href="admin.php?page=live-webcams-records&user_id=' . esc_attr( $user->ID ) . '">Review</a> | <a href="user-edit.php?user_id=' . esc_attr( $user->ID ) . '">Edit</a><br>';
-				}
-			} else
-			{
-				echo 'No records pending review found. Pending list includes only users that updated their records but were never verified.';
+			if ( ! empty( $record_parameters['personal'] ) ) {
+				$record_personal_count++;
 			}
 		}
-?>
-	<BR>For more options:
-	<BR>+ <a class="button" href="users.php?orderby=vwUpdated&order=desc">Browse Users that Recently Updated Records</a> (All Users)
-	<BR>+ <a class="button" href="admin.php?page=live-webcams-records">Browse Users Pending Review</a> (Never Verified Users)
-	<BR>+ <a class="button" href="admin.php?page=live-webcams&tab=record">Configure Administrative Fields</a>
 
-<p>Administrative records refers to custom fields defined by administrators that users can fill. These are only accessible by administrators and can be used for identity verification, collecting payout info.
-</p>
+		self::renderAdminPageStyles();
+		?>
+		<div class="wrap">
+			<div id="icon-options-general" class="icon32"><br></div>
+			<h1><?php esc_html_e( 'Records Review and User Approval', 'ppv-live-webcams' ); ?></h1>
+		</div>
+
+		<section class="vws-admin-panel vws-admin-panel--hero">
+			<span class="vws-admin-panel__eyebrow"><?php esc_html_e( 'Backstage review', 'ppv-live-webcams' ); ?></span>
+			<h2 class="vws-admin-panel__title"><?php esc_html_e( 'Administrative records and performer approval', 'ppv-live-webcams' ); ?></h2>
+			<p class="vws-admin-panel__text"><?php esc_html_e( 'Review private records submitted by performers or studios, approve or reject accounts, and check what is still missing before the account goes live.', 'ppv-live-webcams' ); ?></p>
+			<div class="vws-admin-chip-list">
+				<a class="vws-admin-chip" href="<?php echo esc_url( admin_url( 'admin.php?page=live-webcams&tab=record' ) ); ?>"><?php esc_html_e( 'Configure record fields', 'ppv-live-webcams' ); ?></a>
+				<a class="vws-admin-chip" href="<?php echo esc_url( admin_url( 'users.php?orderby=vwUpdated&order=desc' ) ); ?>"><?php esc_html_e( 'Browse recently updated users', 'ppv-live-webcams' ); ?></a>
+				<a class="vws-admin-chip" href="<?php echo esc_url( admin_url( 'admin.php?page=live-webcams-records' ) ); ?>"><?php esc_html_e( 'Pending review queue', 'ppv-live-webcams' ); ?></a>
+			</div>
+		</section>
+
+		<div class="vws-admin-kpis">
+			<div class="vws-admin-kpi"><span class="vws-admin-kpi__label"><?php esc_html_e( 'Pending users', 'ppv-live-webcams' ); ?></span><span class="vws-admin-kpi__value"><?php echo esc_html( $pending_count ); ?></span></div>
+			<div class="vws-admin-kpi"><span class="vws-admin-kpi__label"><?php esc_html_e( 'Active record fields', 'ppv-live-webcams' ); ?></span><span class="vws-admin-kpi__value"><?php echo esc_html( count( $record_fields ) ); ?></span></div>
+			<div class="vws-admin-kpi"><span class="vws-admin-kpi__label"><?php esc_html_e( 'Required fields', 'ppv-live-webcams' ); ?></span><span class="vws-admin-kpi__value"><?php echo esc_html( $record_required_count ); ?></span></div>
+			<div class="vws-admin-kpi"><span class="vws-admin-kpi__label"><?php esc_html_e( 'Per-person fields', 'ppv-live-webcams' ); ?></span><span class="vws-admin-kpi__value"><?php echo esc_html( $record_personal_count ); ?></span></div>
+		</div>
+
+		<?php
+		if ( $user_id ) {
+			$user = get_userdata( $user_id );
+			if ( ! $user ) {
+				echo '<div class="notice notice-error"><p>' . esc_html__( 'User not found.', 'ppv-live-webcams' ) . ' ' . esc_html( $user_id ) . '</p></div>';
+				return;
+			}
+
+			if ( isset( $_GET['verify'] ) && '1' === $_GET['verify'] ) {
+				check_admin_referer( 'vwlw_verify_user_' . $user_id );
+				update_user_meta( $user_id, 'vwVerified', 1 );
+				update_user_meta( $user_id, 'vwVerifiedTime', time() );
+				delete_user_meta( $user_id, 'vwVerifiedReason' );
+
+				$login_url = ( ! empty( $options['p_videowhisper_login'] ) ? get_permalink( $options['p_videowhisper_login'] ) : wp_login_url() );
+				$mailed = wp_mail( $user->user_email, __( 'Account Was Approved', 'ppv-live-webcams' ), __( 'Login to access:', 'ppv-live-webcams' ) . "\r\n" . $login_url );
+				$messages[] = array(
+					'type' => $mailed ? 'success' : 'warning',
+					'text' => $mailed ? __( 'User approved and notification email sent.', 'ppv-live-webcams' ) : __( 'User approved, but the notification email could not be sent. Check WordPress mail settings.', 'ppv-live-webcams' ),
+				);
+			}
+
+			if ( isset( $_GET['suspend'] ) && '1' === $_GET['suspend'] ) {
+				check_admin_referer( 'vwlw_toggle_suspend_' . $user_id );
+				$current_suspended = ! empty( get_user_meta( $user_id, 'vwSuspended', true ) );
+				$new_suspended = $current_suspended ? 0 : 1;
+				update_user_meta( $user_id, 'vwSuspended', $new_suspended );
+				$messages[] = array(
+					'type' => 'success',
+					'text' => $new_suspended ? __( 'Account suspended.', 'ppv-live-webcams' ) : __( 'Account suspension removed.', 'ppv-live-webcams' ),
+				);
+			}
+
+			if ( isset( $_POST['reject'] ) ) {
+				check_admin_referer( 'vwlw_reject_user_' . $user_id );
+				$reason = wp_kses_post( wp_unslash( $_POST['reason'] ?? '' ) );
+				update_user_meta( $user_id, 'vwVerified', 2 );
+				update_user_meta( $user_id, 'vwVerifiedReason', $reason );
+				update_user_meta( $user_id, 'vwVerifiedTime', time() );
+
+				$login_url = ( ! empty( $options['p_videowhisper_login'] ) ? get_permalink( $options['p_videowhisper_login'] ) : wp_login_url() );
+				$mailed = wp_mail( $user->user_email, __( 'Account Pending', 'ppv-live-webcams' ), __( 'Your account could not be approved. Login for details:', 'ppv-live-webcams' ) . "\r\n" . $login_url );
+				$messages[] = array(
+					'type' => $mailed ? 'success' : 'warning',
+					'text' => $mailed ? __( 'Account marked as rejected/pending and notification email sent.', 'ppv-live-webcams' ) : __( 'Account marked as rejected/pending, but the notification email could not be sent.', 'ppv-live-webcams' ),
+				);
+			}
+
+			$verified = get_user_meta( $user_id, 'vwVerified', true );
+			$verified_time = get_user_meta( $user_id, 'vwVerifiedTime', true );
+			$verified_reason = get_user_meta( $user_id, 'vwVerifiedReason', true );
+			$admin_suspended = ! empty( get_user_meta( $user_id, 'vwSuspended', true ) );
+			$vw_updated = get_user_meta( $user_id, 'vwUpdated', true );
+			$persons = max( 1, absint( get_user_meta( $user_id, 'persons', true ) ) );
+
+			$status_label = __( 'Not Verified', 'ppv-live-webcams' );
+			$status_class = 'is-warn';
+			if ( '1' === (string) $verified ) {
+				$status_label = __( 'Approved', 'ppv-live-webcams' );
+				$status_class = 'is-good';
+			} elseif ( '2' === (string) $verified ) {
+				$status_label = __( 'Rejected', 'ppv-live-webcams' );
+				$status_class = 'is-bad';
+			}
+
+			$verify_url = wp_nonce_url( admin_url( 'admin.php?page=live-webcams-records&verify=1&user_id=' . $user_id ), 'vwlw_verify_user_' . $user_id );
+			$suspend_url = wp_nonce_url( admin_url( 'admin.php?page=live-webcams-records&suspend=1&user_id=' . $user_id ), 'vwlw_toggle_suspend_' . $user_id );
+
+			foreach ( $messages as $message ) {
+				$notice_class = 'notice-info';
+				if ( 'success' === $message['type'] ) {
+					$notice_class = 'notice-success';
+				} elseif ( 'warning' === $message['type'] ) {
+					$notice_class = 'notice-warning';
+				}
+				echo '<div class="notice ' . esc_attr( $notice_class ) . ' is-dismissible"><p>' . esc_html( $message['text'] ) . '</p></div>';
+			}
+			?>
+			<section class="vws-admin-panel">
+				<span class="vws-admin-panel__eyebrow"><?php esc_html_e( 'User review', 'ppv-live-webcams' ); ?></span>
+				<h2 class="vws-admin-panel__title"><?php echo esc_html( $user->user_login ); ?></h2>
+				<p class="vws-admin-panel__text"><?php echo esc_html( $user->user_email ); ?></p>
+				<div class="vws-admin-actions">
+					<a class="button button-primary" href="<?php echo esc_url( $verify_url ); ?>"><?php esc_html_e( 'Approve account', 'ppv-live-webcams' ); ?></a>
+					<a class="button" href="<?php echo esc_url( $suspend_url ); ?>"><?php echo esc_html( $admin_suspended ? __( 'Remove suspension', 'ppv-live-webcams' ) : __( 'Suspend account', 'ppv-live-webcams' ) ); ?></a>
+					<a class="button" href="<?php echo esc_url( admin_url( 'user-edit.php?user_id=' . $user_id ) ); ?>"><?php esc_html_e( 'Edit WordPress user', 'ppv-live-webcams' ); ?></a>
+					<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=live-webcams-records' ) ); ?>"><?php esc_html_e( 'Back to queue', 'ppv-live-webcams' ); ?></a>
+				</div>
+			</section>
+
+			<div class="vws-admin-kpis">
+				<div class="vws-admin-kpi"><span class="vws-admin-kpi__label"><?php esc_html_e( 'Verification', 'ppv-live-webcams' ); ?></span><span class="vws-admin-badge <?php echo esc_attr( $status_class ); ?>"><?php echo esc_html( $status_label ); ?></span></div>
+				<div class="vws-admin-kpi"><span class="vws-admin-kpi__label"><?php esc_html_e( 'Suspended', 'ppv-live-webcams' ); ?></span><span class="vws-admin-kpi__value"><?php echo esc_html( $admin_suspended ? __( 'Yes', 'ppv-live-webcams' ) : __( 'No', 'ppv-live-webcams' ) ); ?></span></div>
+				<div class="vws-admin-kpi"><span class="vws-admin-kpi__label"><?php esc_html_e( 'Records updated', 'ppv-live-webcams' ); ?></span><span class="vws-admin-kpi__value"><?php echo esc_html( $vw_updated ? date_i18n( 'M j, Y g:i a', $vw_updated ) : __( 'Never', 'ppv-live-webcams' ) ); ?></span></div>
+				<div class="vws-admin-kpi"><span class="vws-admin-kpi__label"><?php esc_html_e( 'Last verified', 'ppv-live-webcams' ); ?></span><span class="vws-admin-kpi__value"><?php echo esc_html( $verified_time ? date_i18n( 'M j, Y g:i a', $verified_time ) : __( 'Never', 'ppv-live-webcams' ) ); ?></span></div>
+			</div>
+
+			<section class="vws-admin-panel">
+				<h3><?php esc_html_e( 'Review context', 'ppv-live-webcams' ); ?></h3>
+				<p class="vws-admin-panel__text"><?php echo esc_html( sprintf( /* translators: 1: number of active fields, 2: number of required fields, 3: number of per-person fields */ __( '%1$d active fields are configured for review. %2$d are required and %3$d are per-person fields.', 'ppv-live-webcams' ), count( $record_fields ), $record_required_count, $record_personal_count ) ); ?></p>
+				<p class="vws-admin-inline-help"><?php echo esc_html__( 'Registration IP:', 'ppv-live-webcams' ) . ' ' . esc_html( get_user_meta( $user_id, 'videowhisper_ip_register', true ) ?: __( 'Unknown', 'ppv-live-webcams' ) ); ?><br><?php echo esc_html__( 'Password change IP:', 'ppv-live-webcams' ) . ' ' . esc_html( get_user_meta( $user_id, 'videowhisper_ip_newpassword', true ) ?: __( 'Unknown', 'ppv-live-webcams' ) ); ?></p>
+				<?php if ( $verified_reason ) : ?>
+					<div class="notice notice-warning inline"><p><strong><?php esc_html_e( 'Current rejection reason:', 'ppv-live-webcams' ); ?></strong> <?php echo wp_kses_post( $verified_reason ); ?></p></div>
+				<?php endif; ?>
+			</section>
+
+			<section class="vws-admin-panel">
+				<h3><?php esc_html_e( 'Reject with reason', 'ppv-live-webcams' ); ?></h3>
+				<p class="vws-admin-panel__text"><?php esc_html_e( 'Use this only when the account needs more information or should stay blocked. The reason is visible to the user from their dashboard.', 'ppv-live-webcams' ); ?></p>
+				<form action="<?php echo esc_url( admin_url( 'admin.php?page=live-webcams-records&user_id=' . $user_id ) ); ?>" method="post">
+					<?php wp_nonce_field( 'vwlw_reject_user_' . $user_id ); ?>
+					<?php wp_editor( $verified_reason, 'reason', array( 'textarea_rows' => 4, 'media_buttons' => false ) ); ?>
+					<?php submit_button( __( 'Reject / mark pending', 'ppv-live-webcams' ), 'secondary', 'reject', false ); ?>
+				</form>
+			</section>
+
+			<?php if ( empty( $record_fields ) ) : ?>
+				<div class="notice notice-warning"><p><?php esc_html_e( 'No administrative record fields are configured yet.', 'ppv-live-webcams' ); ?></p></div>
+			<?php else : ?>
+				<?php if ( ! empty( $options['multiPerson'] ) && $record_personal_count > 0 ) : ?>
+					<section class="vws-admin-panel">
+						<h3><?php esc_html_e( 'Per-person records', 'ppv-live-webcams' ); ?></h3>
+						<?php for ( $i = 1; $i <= $persons; $i++ ) : ?>
+							<h4><?php echo esc_html( sprintf( /* translators: %d: person number */ __( 'Person %d', 'ppv-live-webcams' ), $i ) ); ?></h4>
+							<div class="vws-admin-list">
+								<?php foreach ( $record_fields as $field => $parameters ) : ?>
+									<?php if ( empty( $parameters['personal'] ) ) { continue; } ?>
+									<?php
+									$field_name = sanitize_title( trim( $field ) );
+									$field_value = get_user_meta( $user_id, 'vwf_' . $field_name . '_' . $i, true );
+									$is_required = ! empty( $parameters['required'] );
+									if ( '' === (string) $field_value && ! $is_required ) {
+										continue;
+									}
+									$display_value = '—';
+									if ( 'file' === ( $parameters['type'] ?? '' ) ) {
+										$file_path = $field_value;
+										if ( $file_path && file_exists( $file_path ) ) {
+											$display_value = '<a class="button button-small" target="_blank" href="' . esc_url( self::path2url( $file_path ) ) . '">' . esc_html__( 'Download file', 'ppv-live-webcams' ) . '</a> ' . esc_html( self::humanSize( filesize( $file_path ) ) ) . ' ' . esc_html( pathinfo( $file_path, PATHINFO_EXTENSION ) );
+										} elseif ( $is_required ) {
+											$display_value = esc_html__( 'Required file missing.', 'ppv-live-webcams' );
+										}
+									} elseif ( '' !== (string) $field_value ) {
+										$display_value = nl2br( esc_html( $field_value ) );
+									} elseif ( $is_required ) {
+										$display_value = esc_html__( 'Required value missing.', 'ppv-live-webcams' );
+									}
+									?>
+									<div class="vws-admin-record">
+										<div class="vws-admin-record__header">
+											<h5 class="vws-admin-record__title"><?php echo esc_html( $field ); ?></h5>
+											<?php if ( $is_required && '' === (string) $field_value ) : ?><span class="vws-admin-badge is-bad"><?php esc_html_e( 'Required missing', 'ppv-live-webcams' ); ?></span><?php elseif ( $is_required ) : ?><span class="vws-admin-badge is-good"><?php esc_html_e( 'Required', 'ppv-live-webcams' ); ?></span><?php endif; ?>
+										</div>
+										<p class="vws-admin-record__value"><?php echo wp_kses_post( $display_value ); ?></p>
+									</div>
+								<?php endforeach; ?>
+							</div>
+						<?php endfor; ?>
+					</section>
+				<?php endif; ?>
+
+				<section class="vws-admin-panel">
+					<h3><?php esc_html_e( 'Account-level records', 'ppv-live-webcams' ); ?></h3>
+					<div class="vws-admin-list">
+						<?php foreach ( $record_fields as $field => $parameters ) : ?>
+							<?php if ( ! empty( $parameters['personal'] ) ) { continue; } ?>
+							<?php
+							$field_name = sanitize_title( trim( $field ) );
+							$field_value = get_user_meta( $user_id, 'vwf_' . $field_name, true );
+							$is_required = ! empty( $parameters['required'] );
+							if ( '' === (string) $field_value && ! $is_required ) {
+								continue;
+							}
+							$display_value = '—';
+							if ( 'file' === ( $parameters['type'] ?? '' ) ) {
+								$file_path = $field_value;
+								if ( $file_path && file_exists( $file_path ) ) {
+									$display_value = '<a class="button button-small" target="_blank" href="' . esc_url( self::path2url( $file_path ) ) . '">' . esc_html__( 'Download file', 'ppv-live-webcams' ) . '</a> ' . esc_html( self::humanSize( filesize( $file_path ) ) ) . ' ' . esc_html( pathinfo( $file_path, PATHINFO_EXTENSION ) );
+								} elseif ( $is_required ) {
+									$display_value = esc_html__( 'Required file missing.', 'ppv-live-webcams' );
+								}
+							} elseif ( '' !== (string) $field_value ) {
+								$display_value = nl2br( esc_html( $field_value ) );
+							} elseif ( $is_required ) {
+								$display_value = esc_html__( 'Required value missing.', 'ppv-live-webcams' );
+							}
+							?>
+							<div class="vws-admin-record">
+								<div class="vws-admin-record__header">
+									<h5 class="vws-admin-record__title"><?php echo esc_html( $field ); ?></h5>
+									<?php if ( $is_required && '' === (string) $field_value ) : ?><span class="vws-admin-badge is-bad"><?php esc_html_e( 'Required missing', 'ppv-live-webcams' ); ?></span><?php elseif ( $is_required ) : ?><span class="vws-admin-badge is-good"><?php esc_html_e( 'Required', 'ppv-live-webcams' ); ?></span><?php endif; ?>
+								</div>
+								<p class="vws-admin-record__value"><?php echo wp_kses_post( $display_value ); ?></p>
+							</div>
+						<?php endforeach; ?>
+					</div>
+				</section>
+			<?php endif; ?>
+
+			<section class="vws-admin-panel">
+				<p class="vws-admin-panel__text"><?php esc_html_e( 'Site admins can approve or reject performers here. Because users can later update these values, save any compliance snapshots you need outside this page.', 'ppv-live-webcams' ); ?></p>
+			</section>
 			<?php
+		} else {
+			?>
+			<section class="vws-admin-panel">
+				<h2 class="vws-admin-panel__title"><?php esc_html_e( 'Pending review queue', 'ppv-live-webcams' ); ?></h2>
+				<p class="vws-admin-panel__text"><?php esc_html_e( 'This list includes users who updated their records and were never approved yet.', 'ppv-live-webcams' ); ?></p>
+			</section>
+
+			<?php if ( $pending_count > 0 ) : ?>
+				<div class="vws-admin-table-wrap">
+					<table class="widefat striped">
+						<thead>
+							<tr>
+								<th><?php esc_html_e( 'User', 'ppv-live-webcams' ); ?></th>
+								<th><?php esc_html_e( 'Email', 'ppv-live-webcams' ); ?></th>
+								<th><?php esc_html_e( 'Roles', 'ppv-live-webcams' ); ?></th>
+								<th><?php esc_html_e( 'Records updated', 'ppv-live-webcams' ); ?></th>
+								<th><?php esc_html_e( 'Actions', 'ppv-live-webcams' ); ?></th>
+							</tr>
+						</thead>
+						<tbody>
+							<?php foreach ( $pending_users as $pending_user ) : ?>
+								<?php $updated = get_user_meta( $pending_user->ID, 'vwUpdated', true ); ?>
+								<tr>
+									<td><strong><?php echo esc_html( $pending_user->user_login ); ?></strong></td>
+									<td><?php echo esc_html( $pending_user->user_email ); ?></td>
+									<td><?php echo esc_html( implode( ', ', $pending_user->roles ) ); ?></td>
+									<td><?php echo esc_html( $updated ? date_i18n( 'M j, Y g:i a', $updated ) : __( 'Never', 'ppv-live-webcams' ) ); ?></td>
+									<td><a class="button button-small" href="<?php echo esc_url( admin_url( 'admin.php?page=live-webcams-records&user_id=' . $pending_user->ID ) ); ?>"><?php esc_html_e( 'Review', 'ppv-live-webcams' ); ?></a> <a class="button button-small" href="<?php echo esc_url( admin_url( 'user-edit.php?user_id=' . $pending_user->ID ) ); ?>"><?php esc_html_e( 'Edit user', 'ppv-live-webcams' ); ?></a></td>
+								</tr>
+							<?php endforeach; ?>
+						</tbody>
+					</table>
+				</div>
+			<?php else : ?>
+				<div class="notice notice-info"><p><?php esc_html_e( 'No records pending review found.', 'ppv-live-webcams' ); ?></p></div>
+			<?php endif; ?>
+			<?php
+		}
+		?>
+
+		<div class="vws-admin-actions">
+			<a class="button" href="<?php echo esc_url( admin_url( 'users.php?orderby=vwUpdated&order=desc' ) ); ?>"><?php esc_html_e( 'Browse recently updated users', 'ppv-live-webcams' ); ?></a>
+			<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=live-webcams-records' ) ); ?>"><?php esc_html_e( 'Browse users pending review', 'ppv-live-webcams' ); ?></a>
+			<a class="button" href="<?php echo esc_url( admin_url( 'admin.php?page=live-webcams&tab=record' ) ); ?>"><?php esc_html_e( 'Configure administrative fields', 'ppv-live-webcams' ); ?></a>
+		</div>
+
+		<p class="vws-admin-inline-help"><?php esc_html_e( 'Administrative records are private fields defined by administrators and filled by users for identity verification, payout details, and other backstage checks.', 'ppv-live-webcams' ); ?></p>
+		<?php
 	}
 
 
@@ -9233,6 +15704,26 @@ Review administrative records submitted by providers (performers/studios) and ap
 		}
 
 		$options = get_option( 'VWliveWebcamsOptions' );
+		$my_account_menu_id    = 'vwppv_my_account';
+		$my_account_menu_added = false;
+		$howdy_menu_label      = trim( $options['howdyMenuLabel'] ?? 'Paid Videochat' );
+		if ( ! $howdy_menu_label ) {
+			$howdy_menu_label = 'Paid Videochat';
+		}
+		$add_my_account_menu = function () use ( $wp_admin_bar, $my_account_menu_id, $howdy_menu_label, &$my_account_menu_added ) {
+			if ( $my_account_menu_added ) {
+				return;
+			}
+			$wp_admin_bar->add_node(
+				array(
+					'parent' => 'my-account',
+					'id'     => $my_account_menu_id,
+					'title'  => sanitize_text_field( $howdy_menu_label ),
+					'href'   => false,
+				)
+			);
+			$my_account_menu_added = true;
+		};
 
 		if ( current_user_can( 'editor' ) || current_user_can( 'administrator' ) )
 		{
@@ -9275,17 +15766,9 @@ Review administrative records submitted by providers (performers/studios) and ap
 				$wp_admin_bar->add_node(
 					array(
 						'parent' => 'videowhisper',
-						'id'     => 'videowhisper-consult',
-						'title'  => __( 'Consult Developers', 'ppv-live-webcams' ),
-						'href'   => 'https://consult.videowhisper.com/'),
-					);
-
-				$wp_admin_bar->add_node(
-					array(
-						'parent' => 'videowhisper',
 						'id'     => 'videowhisper-contact',
-						'title'  => __( 'Contact Support', 'ppv-live-webcams' ),
-						'href'   => 'https://videowhisper.com/tickets_submit.php?topic=WordPress+Plugins+' . urlencode( $_SERVER['HTTP_HOST'] ),
+						'title'  => __( 'Contact', 'ppv-live-webcams' ),
+						'href'   => 'https://consult.videowhisper.com/',
 					)
 				);
 			}
@@ -9298,7 +15781,7 @@ Review administrative records submitted by providers (performers/studios) and ap
 				array(
 					'parent' => 'videowhisper',
 					'id'     => $menu_id,
-					'title'  => $usersPending ? '👁️‍🗨️ PaidVideochat' . ' <span class="ab-label">+' . $usersPending . '</span>' : '👁️‍🗨️ PaidVideochat' ,
+					'title'  => $usersPending ? 'PaidVideochat' . ' <span class="ab-label">+' . $usersPending . '</span>' : 'PaidVideochat',
 					'href'   => admin_url( 'admin.php?page=live-webcams' ),
 				)
 			);
@@ -9330,18 +15813,20 @@ Review administrative records submitted by providers (performers/studios) and ap
 				)
 			);
 
+			$add_my_account_menu();
 			$wp_admin_bar->add_node(
 					array(
-						'parent' => 'my-account',
+						'parent' => $my_account_menu_id,
 						'id'     => $menu_id . '-records-account',
 						'title'  => $usersPending ? '✅ ' . __( 'Approve Performers', 'ppv-live-webcams' ) . ' <span class="count alert">' . $usersPending . '</span>' : '✅ ' . __( 'Approve Users', 'ppv-live-webcams' ),
 						'href'   => admin_url( 'admin.php?page=live-webcams-records' ),
 					)
 				);
 
+				$add_my_account_menu();
 				$wp_admin_bar->add_node(
 					array(
-						'parent' => 'my-account',
+						'parent' => $my_account_menu_id,
 						'id'     => $menu_id . '-records-payouts',
 						'title'  => '💸 ' . __( 'Payouts', 'ppv-live-webcams' ),
 						'href'   => admin_url( 'admin.php?page=live-webcams-payouts' ),
@@ -9472,9 +15957,10 @@ Review administrative records submitted by providers (performers/studios) and ap
 		{
 			if ( self::any_in_array( self::getRolesPerformer( $options ), $current_user->roles ) )
 			{
+				$add_my_account_menu();
 				$wp_admin_bar->add_node(
 					array(
-						'parent' => 'my-account',
+						'parent' => $my_account_menu_id,
 						'id'     => 'videowhisper_performer_dashboard',
 						'title'  => '📹 ' . __( 'Performer Dashboard', 'ppv-live-webcams' ),
 						'href'   => get_permalink( $options['p_videowhisper_webcams_performer'] ),
@@ -9487,9 +15973,10 @@ Review administrative records submitted by providers (performers/studios) and ap
 		{
 			if ( self::any_in_array( array( $options['roleClient'], 'administrator', 'super-admin' ), $current_user->roles ) )
 			{
+				$add_my_account_menu();
 				$wp_admin_bar->add_node(
 					array(
-						'parent' => 'my-account',
+						'parent' => $my_account_menu_id,
 						'id'     => 'videowhisper_performer_client',
 						'title'  => '📋 ' . __( 'Client Dashboard', 'ppv-live-webcams' ),
 						'href'   => get_permalink( $options['p_videowhisper_webcams_client'] ),
@@ -9502,9 +15989,10 @@ Review administrative records submitted by providers (performers/studios) and ap
 		{
 			if ( self::any_in_array( array( $options['roleStudio'], 'administrator', 'super-admin' ), $current_user->roles ) )
 			{
+				$add_my_account_menu();
 				$wp_admin_bar->add_node(
 					array(
-						'parent' => 'my-account',
+						'parent' => $my_account_menu_id,
 						'id'     => 'videowhisper_studio_dashboard',
 						'title'  => '📋 ' . __( 'Studio Dashboard', 'ppv-live-webcams' ),
 						'href'   => get_permalink( $options['p_videowhisper_webcams_studio'] ),
@@ -10035,6 +16523,146 @@ Review administrative records submitted by providers (performers/studios) and ap
 	<?php
 				}
 	
+
+	/**
+	 * AJAX handler: Save VideoWhisper Remote Connect state and import settings.
+	 */
+	static function vmls_vws_remote_save() {
+        if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) { wp_send_json_error( __( 'POST required.', 'ppv-live-webcams' ), 405 ); }
+		check_ajax_referer( 'vws_remote_connect', '_wpnonce' );
+
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_send_json_error( __( 'Permission denied.', 'ppv-live-webcams' ), 403 );
+		}
+
+		$options = self::getOptions();
+
+		// Disconnect
+		if ( ! empty( $_POST['disconnect'] ) ) {
+			$options['vwsContactId']           = 0;
+			$options['vwsContactPin']          = '';
+			$options['vwsRemoteToken']         = '';
+			$options['vwsRemoteTokenExpires']  = 0;
+			$options['vwsLastSyncTime']        = 0;
+			$options['vwsAccountToken']        = '';
+			$options['vwsContactName']         = '';
+			$options['vwsContactEmail']        = '';
+			$options['vwsPlanName']            = '';
+			$options['vwsPlanProperties']      = '';
+			$options['vwsAccountCreated']      = '';
+			update_option( 'VWliveWebcamsOptions', $options );
+			wp_send_json_success( array( 'message' => __( 'Disconnected.', 'ppv-live-webcams' ) ) );
+		}
+
+		// Save connection state
+		if ( isset( $_POST['contact_id'] ) ) {
+			$options['vwsContactId'] = intval( $_POST['contact_id'] );
+		}
+		if ( isset( $_POST['contact_pin'] ) ) {
+			$options['vwsContactPin'] = sanitize_text_field( wp_unslash( $_POST['contact_pin'] ) );
+		}
+		if ( isset( $_POST['token'] ) ) {
+			$options['vwsAccountToken'] = sanitize_text_field( wp_unslash( $_POST['token'] ) );
+		}
+		if ( isset( $_POST['remote_token'] ) && $_POST['remote_token'] !== '' ) {
+			$options['vwsRemoteToken'] = sanitize_text_field( wp_unslash( $_POST['remote_token'] ) );
+		}
+		if ( isset( $_POST['remote_token_expires'] ) ) {
+			$options['vwsRemoteTokenExpires'] = intval( $_POST['remote_token_expires'] );
+		}
+			if ( isset( $_POST['sync_time'] ) && intval( $_POST['sync_time'] ) > 0 ) {
+				$options['vwsLastSyncTime'] = intval( $_POST['sync_time'] );
+			}
+
+			$imported_keys = array();
+            $retrieved_keys = array();
+
+		// Import settings from CRM
+		if ( ! empty( $_POST['settings'] ) ) {
+			$raw = wp_unslash( $_POST['settings'] );
+			$settings = json_decode( $raw, true );
+
+			if ( is_array( $settings ) ) {
+                    $retrieved_keys = array_values( array_filter( array_keys( $settings ), static function ( $key ) { return is_string( $key ) && preg_match( '/^[A-Za-z][A-Za-z0-9_]{0,63}$/', $key ); } ) );
+				// Map CRM setting keys to local option keys
+				$mapping = array(
+					// Core streaming
+					'vwsSocket'        => 'vwsSocket',
+					'vwsToken'         => 'vwsToken',
+					'vwsAccount'       => 'vwsAccount',
+					'rtmpServer'       => 'rtmpServer',
+					'webrtcServer'     => 'webrtcServer',
+					'videowhisperRTMP' => 'videowhisperRTMP',
+					'videowhisperHLS'  => 'videowhisperHLS',
+					'broadcastPin'     => 'broadcastPin',
+					'playbackPin'      => 'playbackPin',
+					// Bitrate limits (webcamapp)
+					'webrtcVideoBitrate'   => 'webrtcVideoBitrate',
+					'webrtcAudioBitrate'   => 'webrtcAudioBitrate',
+				);
+
+				foreach ( $mapping as $remote_key => $local_key ) {
+					if ( isset( $settings[ $remote_key ] ) ) {
+						$options[ $local_key ] = sanitize_text_field( $settings[ $remote_key ] );
+						$imported_keys[] = $remote_key;
+					}
+				}
+
+				// Optional plan limit keys (not in defaults, used by h5videochat)
+				$optionalKeys = array( 'maxVideoBitrate', 'maxAudioBitrate', 'maxWidth', 'maxHeight', 'maxFramerate', 'totalConnections', 'totalBitrate' );
+				foreach ( $optionalKeys as $key ) {
+					if ( isset( $settings[ $key ] ) ) {
+						$options[ $key ] = sanitize_text_field( $settings[ $key ] );
+						$imported_keys[] = $key;
+					}
+				}
+
+				// Plan info for display
+				if ( isset( $settings['planName'] ) ) {
+					$options['vwsPlanName'] = sanitize_text_field( $settings['planName'] );
+					$imported_keys[] = 'planName';
+				}
+				if ( isset( $settings['planProperties'] ) ) {
+					$options['vwsPlanProperties'] = sanitize_text_field( $settings['planProperties'] );
+					$imported_keys[] = 'planProperties';
+				}
+			}
+		}
+
+		// Store account info (contact, plan, created) for persistent display
+		if ( ! empty( $_POST['account_info'] ) ) {
+			$account = json_decode( wp_unslash( $_POST['account_info'] ), true );
+			if ( is_array( $account ) ) {
+				if ( ! empty( $account['contact_name'] ) ) {
+					$options['vwsContactName'] = sanitize_text_field( $account['contact_name'] );
+				}
+				if ( ! empty( $account['contact_email'] ) ) {
+					$options['vwsContactEmail'] = sanitize_email( $account['contact_email'] );
+				}
+				if ( ! empty( $account['plan_name'] ) ) {
+					$options['vwsPlanName'] = sanitize_text_field( $account['plan_name'] );
+				}
+				if ( ! empty( $account['created'] ) ) {
+					$options['vwsAccountCreated'] = sanitize_text_field( $account['created'] );
+				}
+			}
+		}
+
+
+        update_option( 'VWliveWebcamsOptions', $options );
+        $sync = self::streamingSecuritySync( true, true );
+        $response = array(
+            'message' => 'Settings saved.',
+            'imported_keys' => array_values( array_unique( $imported_keys ) ), 'retrieved_keys' => $retrieved_keys,
+            'pushed_properties' => $sync['pushed'] ?? array(),
+            'needs_action' => self::streamingSecurityNeedsAction( $sync ),
+            'callback_message' => self::streamingSecurityMessage( $sync ),
+        );
+        if ( self::streamingSecurityNeedsAction( $sync ) ) {
+            $response['push_warning'] = self::streamingSecurityMessage( $sync );
+        }
+		wp_send_json_success( $response );
+	}
 
 
 }

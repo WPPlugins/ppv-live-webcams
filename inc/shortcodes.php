@@ -9,12 +9,48 @@ trait Shortcodes {
 
 	// ! Shortcode Implementation
 
-
 	static function enqueueUI() {
 		wp_enqueue_script( 'jquery' );
 
 		wp_enqueue_style( 'fomantic-ui', dirname( plugin_dir_url( __FILE__ ) ) . '/scripts/semantic/semantic.min.css' );
 		wp_enqueue_script( 'fomantic-ui', dirname( plugin_dir_url( __FILE__ ) ) . '/scripts/semantic/semantic.min.js', array( 'jquery' ) );
+	}
+
+
+	static function videowhisper_enqueue( $atts = array() ) {
+		self::enqueueUI();
+
+		return '';
+	}
+
+
+	static function videowhisper_onboarding( $atts = array() ) {
+		$options = self::getOptions();
+		self::enqueueUI();
+
+		$provider_label = ucwords( $options['rolePerformer'] ?? __( 'provider', 'ppv-live-webcams' ) );
+		$client_label   = ucwords( $options['roleClient'] ?? __( 'client', 'ppv-live-webcams' ) );
+
+		$provider_url = ! empty( $options['p_videowhisper_register_performer'] ) ? get_permalink( $options['p_videowhisper_register_performer'] ) : wp_registration_url();
+		$client_url   = ! empty( $options['p_videowhisper_register_client'] ) ? get_permalink( $options['p_videowhisper_register_client'] ) : wp_registration_url();
+		$login_url    = ! empty( $options['p_videowhisper_login'] ) ? get_permalink( $options['p_videowhisper_login'] ) : wp_login_url();
+		$browse_url   = ! empty( $options['p_videowhisper_webcams'] ) ? get_permalink( $options['p_videowhisper_webcams'] ) : home_url( '/' );
+
+		$html_code  = '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' very padded segment">';
+		$html_code .= '<div class="ui large header">' . esc_html__( 'Get Started', 'ppv-live-webcams' ) . '</div>';
+		$html_code .= '<p>' . esc_html__( 'Use these links as the main call to action for new visitors. You can keep, move, or reuse this shortcode block anywhere on your onboarding or landing pages.', 'ppv-live-webcams' ) . '</p>';
+		$html_code .= '<div class="ui massive stackable buttons">';
+		$html_code .= '<a class="ui primary button" href="' . esc_url( $provider_url ) . '">' . esc_html( sprintf( /* translators: %s: role label (performer, client or studio) */ __( 'Join as %s', 'ppv-live-webcams' ), $provider_label ) ) . '</a>';
+		$html_code .= '<div class="or"></div>';
+		$html_code .= '<a class="ui positive button" href="' . esc_url( $client_url ) . '">' . esc_html( sprintf( /* translators: %s: role label (performer, client or studio) */ __( 'Join as %s', 'ppv-live-webcams' ), $client_label ) ) . '</a>';
+		$html_code .= '</div>';
+		$html_code .= '<div style="margin-top: 1em;">';
+		$html_code .= '<a class="ui button" href="' . esc_url( $browse_url ) . '">' . esc_html__( 'Browse Live Rooms', 'ppv-live-webcams' ) . '</a> ';
+		$html_code .= '<a class="ui basic button" href="' . esc_url( $login_url ) . '">' . esc_html__( 'Login', 'ppv-live-webcams' ) . '</a>';
+		$html_code .= '</div>';
+		$html_code .= '</div>';
+
+		return $html_code;
 	}
 
 
@@ -35,7 +71,7 @@ trait Shortcodes {
 	$atts = array_map('esc_attr', $atts);
 
 
-	if (!is_user_logged_in() && !$atts['registration']) return 'Login required to edit and save match criteria!';
+	if (!is_user_logged_in() && !$atts['registration']) return __( 'Login required to edit and save match criteria!', 'ppv-live-webcams' );
 
 	$current_user = wp_get_current_user();
 
@@ -146,9 +182,9 @@ trait Shortcodes {
 					// form
 					switch ( $parameters['type'] ) {
 
-						case 'select';
+						case 'select':
 							$sideCode[$side] .= '<SELECT class="ui dropdown search clearable v-select" name="' . $fieldName . '" id="' . $fieldName . '">';
-							$sideCode[$side] .= '<OPTION value="" ' . ( ! $fieldValue ? 'selected' : '' ) . '> ' . ($side == 'me' ? '-' : 'Any') . ' </OPTION>';
+							$sideCode[$side] .= '<OPTION value="" ' . ( ! $fieldValue ? 'selected' : '' ) . '> ' . ($side == 'me' ? '-' : __( 'Any', 'ppv-live-webcams' )) . ' </OPTION>';
 
 							foreach ( $fieldOptions as $fieldOption ) {
 								$sideCode[$side] .= '<OPTION value="' . htmlspecialchars( stripslashes( $fieldOption ) ) . '" ' . ( $fieldOption == $fieldValue ? 'selected' : '' ) . '>' . htmlspecialchars( $fieldOption ) . '</OPTION>';
@@ -166,12 +202,12 @@ trait Shortcodes {
 							};
 							$sideCode[$side] .= '</SELECT>';
 
-						case 'checkboxes';
+						case 'checkboxes':
 							if (is_array($fieldOptions)) foreach ( $fieldOptions as $fieldOption ) {
 								$sideCode[$side] .= '<div class="field"><div class="ui toggle checkbox">
   <input type="checkbox" name="' . $fieldName . '[]" value="' . htmlspecialchars( stripslashes( $fieldOption ) ) . '" ' . ( ( is_array($fieldValue) && in_array( $fieldOption, $fieldValue ) ) ? 'checked' : '' ) . '>
   <label>' . htmlspecialchars( $fieldOption ) . '</label></div></div>';
-							} else $sideCode[$side] .= '<div>Empty or incorrect field options: ' . html_esc($parameters['options']). '</div>';
+							} else $sideCode[$side] .= '<div>' . esc_html__( 'Empty or incorrect field options:', 'ppv-live-webcams' ) . ' ' . html_esc($parameters['options']). '</div>';
 
 						break;
 
@@ -183,9 +219,9 @@ trait Shortcodes {
 				}
 			}
 
-				$contentCode .= '<h4 class="ui dividing header">I Am</h4>' . $sideCode['me'] ;
+				$contentCode .= '<h4 class="ui dividing header">' . esc_html__( 'I Am', 'ppv-live-webcams' ) . '</h4>' . $sideCode['me'] ;
 
-				if ($sideCode['you']) $contentCode .= '<h4 class="ui dividing header">Looking For</h4>' . $sideCode['you'] ;
+				if ($sideCode['you']) $contentCode .= '<h4 class="ui dividing header">' . esc_html__( 'Looking For', 'ppv-live-webcams' ) . '</h4>' . $sideCode['you'] ;
 
 				$contentCode .='<input type="hidden" name="matchFor" id="matchFor" value="' . ( $postID ? $postID : ( $userID ? $userID : -1 ) ) . '">';
 
@@ -202,7 +238,7 @@ trait Shortcodes {
 
 	$options = self::getOptions();
 
-	if (!is_user_logged_in()) return 'Login required to fill SMS number!';
+	if (!is_user_logged_in()) return __( 'Login required to fill SMS number!', 'ppv-live-webcams' );
 
 	$current_user = wp_get_current_user();
 
@@ -222,7 +258,7 @@ trait Shortcodes {
 		$nonce = $_POST['_wpnonce'] ?? '';
 		if ( ! wp_verify_nonce( $nonce, 'sms_number_update' ) )
 		{
-			return '<div class="ui error message">Invalid security token!</div>';
+			return '<div class="ui error message">' . esc_html__( 'Invalid security token!', 'ppv-live-webcams' ) . '</div>';
 		}
 
 		if ( isset($_POST['sms_number']) ) update_user_meta( $current_user->ID, 'sms_number', sanitize_text_field( $_POST['sms_number'] ) );
@@ -259,7 +295,7 @@ trait Shortcodes {
 		$atts = array_map('esc_attr', $atts);
 
 		$postID = intval( $atts['roomid'] );
-		if (!$postID) return 'videowhisper_room_ratio: missing roomid';
+		if (!$postID) return 'videowhisper_room_ratio: ' . __( 'missing roomid', 'ppv-live-webcams' );
 
 
 		$options = self::getOptions();
@@ -358,7 +394,7 @@ jQuery(".ui.progress").progress();
 	{
 		// Check user permissions first
 		if (!is_user_logged_in()) {
-			return '<div class="ui error message">You must be logged in to view reports.</div>';
+			return '<div class="ui error message">' . esc_html__( 'You must be logged in to view reports.', 'ppv-live-webcams' ) . '</div>';
 		}
 		
 		$current_user = wp_get_current_user();
@@ -383,7 +419,7 @@ jQuery(".ui.progress").progress();
 				!self::isAuthor($postID) && 
 				!self::isModerator($current_user->ID, $options) && 
 				!current_user_can('manage_options')) {
-				return '<div class="ui error message">You do not have permission to view these reports.</div>';
+				return '<div class="ui error message">' . esc_html__( 'You do not have permission to view these reports.', 'ppv-live-webcams' ) . '</div>';
 			}
 		}
 
@@ -434,7 +470,7 @@ jQuery(".ui.progress").progress();
       <div class="ui calendar" id="rangestart">
         <div class="ui input left icon">
           <i class="calendar icon"></i>
-          <input type="text" name="startDate" placeholder="Start" value="'. $startDate .'">
+          <input type="text" name="startDate" placeholder="'. esc_attr__( 'Start', 'ppv-live-webcams' ) .'" value="'. $startDate .'">
         </div>
       </div>
     </div>
@@ -444,7 +480,7 @@ jQuery(".ui.progress").progress();
 	  <div class="ui calendar" id="rangeend">
 	    <div class="ui input left icon">
 	      <i class="calendar icon"></i>
-	      <input type="text" name="endDate" placeholder="End" value="'. $endDate .'">
+	      <input type="text" name="endDate" placeholder="'. esc_attr__( 'End', 'ppv-live-webcams' ) .'" value="'. $endDate .'">
 	    </div>
 	  </div>
 	</div>
@@ -508,13 +544,13 @@ $data = [];
 if ($type == 'value')
 {
 	$dataSets = [
-	'clientCost' => [ 'label' => 'Client Cost', 'color' => 'rgba(250, 100, 150, 0.8)', 'data' => '' ],
-	'performerShare' => [ 'label' => 'Performer Earnings', 'color' => 'rgba(120, 150, 120, 0.8)', 'data' => '' ],
-	'siteShare' => [ 'label' => 'Site Earnings', 'color' => 'rgba(160, 255, 120, 0.8)', 'data' => '' ],
+	'clientCost' => [ 'label' => __( 'Client Cost', 'ppv-live-webcams' ), 'color' => 'rgba(250, 100, 150, 0.8)', 'data' => '' ],
+	'performerShare' => [ 'label' => __( 'Performer Earnings', 'ppv-live-webcams' ), 'color' => 'rgba(120, 150, 120, 0.8)', 'data' => '' ],
+	'siteShare' => [ 'label' => __( 'Site Earnings', 'ppv-live-webcams' ), 'color' => 'rgba(160, 255, 120, 0.8)', 'data' => '' ],
 
-	'ClientCallCost' => [ 'label' => 'Client Call Costs', 'color' => 'rgba(250, 150, 150, 0.8)', 'data' => '' ],
-	'PerformerCallEarning' => [ 'label' => 'Performer Call Earnings', 'color' => 'rgba(120, 200, 120, 0.8)', 'data' => '' ],
-	'SiteCallShare' => [ 'label' => 'Site Call Earnings', 'color' => 'rgba(160, 255, 170, 0.8)', 'data' => '' ],
+	'ClientCallCost' => [ 'label' => __( 'Client Call Costs', 'ppv-live-webcams' ), 'color' => 'rgba(250, 150, 150, 0.8)', 'data' => '' ],
+	'PerformerCallEarning' => [ 'label' => __( 'Performer Call Earnings', 'ppv-live-webcams' ), 'color' => 'rgba(120, 200, 120, 0.8)', 'data' => '' ],
+	'SiteCallShare' => [ 'label' => __( 'Site Call Earnings', 'ppv-live-webcams' ), 'color' => 'rgba(160, 255, 170, 0.8)', 'data' => '' ],
 
 	];
 
@@ -522,13 +558,13 @@ if ($type == 'value')
 else
 {
 	$dataSets = [
-	'PerformerTime' => [ 'label' => 'Performer Time', 'color' => 'rgba(100, 99, 132, 1)', 'data' => '' ],
-	'ClientTimeFree' => [ 'label' => 'Client Time Free', 'color' => 'rgba(54, 100, 235, 1)', 'data' => '' ],
-	'ClientTimePaid' => [ 'label' => 'Client Time Paid', 'color' => 'rgba(54, 200, 235, 1)', 'data' => '' ],
-	'PerformerCall' => [ 'label' => 'Performer Call Time', 'color' => 'rgba(200, 100, 150, 1)', 'data' => '' ],
-	'ClientCall' => [ 'label' => 'Client Call Time', 'color' => 'rgba(150, 100, 150, 1)', 'data' => '' ],
+	'PerformerTime' => [ 'label' => __( 'Performer Time', 'ppv-live-webcams' ), 'color' => 'rgba(100, 99, 132, 1)', 'data' => '' ],
+	'ClientTimeFree' => [ 'label' => __( 'Client Time Free', 'ppv-live-webcams' ), 'color' => 'rgba(54, 100, 235, 1)', 'data' => '' ],
+	'ClientTimePaid' => [ 'label' => __( 'Client Time Paid', 'ppv-live-webcams' ), 'color' => 'rgba(54, 200, 235, 1)', 'data' => '' ],
+	'PerformerCall' => [ 'label' => __( 'Performer Call Time', 'ppv-live-webcams' ), 'color' => 'rgba(200, 100, 150, 1)', 'data' => '' ],
+	'ClientCall' => [ 'label' => __( 'Client Call Time', 'ppv-live-webcams' ), 'color' => 'rgba(150, 100, 150, 1)', 'data' => '' ],
 
-	'PerformerAll' => [ 'label' => 'Performer All Time', 'color' => 'rgba(150, 100, 100, 1)', 'data' => '' ],
+	'PerformerAll' => [ 'label' => __( 'Performer All Time', 'ppv-live-webcams' ), 'color' => 'rgba(150, 100, 100, 1)', 'data' => '' ],
 	];
 }
 
@@ -612,7 +648,7 @@ while ($t1 < $endTime && $t2 <= $endTime)
 
 			if ($type == 'value')
 			{
-				$meta = unserialize( $session->meta );
+				$meta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 				if (!is_array($meta)) $meta = [];
 
 				if (array_key_exists('b_clientCost', $meta)) $dS['ClientCallCost'] += $meta['b_clientCost'];
@@ -635,7 +671,7 @@ while ($t1 < $endTime && $t2 <= $endTime)
 	//list
 	$tableCode .= '<tr><td>' . date("M d, Y", $t1) . ' - ' . date("M d, Y", $t2) . '</td><td>';
 
-	foreach ($dataSets as $key => $dataSet) $tableCode .= $dataSet['label'] . ': ' .  ( $type == 'time' ? self::humanDuration($dS[$key]) : $dS[$key] . ' ' . $options['currency'])  . '<br>';
+	foreach ($dataSets as $key => $dataSet) $tableCode .= esc_html( $dataSet['label'] ) . ': ' .  ( $type == 'time' ? self::humanDuration($dS[$key]) : $dS[$key] . ' ' . $options['currency'])  . '<br>';
 
 	$tableCode .= '</td></tr>';
 
@@ -654,7 +690,7 @@ $dataCode = 'const data = {
 ';
 	foreach ($dataSets as $key => $dataSet)
 	$dataCode .= '{
-      label: \'' . $dataSet['label'] .  '\',
+      label: \'' . esc_js( $dataSet['label'] ) .  '\',
       data: [' . $dataSet['data'] .  '],
       backgroundColor: \'' . $dataSet['color'] . '\',
     },';
@@ -754,6 +790,54 @@ const config = {
 	}
 
 
+	static function dashboardSetupGroupMarker( $title ) {
+		return '<!--VWS_SETUP_GROUP:' . base64_encode( (string) $title ) . '-->';
+	}
+
+	static function dashboardSetupAccordion( $rowsHtml, $interfaceClass = '' ) {
+		$rowsHtml = (string) $rowsHtml;
+		$parts = preg_split( '/<!--VWS_SETUP_GROUP:([A-Za-z0-9+\/=]+)-->/u', $rowsHtml, -1, PREG_SPLIT_DELIM_CAPTURE );
+		if ( ! is_array( $parts ) || count( $parts ) < 3 ) {
+			return '<table class="ui ' . esc_attr( $interfaceClass ) . ' selectable striped table form"><tbody>' . $rowsHtml . '</tbody></table>';
+		}
+
+		$groups = array();
+		if ( trim( (string) $parts[0] ) !== '' ) {
+			$groups[] = array(
+				'title' => __( 'Settings', 'ppv-live-webcams' ),
+				'rows'  => $parts[0],
+			);
+		}
+
+		for ( $index = 1; $index < count( $parts ); $index += 2 ) {
+			$title = base64_decode( (string) $parts[ $index ], true );
+			$rows  = $parts[ $index + 1 ] ?? '';
+			if ( trim( (string) $rows ) === '' ) {
+				continue;
+			}
+			$groups[] = array(
+				'title' => $title ? $title : __( 'Settings', 'ppv-live-webcams' ),
+				'rows'  => $rows,
+			);
+		}
+
+		if ( ! $groups ) {
+			return '<table class="ui ' . esc_attr( $interfaceClass ) . ' selectable striped table form"><tbody>' . $rowsHtml . '</tbody></table>';
+		}
+
+		$html = '<div class="ui styled fluid accordion performerSetupAccordion">';
+		foreach ( $groups as $index => $group ) {
+			$active = 0 === $index ? 'active' : '';
+			$html .= '<div class="title ' . $active . '"><i class="dropdown icon"></i>' . esc_html( $group['title'] ) . '</div>';
+			$html .= '<div class="content ' . $active . '">';
+			$html .= '<table class="ui ' . esc_attr( $interfaceClass ) . ' very basic compact selectable table form"><tbody>' . $group['rows'] . '</tbody></table>';
+			$html .= '</div>';
+		}
+		$html .= '</div>';
+		$html .= '<script>jQuery(document).ready(function(){ jQuery(".performerSetupAccordion").accordion({ exclusive: false, animateChildren: false }); });</script>';
+		return $html;
+	}
+
 	static function sectionsLayout( $header, $content, $active = '', $layout = 'tabs', $intro = '' ) {
 		// renders section based on arrays of $header (titles) and $content with matching keys
 
@@ -766,6 +850,41 @@ const config = {
 		$isMobile = (bool) preg_match( '#\b(ip(hone|od|ad)|android|opera m(ob|in)i|windows (phone|ce)|blackberry|tablet|s(ymbian|eries60|amsung)|p(laybook|alm|rofile/midp|laystation portable)|nokia|fennec|htc[\-_]|mobile|up\.browser|[1-4][0-9]{2}x[1-4][0-9]{2})\b#i', $_SERVER['HTTP_USER_AGENT'] );
 
 		$options = get_option( 'VWliveWebcamsOptions' );
+		$introTitle = '';
+		$toolbarHtml = '';
+		$primarySections = array();
+		$secondarySections = array();
+		$sectionIcons = array();
+		$attachTabs = false;
+		$compactTabs = false;
+		$allowTabTextToggle = false;
+
+		if ( is_array( $intro ) ) {
+			$introTitle = (string) ( $intro['title'] ?? '' );
+			$toolbarHtml = (string) ( $intro['toolbar'] ?? '' );
+			$primarySections = is_array( $intro['primary'] ?? null ) ? array_values( $intro['primary'] ) : array();
+			$secondarySections = is_array( $intro['secondary'] ?? null ) ? array_values( $intro['secondary'] ) : array();
+			$sectionIcons = is_array( $intro['icons'] ?? null ) ? $intro['icons'] : array();
+			$attachTabs = ! empty( $intro['attach_tabs'] );
+			$compactTabs = ! empty( $intro['compact_tabs'] );
+			$allowTabTextToggle = ! empty( $intro['tab_text_toggle'] );
+		} else {
+			$introTitle = (string) $intro;
+		}
+
+		$shellClasses = array( 'vwsSectionsShell' );
+		if ( 'tabs' === $layout || 'auto' === $layout ) {
+			$shellClasses[] = 'vwsSectionsShellTabs';
+		}
+		if ( $attachTabs ) {
+			$shellClasses[] = 'vwsTabsAttached';
+		}
+		if ( $compactTabs ) {
+			$shellClasses[] = 'vwsTabsCompact';
+		}
+		if ( $allowTabTextToggle ) {
+			$shellClasses[] = 'vwsTabsToggleEnabled';
+		}
 
 		if ( $layout == 'auto' ) {
 			if ( $isMobile ) {
@@ -778,27 +897,31 @@ const config = {
 			// start
 		switch ( $layout ) {
 			case 'tabs':
-				if ( $intro ) {
-					$headerCode .= '<div class="ui ' . $options['interfaceClass'] . ' horizontal fluid label">' . $intro . '</div>';
+				if ( $toolbarHtml ) {
+					$headerCode .= $toolbarHtml;
 				}
-				$headerCode .= '<div class="ui ' . $options['interfaceClass'] . ' pointing menu wrappedtabs">';
+				if ( $introTitle ) {
+					$headerCode .= '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' horizontal fluid label">' . $introTitle . '</div>';
+				}
 
 				$contentCode = '';
 				break;
 
 			case 'accordion':
-				$headerCode  = '<div class="ui ' . esc_attr($options['interfaceClass']) . ' segment">';
+				$headerCode  = $toolbarHtml;
+				$headerCode .= '<div class="ui ' . esc_attr($options['interfaceClass']) . ' segment">';
 				$contentCode = '<div class="ui ' . esc_attr($options['interfaceClass']) . ' fluid accordion vwSections">';
-				if ( $intro ) {
-					$contentCode .= '<div class="ui ' . esc_attr($options['interfaceClass']) . ' fluid label">' . esc_html($intro) . '</div>';
+				if ( $introTitle ) {
+					$contentCode .= '<div class="ui ' . esc_attr($options['interfaceClass']) . ' fluid label">' . esc_html($introTitle) . '</div>';
 				}
 
 				break;
 
 			case 'chapters':
-				$headerCode = '<div class="ui ' . esc_attr($options['interfaceClass']) . ' menu vertical fluid">';
-				if ( $intro ) {
-					$headerCode .= '<div class="ui ' . esc_attr($options['interfaceClass']) . ' fluid label">' . esc_html($intro) . '</div>';
+				$headerCode = $toolbarHtml;
+				$headerCode .= '<div class="ui ' . esc_attr($options['interfaceClass']) . ' menu vertical fluid">';
+				if ( $introTitle ) {
+					$headerCode .= '<div class="ui ' . esc_attr($options['interfaceClass']) . ' fluid label">' . esc_html($introTitle) . '</div>';
 				}
 
 				$contentCode = '';
@@ -806,12 +929,17 @@ const config = {
 		}
 
 		// items
+		$tabItems = array();
 		foreach ( $header as $section => $title ) {
 			switch ( $layout ) {
 				case 'tabs':
-					$headerCode .= '<a class="item ' . ( $active == $section ? 'active' : '' ) . '" data-tab="' . $section . '">' . $title . '</a>';
+					$iconHtml = '';
+					if ( ! empty( $sectionIcons[ $section ] ) ) {
+						$iconHtml = '<i class="' . esc_attr( $sectionIcons[ $section ] ) . ' icon"></i>';
+					}
+					$tabItems[ $section ] = '<a class="item vwsTabItem ' . ( $active == $section ? 'active' : '' ) . '" data-tab="' . esc_attr( $section ) . '">' . $iconHtml . '<span class="vwsTabText">' . $title . '</span></a>';
 
-					$contentCode .= '<div class="ui ' . esc_attr($options['interfaceClass']) . ' tab segment ' . ( $active == $section ? 'active' : '' ) . '" data-tab="' . esc_attr($section) . '">';
+					$contentCode .= '<div class="ui ' . esc_attr($options['interfaceClass']) . ' tab segment ' . ( $attachTabs ? 'bottom attached ' : '' ) . ( $active == $section ? 'active' : '' ) . '" data-tab="' . esc_attr($section) . '">';
 					$contentCode .= $content[ $section ];
 					$contentCode .= '<br style="clear:both"></div>';
 
@@ -845,7 +973,48 @@ const config = {
 		// end
 		switch ( $layout ) {
 			case 'tabs':
-				$headerCode .= '</div>';
+				$orderedSections = array_keys( $header );
+					$menuClasses = 'ui ' . esc_attr( $options['interfaceClass'] ) . ' pointing menu wrappedtabs vwsTabsMenu';
+					if ( $attachTabs ) {
+						$menuClasses .= ' attached';
+					}
+				if ( $primarySections || $secondarySections ) {
+					$primaryOrdered = array();
+					$secondaryOrdered = array();
+					foreach ( $orderedSections as $sectionKey ) {
+						if ( in_array( $sectionKey, $primarySections, true ) ) {
+							$primaryOrdered[] = $sectionKey;
+							continue;
+						}
+						if ( in_array( $sectionKey, $secondarySections, true ) ) {
+							$secondaryOrdered[] = $sectionKey;
+						}
+					}
+
+					$assignedSections = array_merge( $primaryOrdered, $secondaryOrdered );
+					$menuOrdered = $primaryOrdered;
+					foreach ( $orderedSections as $sectionKey ) {
+						if ( ! in_array( $sectionKey, $assignedSections, true ) ) {
+							$secondaryOrdered[] = $sectionKey;
+						}
+					}
+					$menuOrdered = array_merge( $menuOrdered, $secondaryOrdered );
+
+					if ( $menuOrdered ) {
+						$headerCode .= '<div class="' . $menuClasses . ' vwsTabsMenuPrimary">';
+						foreach ( $menuOrdered as $sectionKey ) {
+							$tabItemClass = in_array( $sectionKey, $secondaryOrdered, true ) ? ' vwsTabSecondary' : ' vwsTabPrimary';
+							$headerCode .= str_replace( 'class="item vwsTabItem ', 'class="item vwsTabItem' . $tabItemClass . ' ', $tabItems[ $sectionKey ] );
+						}
+						$headerCode .= '</div>';
+					}
+				} else {
+						$headerCode .= '<div class="' . $menuClasses . '">';
+					foreach ( $orderedSections as $sectionKey ) {
+						$headerCode .= $tabItems[ $sectionKey ];
+					}
+					$headerCode .= '</div>';
+				}
 
 				$contentCode .= '
 			<style>
@@ -858,11 +1027,68 @@ const config = {
 	<script>
 jQuery(document).ready(function(){
 
-	var vwTabs = jQuery(".wrappedtabs.menu .item");
+	var vwTabs = jQuery(".vwsTabsMenu .item");
+	function syncDashboardTabState(target){
+		vwTabs.removeClass("active");
+		if (!target) return;
+		vwTabs.filter("[data-tab=\"" + target + "\"]").addClass("active");
+	}
+					function syncDashboardTabTextToggle(shell){
+						var tabsShell = shell && shell.length ? shell : jQuery(".vwsSectionsShellTabs").first();
+						if (!tabsShell.length) return;
+						var iconsOnly = tabsShell.hasClass("vwsTabsIconsOnly");
+						tabsShell.find("[data-dashboard-toggle-text]").attr("aria-pressed", iconsOnly ? "true" : "false").toggleClass("active", iconsOnly);
+					}
 	try{ vwTabs.tab()} catch(error)
 	{
 	console.log("Interface error Tabs", error, vwTabs);
 	}
+	var initialTarget = jQuery(".ui.tab.segment.active[data-tab]").first().attr("data-tab") || vwTabs.filter(".active").first().attr("data-tab") || "";
+	syncDashboardTabState(initialTarget);
+					syncDashboardTabTextToggle(jQuery(".vwsSectionsShellTabs").first());
+
+	vwTabs.off("click.vwsTabState").on("click.vwsTabState", function(){
+		syncDashboardTabState(jQuery(this).attr("data-tab") || "");
+	});
+
+					jQuery("[data-dashboard-toggle-text]").off("click.vwsToggleTabText").on("click.vwsToggleTabText", function(event){
+						event.preventDefault();
+						var shell = jQuery(this).closest(".vwsSectionsShellTabs");
+						if (!shell.length) {
+							shell = jQuery(".vwsSectionsShellTabs").first();
+						}
+						shell.toggleClass("vwsTabsIconsOnly");
+						syncDashboardTabTextToggle(shell);
+					});
+
+	jQuery("[data-dashboard-tab]").off("click.vwsTabJump").on("click.vwsTabJump", function(event){
+		var target = jQuery(this).data("dashboard-tab");
+		if (!target) return;
+		event.preventDefault();
+		syncDashboardTabState(target);
+		try { vwTabs.tab("change tab", target); } catch(error) {}
+		var tabContent = jQuery(".ui.tab.segment[data-tab=\"" + target + "\"]").first();
+		if (tabContent.length) {
+			jQuery("html, body").stop(true).animate({scrollTop: Math.max(tabContent.offset().top - 96, 0)}, 180);
+		}
+	});
+
+	jQuery("[data-copy-url]").off("click.vwsCopy").on("click.vwsCopy", function(event){
+		event.preventDefault();
+		var button = jQuery(this);
+		var url = button.attr("data-copy-url") || "";
+		if (!url) return;
+		var original = button.html();
+		function showCopied(){
+			button.html("<i class=\"check icon\"></i> ' . esc_js( __( 'Copied', 'ppv-live-webcams' ) ) . '");
+			window.setTimeout(function(){ button.html(original); }, 1600);
+		}
+		if (navigator.clipboard && window.isSecureContext) {
+			navigator.clipboard.writeText(url).then(showCopied).catch(function(){ window.prompt(' . wp_json_encode( __( 'Copy URL', 'ppv-live-webcams' ) ) . ', url); });
+			return;
+		}
+		window.prompt(' . wp_json_encode( __( 'Copy URL', 'ppv-live-webcams' ) ) . ', url);
+	});
 });
 </script>';
 
@@ -890,9 +1116,62 @@ jQuery(document).ready(function(){
 .ui.title, .ui.label, .ui.compact.button{
   height: auto !important;
 }
+.vwsSectionsShellTabs .wrappedtabs{
+	display:flex;
+	flex-direction:row;
+	flex-wrap:wrap;
+}
+.vwsSectionsShellTabs .vwsTabsMenu{
+	gap:.3rem;
+	align-items:stretch;
+	width:100%;
+}
+.vwsSectionsShellTabs .vwsTabsMenu .item{
+	font-size:.84rem;
+	padding:.45rem .7rem !important;
+	line-height:1.1;
+	min-height:auto;
+	display:flex;
+	align-items:center;
+	gap:.42rem;
+}
+.vwsSectionsShellTabs .vwsTabsMenu .item .icon{
+	margin:0 !important;
+	opacity:.9;
+}
+.vwsSectionsShellTabs .vwsTabText{
+	display:inline-flex;
+	align-items:center;
+	gap:.3rem;
+}
+.vwsSectionsShellTabs.vwsTabsCompact .vwsTabsMenu .item{
+	font-size:.78rem;
+	padding:.38rem .58rem !important;
+}
+.vwsSectionsShellTabs.vwsTabsIconsOnly .vwsTabText{
+	display:none;
+}
+.vwsSectionsShellTabs.vwsTabsIconsOnly .vwsTabsMenu .item{
+	padding:.45rem !important;
+	justify-content:center;
+}
+.vwsSectionsShellTabs.vwsTabsIconsOnly .vwsTabsMenu .item .icon{
+	font-size:1.18rem !important;
+	line-height:1;
+}
+.vwsSectionsShellTabs.vwsTabsAttached .vwsTabsMenuPrimary,
+.vwsSectionsShellTabs.vwsTabsAttached .vwsTabsMenuSecondary{
+	margin-top:0 !important;
+	margin-bottom:0 !important;
+	border-top:none !important;
+	border-radius:0 !important;
+}
+.vwsSectionsShellTabs .vwsTabSecondary{
+	opacity:.92;
+}
 </style>';
 
-		return $headerCode . $contentCode;
+		return '<div class="' . esc_attr( implode( ' ', array_filter( $shellClasses ) ) ) . '">' . $headerCode . $contentCode . '</div>';
 	}
 
 
@@ -912,12 +1191,12 @@ jQuery(document).ready(function(){
 		$postID = intval( $atts['roomid'] );
 
 		if ( ! $postID ) {
-			return 'videowhisper_callnow: missing roomid';
+			return 'videowhisper_callnow: ' . __( 'missing roomid', 'ppv-live-webcams' );
 		}
 
 		$post = get_post( $postID );
 		if ( ! $post ) {
-			return 'videowhisper_callnow: invalid roomid';
+			return 'videowhisper_callnow: ' . __( 'invalid roomid', 'ppv-live-webcams' );
 		}
 
 		if ( ! is_user_logged_in() ) {
@@ -962,12 +1241,12 @@ jQuery(document).ready(function(){
 		$postID = intval( $atts['roomid'] );
 
 		if ( ! $postID ) {
-			return 'videowhisper_streams: missing roomid';
+			return 'videowhisper_streams: ' . __( 'missing roomid', 'ppv-live-webcams' );
 		}
 
 		$post = get_post( $postID );
 		if ( ! $post ) {
-			return 'videowhisper_streams: invalid roomid';
+			return 'videowhisper_streams: ' . __( 'invalid roomid', 'ppv-live-webcams' );
 		}
 
 		$current_user = wp_get_current_user();
@@ -981,7 +1260,7 @@ jQuery(document).ready(function(){
 
 		//if current user is not room performer or moderator or admin return error
 		if ( ! self::isPerformer( $current_user->ID, $postID ) && !self::isAuthor( $postID ) && !self::isModerator( $current_user->ID, $options ) && ! current_user_can( 'manage_options' ) ) {
-			return 'videowhisper_streams: not allowed';
+			return 'videowhisper_streams: ' . __( 'not allowed', 'ppv-live-webcams' );
 		}
 
 
@@ -1024,7 +1303,7 @@ jQuery(document).ready(function(){
 						$reStreams = get_post_meta( $postID, 'reStreams', true );
 
 					}
-					else $htmlCode .= '<br>Source already added: ' . esc_html( $reStream ) ;
+					else $htmlCode .= '<br>' . esc_html__( 'Source already added:', 'ppv-live-webcams' ) . ' ' . esc_html( $reStream ) ;
 
 					$htmlCode .= self::restreamUpdate($postID, $options, $post);
 				}
@@ -1042,7 +1321,7 @@ jQuery(document).ready(function(){
 					update_post_meta( $postID, 'stream-mode', 'stream' );
 					update_post_meta( $postID, 'stream-updated', time() );
 
-					$htmlCode .= '<br>Set Performing Stream: ' . esc_html( $set_performer ) ;
+					$htmlCode .= '<br>' . esc_html__( 'Set Performing Stream:', 'ppv-live-webcams' ) . ' ' . esc_html( $set_performer ) ;
 				}
 
 				$roomStream   = get_post_meta( $postID, 'stream-name', true );
@@ -1050,15 +1329,23 @@ jQuery(document).ready(function(){
 				//remove
 				if ( isset( $_GET['delete_stream'] ) ) {
 
-					$reStreamName = sanitize_text_field( $_GET['delete_stream'] );
+					// CSRF protection: verify nonce before any destructive action.
+					if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'vw_delete_stream_' . $postID ) ) {
+						$htmlCode .= '<br>' . esc_html__( 'Invalid request.', 'ppv-live-webcams' );
+					} else {
+
+					// Sanitise: strip all directory components to prevent path traversal.
+					$reStreamName = sanitize_file_name( basename( sanitize_text_field( wp_unslash( $_GET['delete_stream'] ) ) ) );
 
 					if ( isset( $reStreams[ $reStreamName ] ) ) unset( $reStreams[ $reStreamName ] );
 					update_post_meta( $postID, 'reStreams', $reStreams );
 
-					//delete file
-					$streamPath = $options['streamsPath'] . '/' . $reStreamName;
-					if ( file_exists( $streamPath ) ) {
-						unlink( $streamPath );
+					// Resolve and verify the target path is inside streamsPath before unlinking.
+					$streamsDir     = realpath( $options['streamsPath'] );
+					$streamPath     = $options['streamsPath'] . '/' . $reStreamName;
+					$realStreamPath = realpath( $streamPath );
+					if ( $streamsDir && $realStreamPath && strpos( $realStreamPath, $streamsDir . DIRECTORY_SEPARATOR ) === 0 ) {
+						unlink( $realStreamPath );
 					}
 
 					if ( $roomStream == $reStreamName )
@@ -1071,17 +1358,18 @@ jQuery(document).ready(function(){
 						update_post_meta( $postID, 'stream-mode', 'direct' );
 						update_post_meta( $postID, 'stream-updated', time() );
 					}
-					$htmlCode .= '<br>Removed stream: ' . esc_html( $reStreamName ) ;
+					$htmlCode .= '<br>' . esc_html__( 'Removed stream:', 'ppv-live-webcams' ) . ' ' . esc_html( $reStreamName ) ;
 
 					$reStreams = get_post_meta( $postID, 'reStreams', true );
 					$htmlCode .= self::restreamUpdate($postID, $options, $post);
+					} // end nonce-valid block
 				}
 
 
 				//update
 				if ( isset( $_GET['update_streams'] ) )
 				{
-					$htmlCode .= '<br>ReStreams update.';
+					$htmlCode .= '<br>' . esc_html__( 'ReStreams update.', 'ppv-live-webcams' );
 					$htmlCode .= self::restreamUpdate($postID, $options, $post);
 				}
 
@@ -1102,34 +1390,35 @@ jQuery(document).ready(function(){
 
 				$htmlCode .= '<br><div class="ui label ' . ( $streamName != $currentStream ? 'basic' : '' ) . '"> <i class="' . ( file_exists($streamPath) ? 'play' : 'pause' ) . ' icon"></i> ' . $streamLabel . '</div> <div class="ui label">' . esc_html( $source ) . '</div>';
 
-				if ( $streamName != $performer ) $htmlCode .= '<a class="ui tiny icon button basic" data-content="Set as Performing Stream" href="' . add_query_arg(
+				if ( $streamName != $performer ) $htmlCode .= '<a class="ui tiny icon button basic" data-content="' . esc_attr__( 'Set as Performing Stream', 'ppv-live-webcams' ) . '" href="' . esc_url( add_query_arg(
 					array(
 						'streams'            => 1,
 						'set_performer' => $streamName,
 					),
 					$this_page
-				) . '"><i class="play circle icon"></i></a>';
+				) ) . '"><i class="play circle icon"></i></a>';
 
-				$htmlCode .= '<a class="ui tiny icon button basic" data-content="Remove" href="' . add_query_arg(
+				$htmlCode .= '<a class="ui tiny icon button basic" data-content="' . esc_attr__( 'Remove', 'ppv-live-webcams' ) . '" href="' . esc_url( add_query_arg(
 					array(
-						'streams'            => 1,
+						'streams'       => 1,
 						'delete_stream' => $streamName,
+						'_wpnonce'      => wp_create_nonce( 'vw_delete_stream_' . $postID ),
 					),
 					$this_page
-				) . '"><i class="x icon"></i></a>';
+				) ) . '"><i class="x icon"></i></a>';
 
 			} //foreach
 
-			$htmlCode .= '<br><a class="ui small icon button" href="' . add_query_arg(
+			$htmlCode .= '<br><a class="ui small icon button" href="' . esc_url( add_query_arg(
 					array(
 						'streams'            => 1,
 						'update_streams' => 1,
 					),
 					$this_page
-				) . '"><i class="save icon"></i> Force Update</a>';
+				) ) . '"><i class="save icon"></i> ' . esc_html__( 'Force Update', 'ppv-live-webcams' ) . '</a>';
 
 
-			$htmlCode .= '<form class="ui form ' . $status . '" method="post" enctype="multipart/form-data" action="' . add_query_arg( 'streams', 1, $this_page ) . '" id="addForm" name="addForm">';
+			$htmlCode .= '<form class="ui form ' . $status . '" method="post" enctype="multipart/form-data" action="' . esc_url( add_query_arg( 'streams', 1, $this_page ) ) . '" id="addForm" name="addForm">';
 			$htmlCode .= '<br/><h5 class="ui dividing header"> <i class="plus icon"></i> ' . __( 'Add Source', 'ppv-live-webcams' ) . '</h5>';
 
 			$htmlCode .= '<div class="field">
@@ -1184,15 +1473,15 @@ jQuery(document).ready(function(){
 
 			foreach ( $pushDestinations as $key => $destination ) {
 				$address   = $destination['address'];
-				$htmlCode .= '<br> #' . $key . ' <div class="ui label">' . $address . '</div> <a class="ui tiny icon button" href="' . add_query_arg(
+				$htmlCode .= '<br> #' . $key . ' <div class="ui label">' . esc_html( $address ) . '</div> <a class="ui tiny icon button" href="' . esc_url( wp_nonce_url( add_query_arg(
 					array(
 						'streams'            => 1,
 						'delete_destination' => $key,
 					),
 					$this_page
-				) . '"><i class="x icon"></i></a>';
+				), 'vw_delete_destination_' . $postID ) ) . '"><i class="x icon"></i></a>';
 
-				if ( $_GET['delete_destination'] != '' ) {
+				if ( isset( $_GET['delete_destination'] ) && $_GET['delete_destination'] !== '' && isset( $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'vw_delete_destination_' . $postID ) ) {
 					if ( intval( $_GET['delete_destination'] ) == $key ) {
 						unset( $pushDestinations[ $key ] );
 						update_post_meta( $postID, 'pushStreams', $pushDestinations );
@@ -1427,7 +1716,7 @@ jQuery(document).ready(function(){
 				
 				// Check if user has too many failed attempts
 				if ($failed_attempts && $failed_attempts >= $max_attempts) {
-					$error .= '<li>' . sprintf(__('Too many failed login attempts. Please try again after %d minute(s).', 'ppv-live-webcams'), ceil($lockout_time/60)) . '</li>';
+					$error .= '<li>' . sprintf(/* translators: %d: number of minutes to wait */ __('Too many failed login attempts. Please try again after %d minute(s).', 'ppv-live-webcams'), ceil($lockout_time/60)) . '</li>';
 					wp_redirect(add_query_arg('login_error', urlencode($error), get_permalink($options['p_videowhisper_login'])));
 					exit();
 				}
@@ -1467,19 +1756,21 @@ jQuery(document).ready(function(){
 
 							} else {
 								// Not verified - show form error
-								$error .= '<li>' . 'Google reCAPTCHA v3 Failed. Score: ' . $recaptchaD->score . ' . Privacy features may prevent Google from detecting user activity. For Brave browser turn off Brave Shields. Try again with privacy options disabled for this site or use a different browser!' . '</li>';
+								/* translators: %s: reCAPTCHA score */
+								$error .= '<li>' . esc_html( sprintf( __( 'Google reCAPTCHA v3 Failed. Score: %s . Privacy features may prevent Google from detecting user activity. For Brave browser turn off Brave Shields. Try again with privacy options disabled for this site or use a different browser!', 'ppv-live-webcams' ), $recaptchaD->score ) ) . '</li>';
 							}
 						} else {
-							$error .= '<li>' . 'Google reCAPTCHA v3 empty. Make sure you have JavaScript enabled or try a different browser!' . '</li>';
+							$error .= '<li>' . esc_html__( 'Google reCAPTCHA v3 empty. Make sure you have JavaScript enabled or try a different browser!', 'ppv-live-webcams' ) . '</li>';
 						}
 					} else {
-						$error .= '<li>' . 'Google reCAPTCHA v3 missing. Make sure you have JavaScript enabled or try a different browser!' . '</li>';
+						$error .= '<li>' . esc_html__( 'Google reCAPTCHA v3 missing. Make sure you have JavaScript enabled or try a different browser!', 'ppv-live-webcams' ) . '</li>';
 					}
 				}
 
 				if ( $error ) {
 					$status = 'warning';
 					wp_redirect( add_query_arg( 'login_error', urlencode( $error ), get_permalink( $options['p_videowhisper_login'] ) ) );
+					exit();
 				} else {
 
 					$login_user = wp_signon(
@@ -1525,7 +1816,7 @@ jQuery(document).ready(function(){
 						$max_attempts = isset($options['maxLoginAttempts']) ? intval($options['maxLoginAttempts']) : 5;
 						$remaining = $max_attempts - $failed_attempts;
 						if ($remaining > 0) {
-							$error .= '<li>' . sprintf(__('You have %d login attempts remaining before your IP is temporarily blocked.', 'ppv-live-webcams'), $remaining) . '</li>';
+							$error .= '<li>' . sprintf(/* translators: %d: number of remaining login attempts */ __('You have %d login attempts remaining before your IP is temporarily blocked.', 'ppv-live-webcams'), $remaining) . '</li>';
 						}
 
 						wp_redirect( add_query_arg( 'login_error', urlencode( $error ), get_permalink( $options['p_videowhisper_login'] ) ) );
@@ -1573,7 +1864,7 @@ jQuery(document).ready(function(){
 				if ($options['wp_sms_twilio']) if ( function_exists('twl_send_sms') )
 				{
 					$response = twl_send_sms( array( 'number_to' => $sms_number, 'message' => $sms_message ) );
-					if( is_wp_error( $response ) ) return '<div class="ui message">SMS Error: ' . esc_html( $response->get_error_message() ) . '</div>';
+					if( is_wp_error( $response ) ) return '<div class="ui message">' . esc_html__( 'SMS Error:', 'ppv-live-webcams' ) . ' ' . esc_html( $response->get_error_message() ) . '</div>';
 				}
 
 				update_user_meta( $userID, 'sms_last', time() );
@@ -1619,17 +1910,17 @@ jQuery(document).ready(function(){
 
 			$key = filter_input( INPUT_GET, 'key' );
 			if ( ! $key ) {
-				return '<div class="ui ' . $options['interfaceClass'] . ' segment">The key parameter is invalid.</div>';
+				return '<div class="ui ' . $options['interfaceClass'] . ' segment">' . esc_html__( 'The key parameter is invalid.', 'ppv-live-webcams' ) . '</div>';
 			}
 			$user_id = filter_input( INPUT_GET, 'user', FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) );
 			if ( ! $user_id ) {
-				return '<div class="ui ' . $options['interfaceClass'] . ' segment">The user_id parameter is invalid.</div>';
+				return '<div class="ui ' . $options['interfaceClass'] . ' segment">' . esc_html__( 'The user_id parameter is invalid.', 'ppv-live-webcams' ) . '</div>';
 			}
 
 			// password form
 			$user = get_userdata( $user_id );
 			if ( ! $user ) {
-				return '<div class="ui ' . $options['interfaceClass'] . ' segment">User does not exist.</div>';
+				return '<div class="ui ' . $options['interfaceClass'] . ' segment">' . esc_html__( 'User does not exist.', 'ppv-live-webcams' ) . '</div>';
 			}
 
 			$code = get_user_meta( $user_id, 'videowhisper_newpassword', true );
@@ -1679,6 +1970,7 @@ jQuery(document).ready(function(){
 
 				// show form to provide new password
 			if ( ! $error ) {
+				$status = '';
 				$htmlCode .= '<form class="ui ' . $options['interfaceClass'] . ' form ' . $status . '" method="post" enctype="multipart/form-data" action="' . wp_nonce_url( $this_page, 'vw_password', 'videowhisper' ) . '" id="passwordForm" name="passwordForm">';
 				$htmlCode .= '<h4 class="ui dividing header"> <i class="lock icon"></i> ' . __( 'Change Password', 'ppv-live-webcams' ) . ': ' . $user->user_login . '</h4>';
 
@@ -1700,7 +1992,7 @@ function onFormSubmitClick() {
         });
       }
 </script>
-<noscript>JavaScript is required to use <a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>. Contact <a href="https://videowhisper.com/">VideoWhisper Online Platforms</a> for clarifications.</noscript>';
+<noscript>' . sprintf( /* translators: 1: link to PaidVideochat, 2: link to VideoWhisper */ esc_html__( 'JavaScript is required to use %1$s. Contact %2$s for clarifications.', 'ppv-live-webcams' ), '<a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>', '<a href="https://videowhisper.com/">VideoWhisper Online Platforms</a>' ) . '</noscript>';
 				} else {
 					// recaptcha disabled
 					$htmlCode .= '<script>
@@ -1710,7 +2002,7 @@ function onFormSubmitClick(e) {
 		  ticketForm.submit();
       }
 </script>
-<noscript>JavaScript is required to use <a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>. Contact <a href="https://videowhisper.com/">VideoWhisper Online Platforms</a> for clarifications.</noscript>
+<noscript>' . sprintf( /* translators: 1: link to PaidVideochat, 2: link to VideoWhisper */ esc_html__( 'JavaScript is required to use %1$s. Contact %2$s for clarifications.', 'ppv-live-webcams' ), '<a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>', '<a href="https://videowhisper.com/">VideoWhisper Online Platforms</a>' ) . '</noscript>
 ';
 				}
 
@@ -1774,7 +2066,7 @@ function onFormSubmitClick(e) {
 						// Take action based on the score returned:
 						if ( !$recaptchaD->score )
 						{
-							$error .= '<li>Google reCAPTCHA v3 Failed. No score received. Try again, disable ad blockers or use a different browser!</li>';
+							$error .= '<li>' . esc_html__( 'Google reCAPTCHA v3 Failed. No score received. Try again, disable ad blockers or use a different browser!', 'ppv-live-webcams' ) . '</li>';
 
 						}
 						elseif ( $recaptchaD->score >= 0.3 ) {
@@ -1783,13 +2075,14 @@ function onFormSubmitClick(e) {
 
 						} else {
 							// Not verified - show form error
-							$error .= '<li>Google reCAPTCHA v3 Failed. Score: ' . $recaptchaD->score . ' . Try again, disable ad blockers or use a different browser!</li>';
+							/* translators: %s: reCAPTCHA score */
+							$error .= '<li>' . esc_html( sprintf( __( 'Google reCAPTCHA v3 Failed. Score: %s . Try again, disable ad blockers or use a different browser!', 'ppv-live-webcams' ), $recaptchaD->score ) ) . '</li>';
 						}
 					} else {
-						$error .= '<li>Google reCAPTCHA v3 empty. Make sure you have JavaScript enabled or try a different browser!</li>';
+						$error .= '<li>' . esc_html__( 'Google reCAPTCHA v3 empty. Make sure you have JavaScript enabled or try a different browser!', 'ppv-live-webcams' ) . '</li>';
 					}
 				} else {
-					$error .= '<li>Google reCAPTCHA v3 missing. Make sure you have JavaScript enabled or try a different browser!</li>';
+					$error .= '<li>' . esc_html__( 'Google reCAPTCHA v3 missing. Make sure you have JavaScript enabled or try a different browser!', 'ppv-live-webcams' ) . '</li>';
 				}
 			}
 
@@ -1863,7 +2156,7 @@ function onFormSubmitClick(e) {
 							if ($options['wp_sms_twilio']) if ( function_exists('twl_send_sms') )
 							{
 								$response = twl_send_sms( array( 'number_to' => $sms_number, 'message' => $sms_message ) );
-								if( is_wp_error( $response ) ) $htmlCode .= '<div class="ui message">SMS Error: ' . esc_html( $response->get_error_message() ) . '</div>';
+								if( is_wp_error( $response ) ) $htmlCode .= '<div class="ui message">' . esc_html__( 'SMS Error:', 'ppv-live-webcams' ) . ' ' . esc_html( $response->get_error_message() ) . '</div>';
 								else 
 								{ //sms sent
 									$sms_sent = true;
@@ -1907,11 +2200,11 @@ function onFormSubmitClick(e) {
 
 			// security errors: exit
 			if ( ! $user_id || ! $key ) {
-				return '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">Key parameters missing.</div>';
+				return '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">' . esc_html__( 'Key parameters missing.', 'ppv-live-webcams' ) . '</div>';
 			}
 			$user = get_userdata( $user_id );
 			if ( ! $user ) {
-				return '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">User does not exist.</div>';
+				return '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">' . esc_html__( 'User does not exist.', 'ppv-live-webcams' ) . '</div>';
 			}
 			$code = get_user_meta( $user_id, 'videowhisper_newpassword', true );
 			if ( $code != $key ) {
@@ -1951,13 +2244,14 @@ function onFormSubmitClick(e) {
 
 						} else {
 							// Not verified - show form error
-							$error .= '<li>Google reCAPTCHA v3 Failed. Score: ' . esc_html( $recaptchaD->score ) . ' . Try again or using a different browser!</li>';
+							/* translators: %s: reCAPTCHA score */
+							$error .= '<li>' . esc_html( sprintf( __( 'Google reCAPTCHA v3 Failed. Score: %s . Try again or using a different browser!', 'ppv-live-webcams' ), $recaptchaD->score ) ) . '</li>';
 						}
 					} else {
-						$error .= '<li>Google reCAPTCHA v3 empty. Make sure you have JavaScript enabled or try a different browser!</li>';
+						$error .= '<li>' . esc_html__( 'Google reCAPTCHA v3 empty. Make sure you have JavaScript enabled or try a different browser!', 'ppv-live-webcams' ) . '</li>';
 					}
 				} else {
-					$error .= '<li>Google reCAPTCHA v3 missing. Make sure you have JavaScript enabled or try a different browser!</li>';
+					$error .= '<li>' . esc_html__( 'Google reCAPTCHA v3 missing. Make sure you have JavaScript enabled or try a different browser!', 'ppv-live-webcams' ) . '</li>';
 				}
 			}
 
@@ -2009,7 +2303,7 @@ function onFormSubmitClick() {
         });
       }
 </script>
-<noscript>JavaScript is required to use <a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>. Contact <a href="https://videowhisper.com/">VideoWhisper Online Platforms</a> for clarifications.</noscript>';
+<noscript>' . sprintf( /* translators: 1: link to PaidVideochat, 2: link to VideoWhisper */ esc_html__( 'JavaScript is required to use %1$s. Contact %2$s for clarifications.', 'ppv-live-webcams' ), '<a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>', '<a href="https://videowhisper.com/">VideoWhisper Online Platforms</a>' ) . '</noscript>';
 			} else {
 				// recaptcha disabled
 				$htmlCode .= '<script>
@@ -2019,7 +2313,7 @@ function onFormSubmitClick(e) {
 		  ticketForm.submit();
       }
 </script>
-<noscript>JavaScript is required to use <a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>. Contact <a href="https://videowhisper.com/">VideoWhisper Online Platforms</a> for clarifications.</noscript>
+<noscript>' . sprintf( /* translators: 1: link to PaidVideochat, 2: link to VideoWhisper */ esc_html__( 'JavaScript is required to use %1$s. Contact %2$s for clarifications.', 'ppv-live-webcams' ), '<a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>', '<a href="https://videowhisper.com/">VideoWhisper Online Platforms</a>' ) . '</noscript>
 ';
 			}
 
@@ -2100,7 +2394,7 @@ function onFormSubmitClick(e) {
 			if ( wp_verify_nonce( $_GET['verify'], 'logout' . $_GET['logout'] ) ) {
 				$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">' . __( 'You logged out.', 'ppv-live-webcams' ) . '</div>';
 			} else {
-				return 'Logout nonce error.';
+				return __( 'Logout nonce error.', 'ppv-live-webcams' );
 			}
 		}
 
@@ -2164,7 +2458,7 @@ function onLoginSubmitClick(e) {
         });
       }
 </script>
-<noscript>JavaScript is required to use <a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>. Contact <a href="https://videowhisper.com/">VideoWhisper Online Platforms</a> for clarifications.</noscript>';
+<noscript>' . sprintf( /* translators: 1: link to PaidVideochat, 2: link to VideoWhisper */ esc_html__( 'JavaScript is required to use %1$s. Contact %2$s for clarifications.', 'ppv-live-webcams' ), '<a href="https://paidvideochat.com/">PaidVideochat turnkey live cam site solution</a>', '<a href="https://videowhisper.com/">VideoWhisper Online Platforms</a>' ) . '</noscript>';
 			} else {
 				// recaptcha disabled
 				$htmlCode .= '<script>
@@ -2175,7 +2469,7 @@ function onLoginSubmitClick(e) {
 		  ticketForm.submit();
       }
 </script>
-<noscript>JavaScript is required to use <a href="https://paidvideochat.com/">PaidVideochat turnkey site solution</a>. Contact <a href="https://videowhisper.com/">VideoWhisper</a> for clarifications.</noscript>
+<noscript>' . sprintf( /* translators: 1: link to PaidVideochat, 2: link to VideoWhisper */ esc_html__( 'JavaScript is required to use %1$s. Contact %2$s for clarifications.', 'ppv-live-webcams' ), '<a href="https://paidvideochat.com/">PaidVideochat turnkey site solution</a>', '<a href="https://videowhisper.com/">VideoWhisper</a>' ) . '</noscript>
 ';
 			}
 
@@ -2261,8 +2555,8 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 		$atts = shortcode_atts(
 			array(
 				'role'    => $options['roleClient'],
-				'terms'   => get_permalink( $options['p_videowhisper_terms'] ),
-				'privacy' => get_permalink( $options['p_videowhisper_privacy'] ),
+				'terms'   => get_permalink( $options['p_videowhisper_terms'] ?? 0 ),
+				'privacy' => get_permalink( $options['p_videowhisper_privacy'] ?? 0 ),
 			),
 			$atts,
 			'videowhisper_register_form'
@@ -2274,11 +2568,16 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 		self::enqueueUI();
 
 		if ( ! $options['registerFrontend'] ) {
-			return '<div class="ui ' . $options['interfaceClass'] . ' segment">' . __( 'Frontend registration is disabled!', 'ppv-live-webcams' ) . '</div>';
+			return '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">' . __( 'Frontend registration is disabled!', 'ppv-live-webcams' ) . '</div>';
 		}
 		if ( $atts['role'] == $options['roleStudio'] && ! $options['studios'] ) {
-			return '<div class="ui ' . $options['interfaceClass'] . ' segment">' . __( 'Studio registration is disabled!', 'ppv-live-webcams' ) . '</div>';
+			return '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">' . __( 'Studio registration is disabled!', 'ppv-live-webcams' ) . '</div>';
 		}
+
+		$registration_has_admin_records = (
+			( $atts['role'] == $options['rolePerformer'] || $atts['role'] == $options['roleStudio'] )
+			&& empty( $options['simpleRegistration'] )
+		);
 
 		$error    = '';
 		$status   = '';
@@ -2286,22 +2585,23 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 
 		if ( $_SERVER['REQUEST_METHOD'] == 'POST' ) {
 
-			if ( ! wp_verify_nonce( $_GET['videowhisper'], 'vw_register' ) ) {
-				$error .= '<li>' . __( 'Nonce incorrect for registration.', 'ppv-live-webcams' ) . '</li>';
+			$nonce = isset( $_GET['videowhisper'] ) && is_string( $_GET['videowhisper'] ) ? sanitize_text_field( wp_unslash( $_GET['videowhisper'] ) ) : '';
+			if ( ! wp_verify_nonce( $nonce, 'vw_register' ) ) {
+				return '<div class="ui negative message">' . esc_html__( 'Nonce incorrect for registration. Reload the registration page and try again.', 'ppv-live-webcams' ) . '</div>';
 			}
 
 			if (is_user_logged_in()) $error .= '<li>' . __( 'You are already have an account and are logged in.', 'ppv-live-webcams' ) . '</li>';
 
-			$login     = sanitize_text_field( $_POST['login'] ?? '');
-			$firstname = sanitize_text_field( $_POST['firstname'] ?? '' );
-			$lastname  = sanitize_text_field( $_POST['lastname'] ?? '' );
-			$password  = sanitize_text_field( $_POST['password'] ?? '');
-			$password2 = sanitize_text_field( $_POST['password2'] ?? '');
+			$login     = sanitize_text_field( wp_unslash( $_POST['login'] ?? '' ));
+			$firstname = sanitize_text_field( wp_unslash( $_POST['firstname'] ?? '' ) );
+			$lastname  = sanitize_text_field( wp_unslash( $_POST['lastname'] ?? '' ) );
+			$password  = sanitize_text_field( $_POST['password'] ?? '' );
+			$password2 = sanitize_text_field( $_POST['password2'] ?? '' );
 
 			if (!$firstname) $firstname = $login;
 
-			$email = sanitize_email( $_POST['email'] ?? '') ;
-			$terms = sanitize_text_field( $_POST['terms'] ?? '');
+			$email = sanitize_email( wp_unslash( $_POST['email'] ?? '' )) ;
+			$terms = sanitize_text_field( wp_unslash( $_POST['terms'] ?? '' ));
 
 			if ( ! $login ) {
 				$error .= '<li>' . __( 'A login (username) is required.', 'ppv-live-webcams' ) . '</li>';
@@ -2358,13 +2658,14 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 
 						} else {
 							// Not verified - show form error
-							$error .= '<li>Google reCAPTCHA v3 Failed. Score: ' . ( $recaptchaD->score ?? 'n/a') . ' . Try again or using a different browser!</li>';
+							/* translators: %s: reCAPTCHA score */
+							$error .= '<li>' . esc_html( sprintf( __( 'Google reCAPTCHA v3 Failed. Score: %s . Try again or using a different browser!', 'ppv-live-webcams' ), $recaptchaD->score ?? 'n/a' ) ) . '</li>';
 						}
 					} else {
-						$error .= '<li>Google reCAPTCHA v3 empty. Make sure you have JavaScript enabled or try a different browser!</li>';
+						$error .= '<li>' . esc_html__( 'Google reCAPTCHA v3 empty. Make sure you have JavaScript enabled or try a different browser!', 'ppv-live-webcams' ) . '</li>';
 					}
 				} else {
-					$error .= '<li>Google reCAPTCHA v3 missing. Make sure you have JavaScript enabled or try a different browser!</li>';
+					$error .= '<li>' . esc_html__( 'Google reCAPTCHA v3 missing. Make sure you have JavaScript enabled or try a different browser!', 'ppv-live-webcams' ) . '</li>';
 				}
 			}
 
@@ -2372,7 +2673,7 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 
 			//pre-check if required records were filled
 			$requiredPresent = true;
-			if ( $atts['role'] == $options['rolePerformer'] || $atts['role'] == $options['roleStudio'] )
+			if ( $registration_has_admin_records )
 				if ( is_array( $options['recordFields'] ) )
 						foreach ( $options['recordFields'] as $field => $parameters ) if ( $parameters['required'] ?? false ) {
 
@@ -2396,12 +2697,12 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 										$allowed = array( 'jpg', 'jpeg', 'png', 'gif', 'pdf' );
 
 										if ( ! in_array( $ext, $allowed ) ) {
-											$error .= '<li>' . esc_html( $field ) . ' / ' . esc_html( $_FILES[ $fieldName ]['name'] ) . ': Unsupported file extension! Please use one of these formats: ' . implode( ', ', $allowed ) . ' '. $pi . ' / '. $persons . '</li>';
+											$error .= '<li>' . esc_html( $field ) . ' / ' . esc_html( $_FILES[ $fieldName ]['name'] ) . ': ' . sprintf( /* translators: %s: list of allowed file extensions */ __( 'Unsupported file extension! Please use one of these formats: %s', 'ppv-live-webcams' ), implode( ', ', $allowed ) ) . ' '. $pi . ' / '. $persons . '</li>';
 										}
 
 										$maxUpload = intval ($options['maxUpload'] ?? 6000) * 1000;
 										if ( $_FILES[ $fieldName ]['size'] > $maxUpload ) {
-											$error .= '<li>' . esc_html( $field ) . ' / ' . esc_html( $_FILES[ $fieldName ]['name'] ) . ': File is too big! Please use a file under ' . $maxUpload . 'kb.' . ' '. $pi . ' / '. $persons . '</li>';
+											$error .= '<li>' . esc_html( $field ) . ' / ' . esc_html( $_FILES[ $fieldName ]['name'] ) . ': ' . sprintf( /* translators: %s: maximum upload size in kb */ __( 'File is too big! Please use a file under %s kb.', 'ppv-live-webcams' ), $maxUpload ) . ' '. $pi . ' / '. $persons . '</li>';
 										}
 									}
 
@@ -2428,12 +2729,12 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 								$allowed = array( 'jpg', 'jpeg', 'png', 'gif', 'pdf' );
 
 								if ( ! in_array( $ext, $allowed ) ) {
-									$error .= '<li>' . esc_html( $field ) . ' / ' . esc_html( $_FILES[ $fieldName ]['name'] ) . ': Unsupported file extension! Please use one of these formats: ' . implode( ', ', $allowed ). '</li>';
+									$error .= '<li>' . esc_html( $field ) . ' / ' . esc_html( $_FILES[ $fieldName ]['name'] ) . ': ' . sprintf( /* translators: %s: list of allowed file extensions */ __( 'Unsupported file extension! Please use one of these formats: %s', 'ppv-live-webcams' ), implode( ', ', $allowed ) ). '</li>';
 								}
 
 								$maxUpload = intval ($options['maxUpload'] ?? 6000) * 1000;
 								if ( $_FILES[ $fieldName ]['size'] > $maxUpload ) {
-									$error .= '<li>' . esc_html( $field ) . ' / ' . esc_html( $_FILES[ $fieldName ]['name'] ) . ': File is too big! Please use a file under ' . $maxUpload . 'kb.'. '</li>';
+									$error .= '<li>' . esc_html( $field ) . ' / ' . esc_html( $_FILES[ $fieldName ]['name'] ) . ': ' . sprintf( /* translators: %s: maximum upload size in kb */ __( 'File is too big! Please use a file under %s kb.', 'ppv-live-webcams' ), $maxUpload ). '</li>';
 								}
 							}
 
@@ -2449,20 +2750,83 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 				$status = 'warning';
 			} else {
 
-				// create role if missing
-				if ( ! get_role( $atts['role'] ) ) {
-					add_role( $atts['role'], ucwords( $atts['role'] ), array( 'read' => true ) );
+				// Get plugin options for role validation
+				$options = get_option( 'VWliveWebcamsOptions' );
+				
+				// Build whitelist of allowed registration roles
+				$allowed_roles = array();
+				
+				// Add core roles
+				if ( ! empty( $options['roleClient'] ) ) {
+					$allowed_roles[] = trim( $options['roleClient'] );
 				}
+				if ( ! empty( $options['rolePerformer'] ) ) {
+					$allowed_roles[] = trim( $options['rolePerformer'] );
+				}
+				
+				// Add studio role if enabled
+				if ( ! empty( $options['studios'] ) && ! empty( $options['roleStudio'] ) ) {
+					$allowed_roles[] = trim( $options['roleStudio'] );
+				}
+				
+				// Add additional performer roles
+				if ( ! empty( $options['rolePerformers'] ) ) {
+					$additional_performers = explode( ',', $options['rolePerformers'] );
+					foreach ( $additional_performers as $role ) {
+						$role = trim( $role );
+						if ( ! empty( $role ) ) {
+							$allowed_roles[] = $role;
+						}
+					}
+				}
+				
+				// Add moderator roles
+				if ( ! empty( $options['roleModerators'] ) ) {
+					$moderator_roles = explode( ',', $options['roleModerators'] );
+					foreach ( $moderator_roles as $role ) {
+						$role = trim( $role );
+						if ( ! empty( $role ) ) {
+							$allowed_roles[] = $role;
+						}
+					}
+				}
+				
+				// Remove duplicates and sanitize
+				$allowed_roles = array_unique( array_map( 'sanitize_key', $allowed_roles ) );
+				
+				// Validate the requested role
+				$requested_role = sanitize_key( trim( $atts['role'] ) );
+				
+				// Explicitly reject privileged roles
+				$prohibited_roles = array( 'administrator', 'super-admin', 'super_admin' );
+				
+				if ( in_array( $requested_role, $prohibited_roles, true ) ) {
+					$error .= '<li>' . __( 'Registration with administrator or super-admin roles is not allowed.', 'ppv-live-webcams' ) . '</li>';
+				} elseif ( ! in_array( $requested_role, $allowed_roles, true ) ) {
+					$error .= '<li>' . __( 'The specified role is not allowed for registration.', 'ppv-live-webcams' ) . '</li>';
+				}
+				
+				if ( $error ) {
+					$status = 'warning';
+				} else {
+					// create role if missing (now validated)
+					if ( ! get_role( $requested_role ) ) {
+						add_role( $requested_role, ucwords( $requested_role ), array( 'read' => true ) );
+					}
 
-				// register user
-				$newuser = array(
-					'user_pass'  => $password,
-					'user_login' => $login,
-					'user_email' => $email,
-					'first_name' => $firstname,
-					'last_name'  => $lastname,
-					'role'       => $atts['role'],
-				);
+					// register user
+					$newuser = array(
+						'user_pass'  => $password,
+						'user_login' => $login,
+						'user_email' => $email,
+						'first_name' => $firstname,
+						'last_name'  => $lastname,
+						'role'       => $requested_role,
+					);
+				}
+			}
+			
+			if ( ! $error ) {
 
 				$user_id = wp_insert_user( $newuser );
 
@@ -2492,9 +2856,9 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 					
 					wp_mail($email, $options['activateSubject'], $message, $headers);
 					
-					$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">' . esc_html($options['activateMessage']) . '</div>';
+					$htmlCode .= '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">' . esc_html($options['activateMessage']) . '</div>';
 				}
-				else $htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">' . __( 'Your account was registered.', 'ppv-live-webcams' ) . '</div>' . do_shortcode( '[videowhisper_login_form register="0"]' );
+				else $htmlCode .= '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">' . __( 'Your account was registered.', 'ppv-live-webcams' ) . '</div>' . do_shortcode( '[videowhisper_login_form register="0"]' );
 
 
 				if ( is_wp_error( $user_id ) ) {
@@ -2506,7 +2870,7 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 					$user   = get_userdata( $user_id );
 
 				// process administrative records
-					if ( $atts['role'] == $options['rolePerformer'] || $atts['role'] == $options['roleStudio'] ) {
+					if ( $registration_has_admin_records ) {
 						if ( is_array( $options['recordFields'] ) ) {
 
 							$error2 = '';
@@ -2548,13 +2912,13 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 												$allowed = array( 'jpg', 'jpeg', 'png', 'gif', 'pdf' );
 
 												if ( ! in_array( $ext, $allowed ) ) {
-													$error2 .= '<br>' . $fieldName . ' - ' . $filename . ': Unsupported file extension! Please use one of these formats: ' . implode( ', ', $allowed );
+													$error2 .= '<br>' . $fieldName . ' - ' . $filename . ': ' . sprintf( /* translators: %s: list of allowed file extensions */ __( 'Unsupported file extension! Please use one of these formats: %s', 'ppv-live-webcams' ), implode( ', ', $allowed ) );
 													$deny    = true;
 												}
 
 												$maxUpload = intval ($options['maxUpload'] ?? 6000) * 1000;
 												if ( $_FILES[ $fieldName ]['size'] > $maxUpload ) {
-													$error2 .= '<br>' . esc_html( $fieldName ) . ': File is too big! Please use a file under ' . $maxUpload . 'kb.';
+													$error2 .= '<br>' . esc_html( $fieldName ) . ': ' . sprintf( /* translators: %s: maximum upload size in kb */ __( 'File is too big! Please use a file under %s kb.', 'ppv-live-webcams' ), $maxUpload );
 													$deny      = true;
 												}
 
@@ -2569,11 +2933,11 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 
 													$errorUp = self::handle_upload( $_FILES[ $fieldName ], $newpath ); // handle trough wp_handle_upload()
 													if ( $errorUp ) {
-														$error2 .= '<br>' . 'Error uploading ' . esc_html( $filename . ':' . $errorUp );
+														$error2 .= '<br>' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $filename . ':' . $errorUp );
 													}
 
 													if ( ! file_exists( $newpath ) ) {
-														$error2 .= '<br>' . esc_html( $fieldName ) . ': Error uploading ' . esc_html( $newpath );
+														$error2 .= '<br>' . esc_html( $fieldName ) . ': ' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $newpath );
 													} else {
 														$oldpath = get_user_meta( $user->ID, 'vwf_' . $fieldName, true );
 														if ( $options['recordClean'] ) {
@@ -2588,14 +2952,14 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 												}
 											}
 
-											if ($parameters['required'] ?? false) if (!$uploadSuccess) $error2 .= '<br>' . esc_html( $fieldName ) . ': ' . 'Required file not uploaded!';
+											if ($parameters['required'] ?? false) if (!$uploadSuccess) $error2 .= '<br>' . esc_html( $fieldName ) . ': ' . __( 'Required file not uploaded!', 'ppv-live-webcams' );
 											break;
 
 										default:
 											if ( isset( $_POST[ $fieldName ] ) ) 
 											if ( is_string($_POST[ $fieldName ]) ) {
 												update_user_meta( $user->ID, 'vwf_' . $fieldName, sanitize_textarea_field( $_POST[ $fieldName ] ) );
-											} else $error2 .= '<br>' . esc_html( $fieldName ) . ': ' . ' Invalid value for field.';
+											} else $error2 .= '<br>' . esc_html( $fieldName ) . ': ' . ' ' . __( 'Invalid value for field.', 'ppv-live-webcams' );
 									}
 									//end person
 								 }
@@ -2608,7 +2972,7 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 							self::usersPendingApproval();
 
 							if ( $error2 ) {
-								$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">' . __( 'Some error occurred related to uploads. After email confirmation and login you can retry from Account Records section in Dashboard.', 'ppv-live-webcams' ) . $error2 . '</div>';
+								$htmlCode .= '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">' . __( 'Some error occurred related to uploads. After email confirmation and login you can retry from Account Records section in Dashboard.', 'ppv-live-webcams' ) . $error2 . '</div>';
 							}
 
 							// end records
@@ -2677,18 +3041,18 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 
 			$this_page = self::getCurrentURL();
 
-			$htmlCode .= '<form class="ui ' . $options['interfaceClass'] . ' form ' . $status . '" method="post" enctype="multipart/form-data" action="' . wp_nonce_url( $this_page, 'vw_register', 'videowhisper' ) . '" id="registrationForm" name="registrationForm">';
+			$htmlCode .= '<form class="ui ' . esc_attr( $options['interfaceClass'] ) . ' form ' . $status . '" method="post" enctype="multipart/form-data" action="' . esc_url( wp_nonce_url( $this_page, 'vw_register', 'videowhisper' ) ) . '" id="registrationForm" name="registrationForm">';
 			$htmlCode .= '<h4 class="ui dividing header"> <i class="user plus icon"></i> ' . __( 'Registration', 'ppv-live-webcams' ) . ': ' . ucwords( $atts['role'] ) . '</h4>';
 
 			if ( $options['recaptchaSite'] ) {
-				wp_enqueue_script( 'google-recaptcha-v3', 'https://www.google.com/recaptcha/api.js?render=' . $options['recaptchaSite'], array() );
+				wp_enqueue_script( 'google-recaptcha-v3', esc_url( 'https://www.google.com/recaptcha/api.js?render=' . rawurlencode( $options['recaptchaSite'] ) ), array() );
 
 				$htmlCode .= '<input type="hidden" name="recaptcha_response" id="recaptchaResponse">';
 
 				$htmlCode .= '<script>
 function onSubmitClick(e) {
         grecaptcha.ready(function() {
-          grecaptcha.execute("' . $options['recaptchaSite'] . '", {action: "register"}).then(function(token) {
+          grecaptcha.execute("' . esc_js( $options['recaptchaSite'] ) . '", {action: "register"}).then(function(token) {
 		  var recaptchaResponse = document.getElementById("recaptchaResponse");
 		  recaptchaResponse.value = token;
 		  console.log("VideoWhisper Registration: Google reCaptcha v3 updated", token);
@@ -2698,7 +3062,7 @@ function onSubmitClick(e) {
         });
       }
 </script>
-<noscript>JavaScript is required to use <a href="https://paidvideochat.com/">PaidVideochat turnkey cam site solution</a>. Contact <a href="https://videowhisper.com/">VideoWhisper live streaming platforms</a> for clarifications.</noscript>
+<noscript>' . sprintf( /* translators: 1: link to PaidVideochat, 2: link to VideoWhisper */ esc_html__( 'JavaScript is required to use %1$s. Contact %2$s for clarifications.', 'ppv-live-webcams' ), '<a href="https://paidvideochat.com/">PaidVideochat turnkey cam site solution</a>', '<a href="https://videowhisper.com/">VideoWhisper live streaming platforms</a>' ) . '</noscript>
 ';
 			} else {
 				// recaptcha disabled
@@ -2710,7 +3074,7 @@ function onSubmitClick(e) {
 
       }
 </script>
-<noscript>JavaScript is required to use <a href="https://paidvideochat.com/">PaidVideochat turnkey cam site solution</a>. Contact <a href="https://videowhisper.com/">VideoWhisper live streaming platforms</a> for clarifications.</noscript>
+<noscript>' . sprintf( /* translators: 1: link to PaidVideochat, 2: link to VideoWhisper */ esc_html__( 'JavaScript is required to use %1$s. Contact %2$s for clarifications.', 'ppv-live-webcams' ), '<a href="https://paidvideochat.com/">PaidVideochat turnkey cam site solution</a>', '<a href="https://videowhisper.com/">VideoWhisper live streaming platforms</a>' ) . '</noscript>
 ';
 			}
 
@@ -2726,38 +3090,38 @@ function onSubmitClick(e) {
 			if ( !$options['registrationAanonymous'] || ( $options['registrationAanonymous'] == 'client' &&  $atts['role'] != $options['roleClient'] ) )
 			$htmlCode .= '<div class="field">
     <label>' . __( 'First Name', 'ppv-live-webcams' ) . '</label>
-    <input type="text" name="firstname" value="' . ( $firstname ?? '' ) . '" placeholder="' . __( 'First Name', 'ppv-live-webcams' ) . '">
+    <input type="text" name="firstname" value="' . esc_attr( $firstname ?? '' ) . '" placeholder="' . __( 'First Name', 'ppv-live-webcams' ) . '">
   </div>
   <div class="field">
     <label>' . __( 'Last Name', 'ppv-live-webcams' ) . '</label>
-    <input type="text" name="lastname" value="' . ( $lastname ?? '' ). '" placeholder="' . __( 'Last Name', 'ppv-live-webcams' ) . '">
+    <input type="text" name="lastname" value="' . esc_attr( $lastname ?? '' ). '" placeholder="' . __( 'Last Name', 'ppv-live-webcams' ) . '">
   </div>';
 
  $htmlCode .='<div class="field">
     <label for="login">' . __( 'Username', 'ppv-live-webcams' ) . ' <div class="ui button tiny basic compact icon" data-tooltip="' . __( 'Required', 'ppv-live-webcams' ) . '"><i class="warning circle icon"></i></div>
 	</label>
-    <input type="text" name="login" value="' . ( $login ?? '' ). '" placeholder="' . __( 'Username', 'ppv-live-webcams' ) . '">
+    <input type="text" name="login" value="' . esc_attr( $login ?? '' ). '" placeholder="' . __( 'Username', 'ppv-live-webcams' ) . '">
   </div>
 
    <div class="field">
     <label for="password">' . __( 'Password', 'ppv-live-webcams' ) . ' <div class="ui button tiny basic compact icon" data-tooltip="' . __( 'Required', 'ppv-live-webcams' ) . '"><i class="warning circle icon"></i></div>
 	</label>
-    <input type="password" name="password" value="' . ( $password ?? '' ). '" placeholder="' . __( 'Password', 'ppv-live-webcams' ) . '">
+    <input type="password" name="password" value="" placeholder="' . __( 'Password', 'ppv-live-webcams' ) . '">
   </div>
 
   <div class="field">
     <label for="password2">' . __( 'Password Verification', 'ppv-live-webcams' ) . ' <div class="ui button tiny basic compact icon" data-tooltip="' . __( 'Required', 'ppv-live-webcams' ) . '"><i class="warning circle icon"></i></div>
 	</label>
-    <input type="password" name="password2" value="' . ( $password2 ?? '' ) . '" placeholder="' . __( 'Password Verification', 'ppv-live-webcams' ) . '">
+    <input type="password" name="password2" value="" placeholder="' . __( 'Password Verification', 'ppv-live-webcams' ) . '">
   </div>
 
   <div class="field">
     <label for="email">' . __( 'Email', 'ppv-live-webcams' ) . ' <div class="ui button tiny basic compact icon" data-tooltip="' . __( 'Required', 'ppv-live-webcams' ) . '"><i class="warning circle icon"></i></div>
 	</label>
-    <input type="text" name="email" value="' . ( $email ?? '' ) . '" placeholder="' . __( 'Email', 'ppv-live-webcams' ) . '">
+    <input type="text" name="email" value="' . esc_attr( $email ?? '' ) . '" placeholder="' . __( 'Email', 'ppv-live-webcams' ) . '">
   </div> ';
 
-			if ( $atts['role'] == $options['rolePerformer'] || $atts['role'] == $options['roleStudio'] ) {
+			if ( $registration_has_admin_records ) {
 				if ( is_array( $options['recordFields'] ) ) {
 
 					$htmlCode .= '<h4 class="ui dividing header"> <i class="address book icon"></i> ' . __( 'Administrative Records', 'ppv-live-webcams' ) . '</h4>';
@@ -2777,7 +3141,7 @@ function onSubmitClick(e) {
 
 						$htmlCode .= '<div class="field"' . $htmlInstructions . '><label for="' . $fieldName . '">' . $field . $htmlIcons . '</label>' ;
 
-						$fieldValue = sanitize_textarea_field( $_POST[ $fieldName ] ?? '');
+						$fieldValue = sanitize_textarea_field( wp_unslash( $_POST[ $fieldName ] ?? '' ) );
 
 						switch ( $parameters['type'] ) {
 							case 'file':
@@ -2785,11 +3149,11 @@ function onSubmitClick(e) {
 								break;
 
 							case 'text':
-								$htmlCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . $fieldValue . '">';
+								$htmlCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . esc_attr( $fieldValue ) . '">';
 								break;
 
 							case 'textarea':
-								$htmlCode .= '<TEXTAREA type="text" rows="3" cols="70" name="' . $fieldName . '" id="' . $fieldName . '">' . $fieldValue . '</TEXTAREA>';
+								$htmlCode .= '<TEXTAREA type="text" rows="3" cols="70" name="' . $fieldName . '" id="' . $fieldName . '">' . esc_textarea( $fieldValue ) . '</TEXTAREA>';
 								break;
 
 							case 'select':
@@ -2882,11 +3246,11 @@ function onSubmitClick(e) {
 							totalPersons = 0 ' . $personsCode . ';
 							if (totalPersons<1)
 							{
-								alert("Please add at least one person type to the account!");
+								alert(' . wp_json_encode( __( 'Please add at least one person type to the account!', 'ppv-live-webcams' ) ) . ');
 								return;
 							}
 							aurl = ' . $ajaxurl . ' + "&persons=" + totalPersons;
-							loadRecordsForm("Loading Records Form", aurl);
+							loadRecordsForm(' . wp_json_encode( __( 'Loading Records Form', 'ppv-live-webcams' ) ) . ', aurl);
 							jQuery("#fillButton").hide();
 							jQuery("#typesSelect").hide();
 						});
@@ -2920,7 +3284,7 @@ function onSubmitClick(e) {
 							$ajaxurl0 = admin_url( 'admin-ajax.php?action=vmls_recordsform&uid=0' ) . $ajaxurl0;
 							$htmlCode .= '<script>
 							jQuery(document).ready(function(){
-								loadRecordsForm("Restoring Submitted Records Form", "' . $ajaxurl0 . '");
+								loadRecordsForm(' . wp_json_encode( __( 'Restoring Submitted Records Form', 'ppv-live-webcams' ) ) . ', "' . $ajaxurl0 . '");
 							});
 							jQuery("#fillButton").hide();
 							jQuery("#typesSelect").hide();
@@ -2943,7 +3307,7 @@ function onSubmitClick(e) {
 
 			$htmlCode .= '<div class="field"' . $htmlInstructions . '><label for="' . $fieldName . '">' . $field . $htmlIcons . '</label>' ;
 
-			$fieldValue = sanitize_textarea_field( $_POST[ $fieldName ] ?? '');
+			$fieldValue = sanitize_textarea_field( wp_unslash( $_POST[ $fieldName ] ?? '' ) );
 
 			switch ( $parameters['type'] ) {
 				case 'file':
@@ -2951,11 +3315,11 @@ function onSubmitClick(e) {
 					break;
 
 				case 'text':
-					$htmlCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . $fieldValue . '">';
+					$htmlCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . esc_attr( $fieldValue ) . '">';
 					break;
 
 				case 'textarea':
-					$htmlCode .= '<TEXTAREA type="text" rows="3" cols="70" name="' . $fieldName . '" id="' . $fieldName . '">' . $fieldValue . '</TEXTAREA>';
+					$htmlCode .= '<TEXTAREA type="text" rows="3" cols="70" name="' . $fieldName . '" id="' . $fieldName . '">' . esc_textarea( $fieldValue ) . '</TEXTAREA>';
 					break;
 
 				case 'select':
@@ -3155,7 +3519,7 @@ jQuery(".ui.checkbox").checkbox();
 		self::enqueueUI();
 
 		if ( ! filter_input( INPUT_GET, 'key' ) ) {
-			return '<div class="ui ' . $options['interfaceClass'] . ' segment">The key parameter is missing. Make sure your activation link contains a part like key=[code].</div>';
+			return '<div class="ui ' . $options['interfaceClass'] . ' segment">' . esc_html__( 'The key parameter is missing. Make sure your activation link contains a part like key=[code].', 'ppv-live-webcams' ) . '</div>';
 		}
 
 		$user_id = filter_input( INPUT_GET, 'user', FILTER_VALIDATE_INT, array( 'options' => array( 'min_range' => 1 ) ) );
@@ -3165,12 +3529,13 @@ jQuery(".ui.checkbox").checkbox();
 		if ( $user_id ) {
 
 			$user = get_userdata( $user_id );
-			if (!$user) return '<div class="ui ' . $options['interfaceClass'] . ' segment">User not found.</div>';
+			if (!$user) return '<div class="ui ' . $options['interfaceClass'] . ' segment">' . esc_html__( 'User not found.', 'ppv-live-webcams' ) . '</div>';
 
 			// get user meta activation hash field
 			$code = get_user_meta( $user_id, 'videowhisper_activate', true );
 			if ( $code == filter_input( INPUT_GET, 'key' ) ) {
 				delete_user_meta( $user_id, 'videowhisper_activate' ); // no activation required
+				update_user_meta( $user_id, 'videowhisper_confirmed_time', time() );
 				$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">' . __( 'Your account was activated.', 'ppv-live-webcams' ) . '</div>';
 
 				$htmlCode .= do_shortcode( '[videowhisper_login_form register="0"]' );
@@ -3185,12 +3550,12 @@ jQuery(".ui.checkbox").checkbox();
 				}
 
 			} elseif ( ! $code ) {
-				$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">No activation code is required. This account is already activated.</div>';
+				$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">' . esc_html__( 'No activation code is required. This account is already activated.', 'ppv-live-webcams' ) . '</div>';
 			} else {
-				$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">Wrong activation code. Make sure you copy and paste link in full without extra spaces or encoding!</div>';
+				$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">' . esc_html__( 'Wrong activation code. Make sure you copy and paste link in full without extra spaces or encoding!', 'ppv-live-webcams' ) . '</div>';
 			}
 		} else {
-			$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">User parameter missing. Make sure your activation link contains a part like &user=[number].</div>';
+			$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment">' . esc_html__( 'User parameter missing. Make sure your activation link contains a part like &user=[number].', 'ppv-live-webcams' ) . '</div>';
 		}
 
 		return $htmlCode;
@@ -3238,7 +3603,7 @@ jQuery(".ui.checkbox").checkbox();
 			if ($verified == '2') $htmlCode .= '<div class="ui message red">' . wpautop( get_user_meta( $current_user->ID, 'vwVerifiedReason', true ) ) . '</div>';
 
 			if ( $updateRecords != 'form' ) {
-				$htmlCode .= ' <small><a class="ui compact tiny button" href=' . add_query_arg( array( 'updateRecords' => 'form' ), $this_page ) . '> <i class="edit icon"></i>' . __( 'Update Account Records', 'ppv-live-webcams' ) . '</a></small>';
+				$htmlCode .= ' <small><a class="ui compact tiny button" href="' . esc_url( add_query_arg( array( 'updateRecords' => 'form' ), $this_page ) ) . '"> <i class="edit icon"></i>' . __( 'Update Account Records', 'ppv-live-webcams' ) . '</a></small>';
 			}
 		};
 
@@ -3267,6 +3632,22 @@ jQuery(".ui.checkbox").checkbox();
 				if ( ! is_array( $options['recordFields'] ) ) {
 					$htmlCode .= '<p>' . __( 'No record fields defined by administrator!', 'ppv-live-webcams' ) . '</p>';
 				} else {
+					$recordFieldCount    = count( $options['recordFields'] );
+					$recordRequiredCount = 0;
+					$recordPersonalCount = 0;
+
+					foreach ( $options['recordFields'] as $recordParameters ) {
+						if ( ! empty( $recordParameters['required'] ) ) {
+							$recordRequiredCount++;
+						}
+						if ( ! empty( $recordParameters['personal'] ) ) {
+							$recordPersonalCount++;
+						}
+					}
+
+					$htmlCode .= '<div class="ui info message"><strong>' . __( 'Configured records in use', 'ppv-live-webcams' ) . ':</strong> '
+						. sprintf( /* translators: 1: number of active fields, 2: number of required fields, 3: number of per-person fields */ __( '%1$d active fields, %2$d required, %3$d per-person fields.', 'ppv-live-webcams' ), $recordFieldCount, $recordRequiredCount, $recordPersonalCount )
+						. '</div>';
 
 					$persons = 1;
 					if ($options['multiPerson'])
@@ -3280,14 +3661,14 @@ jQuery(".ui.checkbox").checkbox();
 						{
 							$persons++;
 							update_user_meta( $current_user->ID, 'persons', $persons );
-						}else $htmlCode .= 'Add person nonce error!';
+						}else $htmlCode .= esc_html__( 'Add person nonce error!', 'ppv-live-webcams' );
 
 						if ( isset($_GET['person_remove']) && $_GET['person_remove']=='last' )
 						if (wp_verify_nonce( $_GET['verify'] ?? '', 'person' . $current_user->ID ))
 						{
 							$persons--;
 							update_user_meta( $current_user->ID, 'persons', $persons );
-						}else $htmlCode .= 'Add person nonce error!';
+						}else $htmlCode .= esc_html__( 'Add person nonce error!', 'ppv-live-webcams' );
 
 						//insert link to add/remove person
 						$htmlCode .= '<div class="ui message">';
@@ -3343,11 +3724,11 @@ jQuery(".ui.checkbox").checkbox();
 										break;
 
 									case 'text':
-										$htmlCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . $fieldValue . '">';
+										$htmlCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . esc_attr( $fieldValue ) . '">';
 										break;
 
 									case 'textarea':
-										$htmlCode .= '<TEXTAREA type="text" rows="3" cols="70" name="' . $fieldName . '" id="' . $fieldName . '">' . $fieldValue . '</TEXTAREA>';
+										$htmlCode .= '<TEXTAREA type="text" rows="3" cols="70" name="' . $fieldName . '" id="' . $fieldName . '">' . esc_textarea( $fieldValue ) . '</TEXTAREA>';
 										break;
 
 									case 'select':
@@ -3417,11 +3798,11 @@ jQuery(".ui.checkbox").checkbox();
 								break;
 
 							case 'text':
-								$htmlCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . $fieldValue . '">';
+								$htmlCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . esc_attr( $fieldValue ) . '">';
 								break;
 
 							case 'textarea':
-								$htmlCode .= '<TEXTAREA type="text" rows="3" cols="70" name="' . $fieldName . '" id="' . $fieldName . '">' . $fieldValue . '</TEXTAREA>';
+								$htmlCode .= '<TEXTAREA type="text" rows="3" cols="70" name="' . $fieldName . '" id="' . $fieldName . '">' . esc_textarea( $fieldValue ) . '</TEXTAREA>';
 								break;
 
 							case 'select':
@@ -3500,13 +3881,13 @@ jQuery(".ui.checkbox").checkbox();
 										$allowed = array( 'jpg', 'jpeg', 'png', 'gif', 'pdf' );
 
 										if ( ! in_array( $ext, $allowed ) ) {
-											$htmlCode .= '<br>' . esc_html( $field ) . ' - ' . esc_html( $filename ) . ': Unsupported file extension! Please use one of these formats: ' . implode( ', ', $allowed );
+											$htmlCode .= '<br>' . esc_html( $field ) . ' - ' . esc_html( $filename ) . ': ' . sprintf( /* translators: %s: list of allowed file extensions */ __( 'Unsupported file extension! Please use one of these formats: %s', 'ppv-live-webcams' ), implode( ', ', $allowed ) );
 											$deny      = true;
 										}
 
 										$maxUpload = intval ($options['maxUpload'] ?? 6000) * 1000;
 										if ( $_FILES[ $fieldName ]['size'] > $maxUpload ) {
-											$htmlCode .= '<br>' . esc_html( $field ) . ': File is too big! Please use a file under ' . $maxUpload . 'kb.';
+											$htmlCode .= '<br>' . esc_html( $field ) . ': ' . sprintf( /* translators: %s: maximum upload size in kb */ __( 'File is too big! Please use a file under %s kb.', 'ppv-live-webcams' ), $maxUpload );
 											$deny      = true;
 										}
 
@@ -3521,11 +3902,11 @@ jQuery(".ui.checkbox").checkbox();
 
 											$errorUp = self::handle_upload( $_FILES[ $fieldName ], $newpath ); // handle trough wp_handle_upload()
 											if ( $errorUp ) {
-												$htmlCode .= '<br>' . 'Error uploading ' . esc_html( $filename . ':' . $errorUp );
+												$htmlCode .= '<br>' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $filename . ':' . $errorUp );
 											}
 
 											if ( ! file_exists( $newpath ) ) {
-												$htmlCode .= '<br>' . esc_html( $field ) . ': Error uploading ' . esc_html( $newpath );
+												$htmlCode .= '<br>' . esc_html( $field ) . ': ' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $newpath );
 											} else {
 												$oldpath = get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true );
 												if ( $options['recordClean'] ) {
@@ -3572,7 +3953,7 @@ jQuery(".ui.checkbox").checkbox();
 						// end records
 
 					} else {
-						$htmlCode .= 'Incorrect profileFor.';
+						$htmlCode .= esc_html__( 'Incorrect profileFor.', 'ppv-live-webcams' );
 					}
 				}
 				break;
@@ -3705,8 +4086,8 @@ jQuery(".ui.checkbox").checkbox();
 						$collectLast  = floatval( get_user_meta( $collectID, 'studioCollectLast', true ) );
 						$collectTotal = floatval( get_user_meta( $collectID, 'studioCollectTotal', true ) );
 
-						self::transaction( 'collect_performer', $collectID, -$balance, 'Studio ' . $studio->user_login . 'collected balance.', null, null, $options );
-						self::transaction( 'collect_studio', $studioID, $balance, 'Collected balance from ' . $performer->user_login . '.', null, null, $options );
+						self::transaction( 'collect_performer', $collectID, -$balance, sprintf( /* translators: %s: studio login name */ __( 'Studio %s collected balance.', 'ppv-live-webcams' ), $studio->user_login ), null, null, $options );
+						self::transaction( 'collect_studio', $studioID, $balance, sprintf( /* translators: %s: performer login name */ __( 'Collected balance from %s.', 'ppv-live-webcams' ), $performer->user_login ), null, null, $options );
 
 						update_user_meta( $collectID, 'studioCollectLast', $balance );
 						update_user_meta( $collectID, 'studioCollectTotal', $balance + $collectTotal );
@@ -3770,12 +4151,14 @@ background-color: #EEE;
 
 					$clarificationsMsg = __( 'After setting up performer account you will also receive password to communicate to performer for quick access. Account password should be changed by performer. Warning: Make sure you fill details correctly. Only administrator can delete incorrect accounts.', 'ppv-live-webcams' );
 					$saveMsg           = __( 'Save', 'ppv-live-webcams' );
+					$usernameMsg       = esc_html__( 'Username', 'ppv-live-webcams' );
+					$emailMsg          = esc_html__( 'Email', 'ppv-live-webcams' );
 
 					$contents .= <<<HTMLCODE
 <form class="ui form" method="post" enctype="multipart/form-data" action="$action" name="adminForm" class="w-actionbox">
 <table class="ui table striped" width="500px">
-<tr><td>Username</td><td><input size="32" type="text" name="performer_username" id="performer_username" value=""></td></tr>
-<tr><td>Email</td><td><input size="32" type="text" name="performer_email" id="performer_email" value=""></td></tr>
+<tr><td>$usernameMsg</td><td><input size="32" type="text" name="performer_username" id="performer_username" value=""></td></tr>
+<tr><td>$emailMsg</td><td><input size="32" type="text" name="performer_email" id="performer_email" value=""></td></tr>
 <tr><td></td><td><input class="ui button" type="submit" name="save" id="save" value="$saveMsg" /></td></tr>
 </table>
 $clarificationsMsg
@@ -3816,7 +4199,7 @@ HTMLCODE;
 						$random_password = wp_generate_password( $length = 12, $include_standard_special_chars = false );
 						$user_id         = wp_create_user( $performer_username, $random_password, $performer_email );
 						if ( $user_id > 0 ) {
-							$contents .= __( 'Performer account was created', 'ppv-live-webcams' ) . ': <BR>Username: ' . $performer_username . '<BR>' . __( 'Password', 'ppv-live-webcams' ) . ': ' . $random_password . '<BR>' . __( 'Email', 'ppv-live-webcams' ) . ': ' . $performer_email;
+							$contents .= __( 'Performer account was created', 'ppv-live-webcams' ) . ': <BR>' . __( 'Username', 'ppv-live-webcams' ) . ': ' . $performer_username . '<BR>' . __( 'Password', 'ppv-live-webcams' ) . ': ' . $random_password . '<BR>' . __( 'Email', 'ppv-live-webcams' ) . ': ' . $performer_email;
 
 							// assign to studio
 							update_user_meta( $user_id, 'studioID', $current_user->ID );
@@ -3906,7 +4289,7 @@ HTMLCODE;
 			$contents .= '<h4>' . __( 'Performers List', 'ppv-live-webcams' ) . ' (' . $performersCount . '/' . ( $options['studioPerformers'] ? $options['studioPerformers'] : '&infin;' ) . ')</h4>';
 
 			if ( $performersCount ) {
-				$contents .= '<table class="ui table celled striped sortable"><thead><tr><th class="sorted ascending">' . __( 'Login', 'ppv-live-webcams' ) . '</th><th>' . __( 'Email', 'ppv-live-webcams' ) . '</th><th>' . __( 'Balance', 'ppv-live-webcams' ) . ' (' . $options['currency'] . ')</th><th>' . __( 'Collected', 'ppv-live-webcams' ) . '<br>' . __( 'Last', 'ppv-live-webcams' ) . ' / ' . __( 'Total', 'ppv-live-webcams' ) . '</th><th>' . __( 'Status', 'ppv-live-webcams' ) . '</th><th>Info</th><th>' . __( 'Current Room', 'ppv-live-webcams' ) . '</th></tr></thead>';
+				$contents .= '<table class="ui table celled striped sortable"><thead><tr><th class="sorted ascending">' . __( 'Login', 'ppv-live-webcams' ) . '</th><th>' . __( 'Email', 'ppv-live-webcams' ) . '</th><th>' . __( 'Balance', 'ppv-live-webcams' ) . ' (' . $options['currency'] . ')</th><th>' . __( 'Collected', 'ppv-live-webcams' ) . '<br>' . __( 'Last', 'ppv-live-webcams' ) . ' / ' . __( 'Total', 'ppv-live-webcams' ) . '</th><th>' . __( 'Status', 'ppv-live-webcams' ) . '</th><th>' . __( 'Info', 'ppv-live-webcams' ) . '</th><th>' . __( 'Current Room', 'ppv-live-webcams' ) . '</th></tr></thead>';
 
 				foreach ( $performers as $performer ) {
 
@@ -4001,7 +4384,7 @@ HTMLCODE;
 				) . '" class="ui button">' . __( 'Add Performer', 'ppv-live-webcams' ) . '</a> ' . __( 'Create a new performer account.', 'ppv-live-webcams' ) . '</p>';
 			}
 		} else {
-			$contents .= '<p><a class="ui button" href="' . add_query_arg( array( 'tab' => 'performers' ), $this_page ) . '">' . __( 'View  Performers List', 'ppv-live-webcams' ) . '</a></p>';
+			$contents .= '<p><a class="ui button" href="' . esc_url( add_query_arg( array( 'tab' => 'performers' ), $this_page ) ) . '">' . __( 'View  Performers List', 'ppv-live-webcams' ) . '</a></p>';
 		}
 
 		$content['performers'] = $contents;
@@ -4061,7 +4444,7 @@ HTMLCODE;
 							$performersCode .= '<input type="checkbox" name="selectedPerformers[]" value="' . $performer->ID . '">' . $performer->user_login . '<br>';
 						}
 					} else {
-						$performersCode .= 'Studio has no performer accounts to select from.';
+						$performersCode .= esc_html__( 'Studio has no performer accounts to select from.', 'ppv-live-webcams' );
 					}
 
 					$action = add_query_arg(
@@ -4074,12 +4457,14 @@ HTMLCODE;
 
 					$infoMsg = __( 'Warning: Make sure webcam listing name is correct. Only administrator can delete webcams.', 'ppv-live-webcams' );
 					$saveMsg = __( 'Save', 'ppv-live-webcams' );
+					$webcamNameMsg   = esc_html__( 'Webcam Listing Name', 'ppv-live-webcams' );
+					$performersMsg   = esc_html__( 'Performers', 'ppv-live-webcams' );
 
 					$contents .= <<<HTMLCODE
 <form class="ui form" method="post" enctype="multipart/form-data" action="$action" name="adminForm" class="w-actionbox">
 <table class="ui table celled">
-<tr><td>Webcam Listing Name</td><td><input size="32" type="text" name="webcam_name" id="webcam_name" value=""></td></tr>
-<tr><td>Performers</td><td align="left">$performersCode</td></tr>
+<tr><td>$webcamNameMsg</td><td><input size="32" type="text" name="webcam_name" id="webcam_name" value=""></td></tr>
+<tr><td>$performersMsg</td><td align="left">$performersCode</td></tr>
 <tr><td></td><td><input class="ui button" type="submit" name="save" id="save" value="$saveMsg" /></td></tr>
 </table>
 $infoMsg
@@ -4088,7 +4473,7 @@ HTMLCODE;
 					break;
 
 				case 'insert':
-					$contents .= '<h4>Adding Webcam Listing</h4>';
+					$contents .= '<h4>' . esc_html__( 'Adding Webcam Listing', 'ppv-live-webcams' ) . '</h4>';
 
 					$error = '';
 
@@ -4123,7 +4508,7 @@ HTMLCODE;
 					}
 
 					if ( $error ) {
-						$contents .= 'Could not create webcam listing: ' . $error;
+						$contents .= esc_html__( 'Could not create webcam listing:', 'ppv-live-webcams' ) . ' ' . $error;
 					} else {
 						$contents .= __( 'Room listing was successfully created!', 'ppv-live-webcams' );
 					}
@@ -4155,10 +4540,11 @@ HTMLCODE;
 
 			$webcamsCount = count( $webcams );
 
-			$contents .= '<h4>Webcams List (' . $webcamsCount . '/' . ( esc_html( $options['studioWebcams'] ) ? esc_html( $options['studioWebcams'] ) : '&infin;' ) . ')</h4>';
+			/* translators: 1: number of webcams, 2: maximum allowed webcams */
+			$contents .= '<h4>' . sprintf( esc_html__( 'Webcams List (%1$s/%2$s)', 'ppv-live-webcams' ), $webcamsCount, ( esc_html( $options['studioWebcams'] ) ? esc_html( $options['studioWebcams'] ) : '&infin;' ) ) . '</h4>';
 
 			if ( $webcamsCount ) {
-				$contents .= '<table class="ui table celled striped"><thead><tr><th>Webcam</th><th>Status</th><th>Performer(s)</th></tr></thead>';
+				$contents .= '<table class="ui table celled striped"><thead><tr><th>' . esc_html__( 'Webcam', 'ppv-live-webcams' ) . '</th><th>' . esc_html__( 'Status', 'ppv-live-webcams' ) . '</th><th>' . esc_html__( 'Performer(s)', 'ppv-live-webcams' ) . '</th></tr></thead>';
 
 				foreach ( $webcams as $webcam ) {
 
@@ -4181,7 +4567,7 @@ HTMLCODE;
 
 				$contents .= '</table>';
 			} else {
-				$contents .= 'Studio has no webcam listings, yet.';
+				$contents .= esc_html__( 'Studio has no webcam listings, yet.', 'ppv-live-webcams' );
 			}
 
 			if ( ! $options['studioWebcams'] || $webcamsCount < $options['studioWebcams'] ) {
@@ -4191,10 +4577,11 @@ HTMLCODE;
 						'view' => 'add',
 					),
 					$this_page
-				) . '" 	class="ui button">Add Room</a> Create a new webcam room listing.</p>';
+				) . '" 	class="ui button">' . esc_html__( 'Add Room', 'ppv-live-webcams' ) . '</a> ' . esc_html__( 'Create a new webcam room listing.', 'ppv-live-webcams' ) . '</p>';
 			}
 		} else {
-			$contents .= '<p><a href="' . add_query_arg( array( 'tab' => 'webcams' ), $this_page ) . '" class="ui button secondary">View Your Room List</a></p>';
+			$room_list_url = remove_query_arg( array( 'view' ), add_query_arg( array( 'tab' => 'webcams' ), $this_page ) );
+			$contents .= '<p><a href="' . esc_url( $room_list_url ) . '" class="ui button secondary">' . esc_html__( 'View Your Room List', 'ppv-live-webcams' ) . '</a></p>';
 		}
 
 		/*
@@ -4428,12 +4815,52 @@ background-color: #EEE;
 		// semantic ui : performer dashboard
 		self::enqueueUI();
 		$htmlCode = '';
+		$htmlCode .= '<style>
+		.performerDashboardToolbar{position:sticky;top:0;z-index:30;margin-bottom:1rem;}
+		.performerDashboardToolbar .segments{box-shadow:none;}
+		.performerDashboardToolbar .ui.segment{margin-bottom:0 !important;border-bottom-left-radius:0;border-bottom-right-radius:0;}
+		.performerDashboardToolbar .performerDashboardThumb{width:88px;height:88px;object-fit:cover;}
+		.performerDashboardToolbar .performerDashboardMeta,.performerDashboardToolbar .performerDashboardStats{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center;}
+		.performerDashboardToolbar .performerDashboardStats{margin-top:.5rem;}
+		.performerDashboardToolbar .performerDashboardActions{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end;}
+		.performerDashboardToolbar .performerDashboardActions .ui.button{margin:0;}
+		.performerDashboardToolbar .performerDashboardRoomLink{word-break:break-all;display:block;margin-top:.35rem;}
+		.performerRoomPicker{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-top:1rem;}
+		.performerRoomCard .header .ui.label{margin-left:.5rem;vertical-align:middle;}
+		.performerRoomCard .meta{margin-top:.5rem !important;display:flex;flex-wrap:wrap;gap:.35rem;}
+		.performerRoomCard .description{margin-top:.75rem !important;min-height:2.5rem;}
+		.performerRoomCard .extra.content{display:flex;align-items:center;justify-content:space-between;gap:.75rem;}
+		.performerRoomCard .extra.content .ui.button{margin:0;}
+		.performerRoomThumbPlaceholder{display:flex;align-items:center;justify-content:center;height:88px;background:rgba(0,0,0,.03);border-radius:.5rem;}
+		#vwsGoLivePanel{scroll-margin-top:6rem;}
+		.vwsTabsMenuSecondary{margin-top:.5rem !important;margin-bottom:1rem !important;}
+		.vwsTabsMenuSecondary .item{margin-bottom:.35rem;}
+		.vwsTabsMenuPrimary{margin-bottom:0 !important;}
+		.vwsTabsToggleButton{min-width:auto !important;}
+		.performerLiveGrid .column{display:flex;flex-direction:column;}
+		.performerLiveGrid .column > .ui.segment:last-child{flex:1;}
+		.performerLiveSummary .ui.list .item{padding:.35rem 0;}
+		.performerModeBadgeList{display:flex;flex-wrap:wrap;gap:.35rem;}
+		.performerSetupAccordion .content{padding-top:0.5rem !important;}
+		.performerSetupActions{margin-top:1rem;display:flex;justify-content:flex-end;}
+		.performerOverviewGrid .ui.segment{height:100%;}
+		.performerOverviewStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-top:1rem;}
+		.performerOverviewStats .ui.segment{margin:0;}
+		.performerOverviewActions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;}
+		.performerOverviewActions .ui.button{margin:0;}
+		.performerOverviewRoomUrl{display:block;margin-top:.6rem;word-break:break-all;font-size:.92rem;}
+		@media (max-width: 767px){
+			.performerDashboardToolbar{position:static;}
+			.performerDashboardToolbar .performerDashboardActions{justify-content:flex-start;}
+		}
+		</style>';
 
 		if ( $options['dashboardMessage'] ) {
 			$htmlCode .= '<div id="performerDashboardMessage" class="ui ' . $options['interfaceClass'] . ' segment">' . html_entity_decode( stripslashes( $options['dashboardMessage'] ) ) . '</div>';
 		}
 
 		$this_page = self::getCurrentURL();
+		$changeWebcam = sanitize_text_field( $_GET['changeWebcam'] ?? '' );
 
 		$htmlCode .= do_shortcode( '[videowhisper_account_records]' );
 
@@ -4470,7 +4897,7 @@ background-color: #EEE;
 
 			if ( ! $webcamSelected ) {
 				$selectWebcam = '';
-				$warnCode     .= 'This room post does not exist: #' . $selectWebcam;
+				$warnCode     .= esc_html__( 'This room post does not exist:', 'ppv-live-webcams' ) . ' #' . $selectWebcam;
 			} else {
 				$performerIDs = get_post_meta( $webcamSelected->ID, 'performerID', false );
 				if ( ! $performerIDs ) {
@@ -4479,16 +4906,17 @@ background-color: #EEE;
 
 				if ( $selectWebcam && $webcamSelected->post_author != $current_user->ID && ! in_array( $current_user->ID, $performerIDs ) ) {
 					$selectWebcam = '';
-					$warnCode     .= 'You are not performer in room: #' . $selectWebcam; }
+					$warnCode     .= esc_html__( 'You are not performer in room:', 'ppv-live-webcams' ) . ' #' . $selectWebcam; }
 
 				if ( $selectWebcam && $webcamSelected->post_type != $options['custom_post'] ) {
 					$selectWebcam = '';
-					$warnCode     .= 'This post is not a valid room type: #' . $selectWebcam . ': ' . $webcamSelected->post_type . '/' . $options['custom_post'] ; }
+					$warnCode     .= esc_html__( 'This post is not a valid room type:', 'ppv-live-webcams' ) . ' #' . $selectWebcam . ': ' . $webcamSelected->post_type . '/' . $options['custom_post'] ; }
 			}
 
 			if ( $selectWebcam ) {
 				update_user_meta( $current_user->ID, 'currentWebcam', $selectWebcam );
 				$postID = $selectWebcam;
+				$changeWebcam = '';
 			} else {
 				$htmlCode .= '<BR>' . __( 'Selected webcam listing is invalid.', 'ppv-live-webcams' ) . ' ' . $warnCode;
 			}
@@ -4508,7 +4936,7 @@ background-color: #EEE;
 		}
 
 		// ! manage webcams
-		if ( $selectWebcamList || ( $_GET['changeWebcam'] ?? '' ) ) {
+		if ( $selectWebcamList || $changeWebcam ) {
 			$htmlCode .= '<div id="performerWebcamsManage" class="ui ' . $options['interfaceClass'] . ' segment">';
 
 			$postID = ''; // select or manage
@@ -4548,13 +4976,20 @@ HTMLCODE;
 					$htmlCode .= '<h4>' . __( 'Adding Webcam Listing', 'ppv-live-webcams' ) . '</h4>';
 
 					$error = '';
+					$webcam_name = sanitize_text_field( wp_unslash( $_POST['webcam_name'] ?? '' ) );
+					$performersCSV = sanitize_text_field( wp_unslash( $_POST['performersCSV'] ?? '' ) );
 
-					$webcam_name = sanitize_text_field( $_POST['webcam_name'] );
+					if ( '' === $webcam_name ) {
+						$error = __( 'Room listing name is required.', 'ppv-live-webcams' );
+					}
 
 					global $wpdb;
-					$pid = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_title = '%s' AND post_type='" . $options['custom_post'] . "'", $webcam_name ) );
+					$pid = 0;
+					if ( ! $error ) {
+						$pid = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_title = %s AND post_type = %s", $webcam_name, sanitize_text_field( $options['custom_post'] ) ) );
+					}
 
-					if ( ! $pid ) {
+					if ( ! $error && ! $pid ) {
 						$post = array(
 							'post_name'   => sanitize_title_with_dashes( $webcam_name ),
 							'post_title'  => $webcam_name,
@@ -4569,7 +5004,7 @@ HTMLCODE;
 						update_post_meta( $pid, 'studioID', $current_user->ID );
 
 						// assign to performers
-						if ( $performersCSV = sanitize_text_field( $_POST['performersCSV'] ) ) {
+						if ( $performersCSV ) {
 							$selectedPerformers = array();
 
 							$performers = explode( ',', $performersCSV );
@@ -4650,26 +5085,50 @@ HTMLCODE;
 				if ( $webcamsCount ) {
 					$htmlCode     .= '<br>' . __( 'Rooms (webcam venue listings) you created or were granted access to broadcast:', 'ppv-live-webcams' );
 					$currentWebcam = get_user_meta( $current_user->ID, 'currentWebcam', true );
+					$htmlCode .= '<div class="performerRoomPicker">';
 
 					foreach ( $webcams as $webcam ) {
-						$htmlCode .= '<br><a class="ui button secondary" href="' . add_query_arg( array( 'selectWebcam' => $webcam->ID ), $this_page ) . '"><i class="ui icon users"></i><b>' . $webcam->post_title . '</b></a> ';
-
-						$htmlCode .=  '<label class="ui label basic">' .  get_post_meta( $webcam->ID, 'groupMode', true ) . '</label>';
+						$selectRoomUrl = add_query_arg( array( 'selectWebcam' => $webcam->ID, 'changeWebcam' => false, 'view' => false ), $this_page );
+						$roomMode = get_post_meta( $webcam->ID, 'groupMode', true );
+						$isCurrentRoom = ( (int) $currentWebcam === (int) $webcam->ID );
+						$roomThumb = get_the_post_thumbnail( $webcam->ID, array( 88, 88 ), array( 'class' => 'ui tiny rounded image performerDashboardThumb' ) );
+						if ( ! $roomThumb ) {
+							$roomThumb = '<div class="performerRoomThumbPlaceholder"><i class="large video icon"></i></div>';
+						}
+						$roomPerformers = '';
 
 						$performerIDs = get_post_meta( $webcam->ID, 'performerID', false );
 						if ( $performerIDs ) {
 							if ( count( $performerIDs ) ) {
 								foreach ( $performerIDs as $performerID ) {
 									$performer = get_userdata( $performerID );
-									$htmlCode .= ' <label class="ui label"><i class="ui icon users"></i>' . $performer->user_login . '</label>';
+									if ( $performer ) {
+										$roomPerformers .= '<span class="ui mini label"><i class="users icon"></i>' . esc_html( $performer->user_login ) . '</span>';
+									}
 								}
 							}
 						}
 
-						if ( $currentWebcam == $webcam->ID ) {
-							echo ' - ' . __( 'Selected', 'ppv-live-webcams' );
+						if ( ! $roomPerformers ) {
+							$roomPerformers = '<span class="ui mini basic label">' . __( 'Only you assigned', 'ppv-live-webcams' ) . '</span>';
 						}
+
+						$htmlCode .= '<div class="ui card performerRoomCard' . ( $isCurrentRoom ? ' teal' : '' ) . '">';
+						$htmlCode .= '<div class="content">';
+						$htmlCode .= $roomThumb;
+						$htmlCode .= '<div class="header">' . esc_html( $webcam->post_title ) . ( $isCurrentRoom ? '<span class="ui teal tiny label">' . __( 'Selected', 'ppv-live-webcams' ) . '</span>' : '' ) . '</div>';
+						$htmlCode .= '<div class="meta">';
+						if ( $roomMode ) {
+							$htmlCode .= '<span class="ui tiny basic label">' . esc_html( $roomMode ) . '</span>';
+						}
+						$htmlCode .= '<span class="ui tiny label">#' . intval( $webcam->ID ) . '</span>';
+						$htmlCode .= '</div>';
+						$htmlCode .= '<div class="description">' . $roomPerformers . '</div>';
+						$htmlCode .= '</div>';
+						$htmlCode .= '<div class="extra content"><span class="ui small text">' . ( $isCurrentRoom ? __( 'Current room', 'ppv-live-webcams' ) : __( 'Switch room', 'ppv-live-webcams' ) ) . '</span><a class="ui small primary button" href="' . esc_url( $selectRoomUrl ) . '"><i class="sign in icon"></i>' . ( $isCurrentRoom ? __( 'Open', 'ppv-live-webcams' ) : __( 'Use Room', 'ppv-live-webcams' ) ) . '</a></div>';
+						$htmlCode .= '</div>';
 					}
+					$htmlCode .= '</div>';
 				} else {
 					$htmlCode .= '<br>' . __( 'You do not have any active webcam room: one will be setup for you and selected.', 'ppv-live-webcams' ) . '<br>';
 					$postID    = self::webcamPost();
@@ -4682,7 +5141,7 @@ HTMLCODE;
 					}
 
 					if ( ! $postID ) {
-						$htmlCode .= 'Error: Could not setup a webcam post!';
+						$htmlCode .= esc_html__( 'Error: Could not setup a webcam post!', 'ppv-live-webcams' );
 					} else {
 						$htmlCode     .= '<b>' . $post->post_title . '</b> #' . $postID;
 						$webcamCreated = 1;
@@ -4701,7 +5160,8 @@ HTMLCODE;
 					}
 				}
 			} else {
-				$htmlCode .= '<p><a class="ui button" href="' . add_query_arg( array( 'changeWebcam' => 'select' ), $this_page ) . '">' . __( 'View Your Room List', 'ppv-live-webcams' ) . '</a></p>';
+				$room_list_url = remove_query_arg( array( 'view', 'selectWebcam' ), add_query_arg( array( 'changeWebcam' => 'select' ), $this_page ) );
+				$htmlCode .= '<p><a class="ui button" href="' . esc_url( $room_list_url ) . '">' . __( 'View Your Room List', 'ppv-live-webcams' ) . '</a></p>';
 			}
 
 			$htmlCode .= '</div>';
@@ -4724,7 +5184,12 @@ HTMLCODE;
 
 		// FEATURES
 		// ! edit room
-		if ( $_POST['setup'] ?? false ) {
+		$setupPosted = (bool) ( $_POST['setup'] ?? false );
+		if ( $setupPosted && ! ( isset( $_POST['vw_room_setup_nonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['vw_room_setup_nonce'] ) ), 'vw_room_setup_' . $postID ) ) ) {
+			$htmlCode   .= '<div class="ui warning message">' . esc_html__( 'Room setup was not saved: the form expired or was invalid. Reload the page and try again.', 'ppv-live-webcams' ) . '</div>';
+			$setupPosted = false;
+		}
+		if ( $setupPosted ) {
 
 			if ( isset($webcamPost) ) {
 				$webcamPost = get_post( $postID );
@@ -4739,7 +5204,10 @@ HTMLCODE;
 
 			// costPerMinute
 			if ( self::inList( $userkeys, $options['costPerMinute'] ) ) {
-				$costPerMinute = round( $_POST['costPerMinute'], 2 );
+				$costPerMinute = round( floatval( wp_unslash( $_POST['costPerMinute'] ?? 0 ) ), 2 );
+				if ( $costPerMinute <= 0 ) {
+					$costPerMinute = 0;
+				}
 
 				// check range
 				if ( $costPerMinute > 0 ) {
@@ -4756,7 +5224,10 @@ HTMLCODE;
 				}
 
 				// audio
-				$costPerMinuteAudio = round( $_POST['costPerMinuteAudio'], 2 );
+				$costPerMinuteAudio = round( floatval( wp_unslash( $_POST['costPerMinuteAudio'] ?? 0 ) ), 2 );
+				if ( $costPerMinuteAudio <= 0 ) {
+					$costPerMinuteAudio = 0;
+				}
 
 				// check range
 				if ( $costPerMinuteAudio > 0 ) {
@@ -4773,7 +5244,10 @@ HTMLCODE;
 				}
 
 				// text
-				$costPerMinuteText = round( $_POST['costPerMinuteText'], 2 );
+				$costPerMinuteText = round( floatval( wp_unslash( $_POST['costPerMinuteText'] ?? 0 ) ), 2 );
+				if ( $costPerMinuteText <= 0 ) {
+					$costPerMinuteText = 0;
+				}
 
 				// check range
 				if ( $costPerMinuteText > 0 ) {
@@ -4792,7 +5266,10 @@ HTMLCODE;
 
 			// costPerMinute
 			if ( self::inList( $userkeys, $options['costPerMinuteGroup'] ) ) {
-				$costPerMinute = round( $_POST['costPerMinuteGroup'], 2 );
+				$costPerMinute = round( floatval( wp_unslash( $_POST['costPerMinuteGroup'] ?? 0 ) ), 2 );
+				if ( $costPerMinute <= 0 ) {
+					$costPerMinute = 0;
+				}
 
 				// check range
 				if ( $costPerMinute > 0 ) {
@@ -4825,12 +5302,12 @@ HTMLCODE;
 			// uploadPicture
 			if ( self::inList( $userkeys, $options['uploadPicture'] ) ) {
 				if ( $filename = $_FILES['uploadPicture1']['tmp_name'] ) {
-					$htmlCode .= 'Processing picture upload... ';
+					$htmlCode .= esc_html__( 'Processing picture upload...', 'ppv-live-webcams' ) . ' ';
 
 					$ext     = strtolower( pathinfo( $_FILES['uploadPicture1']['name'], PATHINFO_EXTENSION ) );
 					$allowed = array( 'jpg', 'jpeg', 'png', 'gif' );
 					if ( ! in_array( $ext, $allowed ) ) {
-						return 'Unsupported file extension!';
+						return __( 'Unsupported file extension!', 'ppv-live-webcams' );
 					}
 
 					list($width, $height) = getimagesize( $filename );
@@ -4858,7 +5335,7 @@ HTMLCODE;
 
 						$errorUp = self::handle_upload( $_FILES['uploadPicture1'], $destination ); // handle trough wp_handle_upload()
 						if ( $errorUp ) {
-							$htmlCode .= '<br>' . 'Error uploading ' . esc_html( $filename . ':' . $errorUp );
+							$htmlCode .= '<br>' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $filename . ':' . $errorUp );
 						}
 
 						if ( file_exists( $destination ) ) {
@@ -5015,15 +5492,19 @@ HTMLCODE;
 			if ( self::inList( $userkeys, $options['banCountries'] ) ) {
 				$banCountries = sanitize_text_field( $_POST['banCountries'] );
 
-				$banLocations = str_getcsv( $banCountries, ',' );
+				$banLocations = array();
+				if ( '' !== $banCountries ) {
+					$banLocations = str_getcsv( $banCountries, ',', '"', '\\' );
+				}
 
 				delete_post_meta( $postID, 'vw_banCountries' );
 
 				if ( is_array( $banLocations ) ) {
 					if ( ! empty( $banLocations ) ) {
 						foreach ( $banLocations as $value ) {
-							if ( trim( $value ) ) {
-											add_post_meta( $postID, 'vw_banCountries', trim( $value ) );
+							$location = trim( (string) $value );
+							if ( '' !== $location ) {
+											add_post_meta( $postID, 'vw_banCountries', $location );
 							}
 						}
 					}
@@ -5045,22 +5526,24 @@ HTMLCODE;
 			// accessPrice
 			if ( isset($options['accessPrice']) ) if ( self::inList( $userkeys, $options['accessPrice'] ) ) {
 
-				$accessPrice = round( $_POST['accessPrice'] ?? 0, 2 );
+				$accessPrice    = round( $_POST['accessPrice'] ?? 0, 2 );
+				$accessDuration = absint( $_POST['accessDuration'] ?? 0 );
 				update_post_meta( $postID, 'vw_accessPrice', $accessPrice );
+				update_post_meta( $postID, 'vw_accessDuration', $accessDuration );
 
 				if ( class_exists( 'VWpaidMembership' ) ) {
 					// var_dump($webcamPost);
 
 					if (!isset($webcamPost)) $webcamPost = get_post( $postID );
-					\VWpaidMembership::contentEdit( $webcamPost, array( 'price' => $accessPrice ) );
+					\VWpaidMembership::contentEdit( $webcamPost, array( 'price' => $accessPrice, 'priceExpire' => $accessDuration ) );
 
 				} else {
 					// mycred
 					$mCa = array(
 						'status'       => 'enabled',
 						'price'        => $accessPrice,
-						'button_label' => 'Buy Access Now', // default button label
-						'expire'       => 0, // default no expire
+						'button_label' => __( 'Buy Access Now', 'ppv-live-webcams' ), // default button label
+						'expire'       => $accessDuration, // 0 is lifetime access
 					);
 
 					if ( $accessPrice ) {
@@ -5189,6 +5672,8 @@ HTMLCODE;
 				$mode = sanitize_text_field( $_POST['groupMode'] ?? '' );
 			}
 
+			$modeRoomInterface = '';
+
 			// mode & parameters
 			if ( is_array( $options['groupModes'] ) && $mode ) {
 				foreach ( $options['groupModes'] as $groupMode => $modeParameters ) {
@@ -5220,8 +5705,20 @@ HTMLCODE;
 						update_post_meta( $postID, 'groupMode', $groupMode );
 						update_post_meta( $postID, 'groupParameters', $modeParameters );
 
+						foreach ( array( 'interface', 'roomInterface' ) as $interfaceKey ) {
+							if ( empty( $modeParameters[ $interfaceKey ] ) ) {
+								continue;
+							}
+
+							$interfaceCandidate = sanitize_key( $modeParameters[ $interfaceKey ] );
+							if ( in_array( $interfaceCandidate, array( 'html5app', 'html5', 'webcamapp', 'flash' ), true ) ) {
+								$modeRoomInterface = $interfaceCandidate;
+								break;
+							}
+						}
+
 						//mode parameters on login
-						foreach ( array( 'room_random', 'requests_disable', 'room_private', 'calls_only', 'group_disabled', 'room_slots', 'room_conference', 'conference_auto', 'room_audio', 'room_text', 'vw_presentationMode', 'h5v_audio', 'party', 'party_reserved', 'stream_record', 'stream_record_all', 'stream_record_private' ) as $meta ) {
+						foreach ( array( 'room_random', 'requests_disable', 'room_private', 'calls_only', 'group_disabled', 'room_slots', 'room_conference', 'conference_auto', 'room_audio', 'room_text', 'vw_presentationMode', 'h5v_audio', 'party', 'party_reserved', 'stream_record', 'stream_record_all', 'stream_record_private', 'webcamAppView' ) as $meta ) {
 							if ( array_key_exists( $meta, $modeParameters ) ) {
 								update_post_meta( $postID, $meta, $modeParameters[ $meta ] );
 								if ($options['debugMode']) $htmlCode .= '<BR> - ' . $meta . ': ' . $modeParameters[ $meta ];
@@ -5244,10 +5741,10 @@ HTMLCODE;
 				update_post_meta( $postID, 'groupMode', $mode ? $mode : __( 'Free', 'ppv-live-webcams' ) );
 			}
 
-			// room interface: defaults
-			$roomInterface = 'html5app';
+			// room interface: room mode preset takes priority when provided.
+			$roomInterface = $modeRoomInterface ? $modeRoomInterface : 'html5app';
 
-			if ( $options['webrtc'] ) {
+			if ( ! $modeRoomInterface && $options['webrtc'] ) {
 				$agent   = $_SERVER['HTTP_USER_AGENT'];
 				$Android = stripos( $agent, 'Android' );
 				$iOS     = ( strstr( $agent, 'iPhone' ) || strstr( $agent, 'iPod' ) || strstr( $agent, 'iPad' ) );
@@ -5256,8 +5753,8 @@ HTMLCODE;
 				}
 			}
 
-			// or selected
-			if ( isset( $_POST['roomInterface'] ) ) {
+			// If mode preset does not set interface, allow manual selection.
+			if ( ! $modeRoomInterface && isset( $_POST['roomInterface'] ) ) {
 				$roomInterface = sanitize_text_field( $_POST['roomInterface'] );
 			}
 
@@ -5389,7 +5886,8 @@ HTMLCODE;
 		$hideRoomFeatures = false;
 
 		if ( !$webcamPost ) {
-			$htmlCode .= '<div class="ui inverted red segment">ERROR: "Current ' . $options['custom_post'] . '" post not found: #' . $postID . '.';
+			/* translators: 1: room post type, 2: post ID */
+			$htmlCode .= '<div class="ui inverted red segment">' . esc_html( sprintf( __( 'ERROR: "Current %1$s" post not found: #%2$s.', 'ppv-live-webcams' ), $options['custom_post'], $postID ) );
 
 			$args = array(
 				'post_type'      => sanitize_text_field( $options['custom_post'] ),
@@ -5401,22 +5899,23 @@ HTMLCODE;
 			if ( count( $rooms ) ) {
 				$webcamPost = $rooms[0];
 				update_user_meta( $current_user->ID, 'currentWebcam', $webcamPost->ID );
-				$htmlCode .= '</br>A room was found and set as current: #' . $webcamPost->ID;
+				$htmlCode .= '</br>' . esc_html__( 'A room was found and set as current:', 'ppv-live-webcams' ) . ' #' . $webcamPost->ID;
 			}
 
 			if ( $options['performerWebcams'] )
 			$htmlCode .= '<br><a class="ui icon right labeled button" href="' . add_query_arg( array( 'changeWebcam' => 1 ), $this_page ) . '"> <i class="sync icon"></i> ' . __( 'My Rooms', 'ppv-live-webcams' ) . '</a> ';
 
-			$htmlCode .= '</br>If issue persists, contact administrator to troubleshoot!</div>';
+			$htmlCode .= '</br>' . esc_html__( 'If issue persists, contact administrator to troubleshoot!', 'ppv-live-webcams' ) . '</div>';
 
 			$hideRoomFeatures = true;
 			return $htmlCode;
 		}
 
-		$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' segment"><h4 class="ui ' . $options['interfaceClass'] . ' header"> <i class="user circle icon"></i>' . ucwords($options['custom_post']). ' '. __( 'Room', 'ppv-live-webcams' ) . ': ' . $webcamPost->post_title . '</h4>';
+		$htmlCode .= '<div id="vwsGoLivePanel" class="ui ' . $options['interfaceClass'] . ' segment performerDashboardLivePanel"><h4 class="ui ' . $options['interfaceClass'] . ' header"> <i class="user circle icon"></i>' . ucwords($options['custom_post']). ' '. __( 'Room', 'ppv-live-webcams' ) . ': ' . $webcamPost->post_title . '</h4>';
 
 		if ( $webcamPost->post_status != 'publish' ) {
-			$htmlCode .= '<div class="ui inverted red segment">ERROR: Webcam room post is not accessible. Status is "' . $webcamPost->post_status . '" and should be "publish". Contact administrator to publish room or select a different room!</div>';
+			/* translators: %s: current post status */
+			$htmlCode .= '<div class="ui inverted red segment">' . esc_html( sprintf( __( 'ERROR: Webcam room post is not accessible. Status is "%s" and should be "publish". Contact administrator to publish room or select a different room!', 'ppv-live-webcams' ), $webcamPost->post_status ) ) . '</div>';
 		}
 
 		if ( $webcamPost->post_type != $options['custom_post'] ) {
@@ -5426,10 +5925,13 @@ HTMLCODE;
 				$warnCode .= '<br><a class="ui icon right labeled button" href="' . add_query_arg( array( 'changeWebcam' => 1 ), $this_page ) . '"> <i class="sync icon"></i> ' . __( 'My Rooms', 'ppv-live-webcams' ) . '</a> ';
 			}
 
-			$htmlCode .= '<div class="ui inverted red segment">ERROR: Currently selected webcam room post is not of correct type. Type is "' . $webcamPost->post_type . '" and should be "' . $options['custom_post'] . '". As administrator changed room types, select a different room! ' . $warnCode . '</div>';
+			/* translators: 1: current post type, 2: expected post type */
+			$htmlCode .= '<div class="ui inverted red segment">' . esc_html( sprintf( __( 'ERROR: Currently selected webcam room post is not of correct type. Type is "%1$s" and should be "%2$s". As administrator changed room types, select a different room!', 'ppv-live-webcams' ), $webcamPost->post_type, $options['custom_post'] ) ) . ' ' . $warnCode . '</div>';
 
 			$hideRoomFeatures = true;
 		}
+
+		$htmlCode .= '<div class="ui stackable grid performerLiveGrid"><div class="ten wide column performerLiveControls">';
 
 		// ! form: group mode
 		$CPM     = get_post_meta( $postID, 'vw_costPerMinute', true );
@@ -5449,7 +5951,7 @@ HTMLCODE;
 
 				foreach ( $options['groupModes'] as $groupMode => $modeParameters ) {
 					$htmlCode .= '<tr><td>';
-					$htmlCode .= '<a href="' . add_query_arg( 'livemode', $groupMode, $this_page ) . '" class="ui icon right labeled button fluid" > ' . $groupMode . ' <i class="play icon"></i></a> </td><td> <small>' . stripslashes( $modeParameters['description'] ) . '</small> ';
+					$htmlCode .= '<a href="' . esc_url( add_query_arg( 'livemode', $groupMode, $this_page ) ) . '" class="ui icon right labeled button fluid" > ' . $groupMode . ' <i class="play icon"></i></a> </td><td> <small>' . stripslashes( $modeParameters['description'] ) . '</small> ';
 					if ( $modeParameters['cpm'] ) {
 						$htmlCode .= '<small> ' . __( 'Paid Mode', 'ppv-live-webcams' ) . ': ' . $modeParameters['cpm'] . htmlspecialchars( $options['currencypm'] ) . '</small>';
 					}
@@ -5502,7 +6004,7 @@ HTMLCODE;
 				}
 				$modeCode .= '</SELECT> ' . __( 'Room Mode', 'ppv-live-webcams' ) . ': ' . __( 'Select group mode presets for your new session in this room, before going live.', 'ppv-live-webcams' ) . '</div>';
 			} else {
-				$htmlCode .= 'No chat modes defined.';
+				$htmlCode .= esc_html__( 'No chat modes defined.', 'ppv-live-webcams' );
 			}
 
 			if ( ! $options['presentation'] && self::collaborationMode( $postID, $options ) ) {
@@ -5546,21 +6048,8 @@ HTMLCODE;
 				*/
 			}
 
-			// Flash
-			if ( $options['webrtc'] < 5 ) {
-				if ( ! $iOS && ! $Android ) {
-					if ( ! $roomInterface ) {
-						$roomInterface = 'flash';
-					}
-
-					$interfaceCode .= '<OPTION value="flash" ' . ( $roomInterface == 'flash' ? 'selected' : '' ) . '>' . __( 'Flash', 'ppv-live-webcams' ) . '</OPTION>';
-					$interfaceInfo .= '<br> * ' . __( 'Flash PC interface is and older legacy app that supports presentation mode, streaming with group chat, 2 way videochat, tips. Mobile users will get the HTML5 Streaming interface, with extra latency, if transcoding is available. Does not support latest chat modes and options available in HTML5 app.', 'ppv-live-webcams' );
-				} else {
-					$interfaceInfo .= '<br>Advanced PC interface is Flash based and not supported in mobile brosers.';
-				}
-			}
-
-			$interfaceCode .= '</SELECT> Room Interface: ' . __( 'Select room interface before going live. Also applies to clients.', 'ppv-live-webcams' );
+	
+			$interfaceCode .= '</SELECT> ' . __( 'Room Interface:', 'ppv-live-webcams' ) . ' ' . __( 'Select room interface before going live. Also applies to clients.', 'ppv-live-webcams' );
 			$interfaceCode .= '<div class="ui small basic ' . $options['interfaceClass'] . ' segment">' . $interfaceInfo . '</div>';
 			$interfaceCode .= '</div>';
 
@@ -5624,12 +6113,72 @@ HTMLCODE;
 ';
 
 		}
-		if ( ! get_post_meta( $postID, 'hasSnapshot', true ) && ! get_post_meta( $postID, 'hasPicture', true ) ) {
-			$htmlCode .= '<div class="ui segment secondary">' . __( 'This room can not currently show in room list as it does not have a snapshot or picture. Rooms show in list after first broadcast only with a listing image. Broadcast camera for about a minute to generate a snapshot or upload a room picture!', 'ppv-live-webcams' ) . '</div>';
-		}
+			$currentGroupMode = get_post_meta( $postID, 'groupMode', true );
+			$currentModeParameters = is_array( $options['groupModes'] ?? null ) ? ( $options['groupModes'][ $currentGroupMode ] ?? array() ) : array();
+			$currentModeDescription = trim( stripslashes( (string) ( $currentModeParameters['description'] ?? '' ) ) );
+			$currentInterface = get_post_meta( $postID, 'roomInterface', true );
+			if ( ! $currentInterface ) {
+				$currentInterface = 'html5app';
+			}
+			$currentInterfaceLabel = 'webcamapp' === $currentInterface ? __( 'Simple (Webcam App)', 'ppv-live-webcams' ) : __( 'Advanced (HTML5 Videochat)', 'ppv-live-webcams' );
+			$currentPricingLabel = ! empty( $currentModeParameters['cpm'] ) ? $currentModeParameters['cpm'] . htmlspecialchars( $options['currencypm'] ) : __( 'Free or room default pricing', 'ppv-live-webcams' );
+			$currentVisibilityLabel = self::is_true( get_post_meta( $postID, 'room_private', true ) ) ? __( 'Hidden from listings', 'ppv-live-webcams' ) : __( 'Listed publicly', 'ppv-live-webcams' );
+			$currentCheckins = get_post_meta( $postID, 'checkin', true );
+			if ( ! is_array( $currentCheckins ) ) {
+				$currentCheckins = array();
+			}
+			$modeBadges = array();
+			if ( self::is_true( $currentModeParameters['2way'] ?? false ) ) {
+				$modeBadges[] = __( 'Two-way', 'ppv-live-webcams' );
+			}
+			if ( self::is_true( $currentModeParameters['room_audio'] ?? false ) ) {
+				$modeBadges[] = __( 'Audio', 'ppv-live-webcams' );
+			}
+			if ( self::is_true( $currentModeParameters['room_text'] ?? false ) ) {
+				$modeBadges[] = __( 'Text', 'ppv-live-webcams' );
+			}
+			if ( self::is_true( $currentModeParameters['room_private'] ?? false ) ) {
+				$modeBadges[] = __( 'Private Room', 'ppv-live-webcams' );
+			}
+			if ( self::is_true( $currentModeParameters['room_random'] ?? false ) ) {
+				$modeBadges[] = __( 'Random Match', 'ppv-live-webcams' );
+			}
+			if ( self::is_true( $currentModeParameters['calls_only'] ?? false ) ) {
+				$modeBadges[] = __( 'Calls Only', 'ppv-live-webcams' );
+			}
 
-		$htmlCode .= '</div>
-			';
+			$htmlCode .= '</div><div class="six wide column performerLiveSummary">';
+			$htmlCode .= '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment"><h4 class="ui header"><i class="bolt icon"></i>' . __( 'Live Summary', 'ppv-live-webcams' ) . '</h4>';
+			$htmlCode .= '<div class="ui relaxed list">';
+			$htmlCode .= '<div class="item"><i class="marker icon"></i><div class="content"><div class="header">' . __( 'Current Mode', 'ppv-live-webcams' ) . '</div><div class="description">' . esc_html( $currentGroupMode ? $currentGroupMode : __( 'Not selected yet', 'ppv-live-webcams' ) ) . '</div></div></div>';
+			$htmlCode .= '<div class="item"><i class="desktop icon"></i><div class="content"><div class="header">' . __( 'Interface', 'ppv-live-webcams' ) . '</div><div class="description">' . esc_html( $currentInterfaceLabel ) . '</div></div></div>';
+			$htmlCode .= '<div class="item"><i class="wallet icon"></i><div class="content"><div class="header">' . __( 'Pricing', 'ppv-live-webcams' ) . '</div><div class="description">' . esc_html( $currentPricingLabel ) . '</div></div></div>';
+			$htmlCode .= '<div class="item"><i class="eye icon"></i><div class="content"><div class="header">' . __( 'Visibility', 'ppv-live-webcams' ) . '</div><div class="description">' . esc_html( $currentVisibilityLabel ) . '</div></div></div>';
+			$htmlCode .= '<div class="item"><i class="users icon"></i><div class="content"><div class="header">' . /* translators: %d: number of performers checked in during the current session */ __( 'Checked-in Performers', 'ppv-live-webcams' ) . '</div><div class="description">' . sprintf( __( '%d in current session list', 'ppv-live-webcams' ), count( $currentCheckins ) ) . '</div></div></div>';
+			$htmlCode .= '</div>';
+			$htmlCode .= '<div class="ui divider"></div>';
+			$htmlCode .= '<div class="performerOverviewActions"><a class="ui button" href="' . esc_url( get_permalink( $postID ) ) . '"><i class="external alternate icon"></i>' . __( 'Open Room', 'ppv-live-webcams' ) . '</a><a class="ui button" href="#" data-copy-url="' . esc_attr( get_permalink( $postID ) ) . '"><i class="copy outline icon"></i>' . __( 'Copy URL', 'ppv-live-webcams' ) . '</a></div>';
+			$htmlCode .= '</div>';
+			$htmlCode .= '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment"><h4 class="ui header"><i class="sliders horizontal icon"></i>' . __( 'Mode Details', 'ppv-live-webcams' ) . '</h4>';
+			if ( $currentModeDescription ) {
+				$htmlCode .= '<p>' . esc_html( $currentModeDescription ) . '</p>';
+			}
+			if ( $modeBadges ) {
+				$htmlCode .= '<div class="performerModeBadgeList">';
+				foreach ( $modeBadges as $modeBadge ) {
+					$htmlCode .= '<span class="ui mini label">' . esc_html( $modeBadge ) . '</span>';
+				}
+				$htmlCode .= '</div>';
+			} else {
+				$htmlCode .= '<div class="ui small basic message">' . __( 'This mode currently uses the room defaults without extra flags enabled.', 'ppv-live-webcams' ) . '</div>';
+			}
+			$htmlCode .= '</div>';
+
+			if ( ! get_post_meta( $postID, 'hasSnapshot', true ) && ! get_post_meta( $postID, 'hasPicture', true ) ) {
+				$htmlCode .= '<div class="ui warning segment">' . __( 'This room can not currently show in room list as it does not have a snapshot or picture. Broadcast camera for about a minute to generate a snapshot or upload a room picture.', 'ppv-live-webcams' ) . '</div>';
+			}
+
+			$htmlCode .= '</div></div></div>';
 
 		if ( $hideRoomFeatures ) {
 			return $htmlCode;
@@ -5761,9 +6310,7 @@ HTMLCODE;
 			$header['setup'] = __( 'Setup', 'ppv-live-webcams' );
 
 			$featuresCode = '';
-
-
-						$featuresCode .= '<tr><th colspan="2">' . __( 'Room Access & Monetization', 'ppv-live-webcams' ) . '</td></tr>';
+			$featuresCode .= self::dashboardSetupGroupMarker( __( 'Monetization & Access', 'ppv-live-webcams' ) );
 
 
 			// costPerMinute
@@ -5868,8 +6415,10 @@ HTMLCODE;
 
 			   //$client_tier         = get_user_meta( $userID, 'vw_client_subscription_' . $author->ID, true );
 
-			   	$optionsMP = get_option( 'VWpaidMembershipOptions' );
-			    $setupLink = ( $optionsMP['p_videowhisper_provider_subscriptions'] ? ' <a href="' . get_permalink( $optionsMP['p_videowhisper_provider_subscriptions'] ) . '"><i class="lock icon"></i>' . __( 'Setup Subscriptions', 'ppv-live-webcams' ) . '</a>' : '' );
+			   	$optionsMP                 = (array) get_option( 'VWpaidMembershipOptions' );
+				$subscriptions_page_id       = absint( $optionsMP['p_videowhisper_provider_subscriptions'] ?? 0 );
+				$subscriptions_page_permalink = $subscriptions_page_id ? get_permalink( $subscriptions_page_id ) : '';
+				$setupLink                   = $subscriptions_page_permalink ? ' <a href="' . esc_url( $subscriptions_page_permalink ) . '"><i class="lock icon"></i>' . __( 'Setup Subscriptions', 'ppv-live-webcams' ) . '</a>' : '';
 
 				if ($subscriptions && is_array($subscriptions))
 				{
@@ -5894,30 +6443,35 @@ HTMLCODE;
 				//MicroPayments
 				if ( class_exists( 'VWpaidMembership' ) ) {
 
-					$data = \VWpaidMembership::contentData( $postID);
-					$value = floatval( $data['price'] );
+					$data     = \VWpaidMembership::contentData( $postID);
+					$value    = floatval( $data['price'] );
+					$duration = absint( $data['priceExpire'] ?? 0 );
 
 				} else {
 
-						$value = get_post_meta( $postID, 'vw_accessPrice', true );
+						$value    = get_post_meta( $postID, 'vw_accessPrice', true );
+						$duration = absint( get_post_meta( $postID, 'vw_accessDuration', true ) );
 					}
 
 				} else {
-					$value = '';
+					$value    = '';
+					$duration = 0;
 				}
 
-if ( class_exists( 'VWpaidMembership' ) )
-{
-				$optionsMP = get_option( 'VWpaidMembershipOptions' );
-			    $setupLink = '<a href="' . add_query_arg( 'editID', intval( $postID ), get_permalink( $optionsMP['p_videowhisper_content_edit'] ) ) . '"><i class="edit icon"></i> ' . __( 'Setup Monetization', 'ppv-live-webcams' ) . '</a>';
+				$optionsMP = (array) get_option( 'VWpaidMembershipOptions' );
+				$currency  = esc_html( $optionsMP['currency'] ?? '' );
+				$durations = array( 0 => __( 'Lifetime access', 'ppv-live-webcams' ), 1 => __( '1 hour', 'ppv-live-webcams' ), 6 => __( '6 hours', 'ppv-live-webcams' ), 12 => __( '12 hours', 'ppv-live-webcams' ), 24 => __( '24 hours', 'ppv-live-webcams' ), 48 => __( '48 hours', 'ppv-live-webcams' ), 168 => __( '7 days', 'ppv-live-webcams' ) );
+				$durationOptions = '';
+				foreach ( $durations as $hours => $label ) {
+					$durationOptions .= '<option value="' . esc_attr( $hours ) . '" ' . selected( $duration, $hours, false ) . '>' . esc_html( $label ) . '</option>';
+				}
 
-			    $featuresCode .= '<tr><td' . __('>Access Price', 'ppv-live-webcams') . '</td><td>' . esc_html($value) . esc_html($optionsMP['currency']) .' ' . $setupLink . '</td></tr>';
-
-}
-else $featuresCode .= '<tr><td' . __('>Access Price', 'ppv-live-webcams') . '</td><td><input size=5 name="accessPrice" id="accessPrice" value="' . $value . '"><BR>' . __( 'Room access price. Leave 0 for free access.', 'ppv-live-webcams' ) . '</td></tr>';
+				$featuresCode .= '<tr><td>' . __( 'Room Ticket', 'ppv-live-webcams' ) . '</td><td><div class="ui right labeled input"><input size="5" name="accessPrice" id="accessPrice" value="' . esc_attr( $value ) . '"><div class="ui basic label">' . $currency . '</div></div> <select name="accessDuration" id="accessDuration" class="ui dropdown v-select">' . $durationOptions . '</select><br>' . __( 'Require a prepaid ticket before the videochat app is shown. Ticket time starts when it is bought; set price to 0 for a free room.', 'ppv-live-webcams' ) . '</td></tr>';
 
 
 			}
+
+			$featuresCode .= self::dashboardSetupGroupMarker( __( 'Privacy & Access Rules', 'ppv-live-webcams' ) );
 
 					// accessList
 			if ( self::inList( $userkeys, $options['accessList'] ) ) {
@@ -5936,7 +6490,7 @@ else $featuresCode .= '<tr><td' . __('>Access Price', 'ppv-live-webcams') . '</t
 			if ( self::inList( $userkeys, $options['accessPassword'] ) ) {
 				$value = $webcamPost->post_password;
 
-				$featuresCode .= '<tr><td>Access Password</td><td><input size=16 name="accessPassword" id="accessPassword" value="' . $value . '"><BR>Password to protect room page access. Leave blank to not require password.</td></tr>';
+				$featuresCode .= '<tr><td>' . esc_html__( 'Access Password', 'ppv-live-webcams' ) . '</td><td><input size=16 name="accessPassword" id="accessPassword" value="' . $value . '"><BR>' . esc_html__( 'Password to protect room page access. Leave blank to not require password.', 'ppv-live-webcams' ) . '</td></tr>';
 			}
 
 						// banCountries
@@ -5970,7 +6524,7 @@ else $featuresCode .= '<tr><td' . __('>Access Price', 'ppv-live-webcams') . '</t
 			}
 
 
-			$featuresCode .= '<tr><th colspan="2">' . __( 'Room Details', 'ppv-live-webcams' ) . '</td></tr>';
+			$featuresCode .= self::dashboardSetupGroupMarker( __( 'Preview & Media', 'ppv-live-webcams' ) );
 
 
 			// uploadPicture
@@ -5987,7 +6541,7 @@ else $featuresCode .= '<tr><td' . __('>Access Price', 'ppv-live-webcams') . '</t
 				}
 				if ( $thumbPicture ) {
 					if ( file_exists( $thumbPicture ) ) {
-						$picCode .= '<br>Picture Thumb: <a href="' . self::path2url( $thumbPicture ) . '?nocache=1" target="_picture">' . basename( $thumbPicture ) . '</a> ' . self::humanSize( filesize( $thumbPicture ) );
+						$picCode .= '<br>' . esc_html__( 'Picture Thumb:', 'ppv-live-webcams' ) . ' <a href="' . self::path2url( $thumbPicture ) . '?nocache=1" target="_picture">' . basename( $thumbPicture ) . '</a> ' . self::humanSize( filesize( $thumbPicture ) );
 					}
 				}
 
@@ -6010,12 +6564,12 @@ else $featuresCode .= '<tr><td' . __('>Access Price', 'ppv-live-webcams') . '</t
 				}
 				if ( $thumbSnapshot ) {
 					if ( file_exists( $thumbSnapshot ) ) {
-						$picCode .= '<br>Snapshot Thumb: <a href="' . self::path2url( $thumbSnapshot ) . '?nocache=1" target="_picture"> ' . basename( $thumbSnapshot ) . '</a> ' . self::humanSize( filesize( $thumbSnapshot ) );
+						$picCode .= '<br>' . esc_html__( 'Snapshot Thumb:', 'ppv-live-webcams' ) . ' <a href="' . self::path2url( $thumbSnapshot ) . '?nocache=1" target="_picture"> ' . basename( $thumbSnapshot ) . '</a> ' . self::humanSize( filesize( $thumbSnapshot ) );
 					}
 				}
 
 				if ( $avatar ) {
-					$picCode .= '<br>Performer Avatar: <a href="' . $avatar . '" target="_picture"> ' . $performer . ' #' . $performerID . '</a> ';
+					$picCode .= '<br>' . esc_html__( 'Performer Avatar:', 'ppv-live-webcams' ) . ' <a href="' . $avatar . '" target="_picture"> ' . $performer . ' #' . $performerID . '</a> ';
 				}
 
 					$featuresCode .= '<tr><td>' . __( 'Show', 'ppv-live-webcams' ) . '</td><td><select name="showImage" id="showImage" class="ui dropdown v-select">';
@@ -6038,6 +6592,8 @@ else $featuresCode .= '<tr><td' . __('>Access Price', 'ppv-live-webcams') . '</t
 				$featuresCode     .= '</select>' . '<BR>' . __( 'Show in listings that Lovense toy is active for this room.', 'ppv-live-webcams' ). '</td></tr>';
 
 			}
+
+			$featuresCode .= self::dashboardSetupGroupMarker( __( 'Listing Content & Discovery', 'ppv-live-webcams' ) );
 
 			// roomLabel
 			$vw_roomLabel = '';
@@ -6143,14 +6699,17 @@ else $featuresCode .= '<tr><td' . __('>Access Price', 'ppv-live-webcams') . '</t
 
 			$interfaceClass = $options['interfaceClass'];
 
+			$setupNonceField = wp_nonce_field( 'vw_room_setup_' . $postID, 'vw_room_setup_nonce', true, false );
+
 			if ( $featuresCode ) {
+				$setupContent = self::dashboardSetupAccordion( $featuresCode, $interfaceClass );
+				$groupedSectionsMsg = esc_html__( 'Use these grouped sections to update room pricing, privacy, preview media, and listing details without losing any of the existing room controls.', 'ppv-live-webcams' );
 				$content['setup'] = <<<HTMLCODE
 <form method="post" enctype="multipart/form-data" action="$this_page" name="adminForm" class="ui $interfaceClass form w-actionbox">
 <h3 class="ui $interfaceClass header">$msg1</h3>
-<table class="ui $interfaceClass selectable striped table form">
-$featuresCode
-<tr><td></td><td><input class="ui button primary" type="submit" name="setup" id="setup" value="$msg2" /></td></tr>
-</table>
+<div class="ui info message">$groupedSectionsMsg</div>
+$setupContent
+<div class="ui basic segment performerSetupActions">$setupNonceField<input class="ui button primary" type="submit" name="setup" id="setup" value="$msg2" /></div>
 </form>
 
 HTMLCODE;
@@ -6211,6 +6770,23 @@ HTMLCODE;
 				$contentCode .= '<div class="ui ' . $options['interfaceClass'] . ' form"><form method="post" enctype="multipart/form-data" action="' . $this_page . '" name="profileForm" class="w-actionbox">';
 
 				$contentCode .= '<h3 class="ui ' . $options['interfaceClass'] . ' header">' . ucwords($options['custom_post']). ' '.  __( 'Room Listing Profile', 'ppv-live-webcams' ) . '</H3> ' . __( 'These details will show on webcam room page (under videochat interface).', 'ppv-live-webcams' );
+
+				$profileFieldCount = count( $options['profileFields'] );
+				$filterFieldCount  = 0;
+				$matchFieldCount   = 0;
+				foreach ( $options['profileFields'] as $profileParameters ) {
+					if ( ! empty( $profileParameters['filter'] ) ) {
+						$filterFieldCount++;
+					}
+					if ( ! empty( $profileParameters['match'] ) ) {
+						$matchFieldCount++;
+					}
+				}
+
+				$contentCode .= '<div class="ui info message"><strong>' . __( 'Configured profile fields in use', 'ppv-live-webcams' ) . ':</strong> '
+					. sprintf( /* translators: 1: number of active profile fields, 2: number of listing filters, 3: number of matchmaking fields */ __( '%1$d active fields, %2$d listing filters, %3$d matchmaking fields.', 'ppv-live-webcams' ), $profileFieldCount, $filterFieldCount, $matchFieldCount )
+					. ( empty( $options['match'] ) ? ' ' . __( 'Matchmaking-specific fields are currently hidden because random matching is disabled.', 'ppv-live-webcams' ) : '' )
+					. '</div>';
 
 				$contentCode .= '<div class="ui divider" /></div>';
 
@@ -6314,10 +6890,9 @@ HTMLCODE;
 						region: jQuery("#" + fieldName + "_region").val(),
 					};
 
-					if (level == "continent" || level == "country") 
+					if (level == "continent" || level == "country")
 					jQuery.post("' . $ajaxurlLocation . '", data, function(response) {
 						if (response) jQuery("#" + fieldName + "_container").html(response);
-						console.log(response, response.countries);
 					});
 
 					//update hidden field
@@ -6376,7 +6951,7 @@ HTMLCODE;
 							}
 							else {
 								if (is_string($_POST[ $fieldName ]))  update_post_meta( $postID, 'vwf_' . $fieldName, wp_kses( $_POST[ $fieldName ], $allowedtags ) );
-								else $contentCode .= '* Warning: Invalid content for field ' . $fieldName . ' of type ' . $parameters['type'];
+								else $contentCode .= '* ' . sprintf( /* translators: 1: field name, 2: field type */ esc_html__( 'Warning: Invalid content for field %1$s of type %2$s', 'ppv-live-webcams' ), esc_html( $fieldName ), esc_html( $parameters['type'] ) );
 							}
 						}
 					}
@@ -6410,7 +6985,7 @@ HTMLCODE;
 					// form
 					switch ( $parameters['type'] ) {
 
-						case 'location';
+						case 'location':
 						$continentValue = get_post_meta( $postID, 'vwf_' . $fieldName . '_continent', true );
 						$countryValue   = get_post_meta( $postID, 'vwf_' . $fieldName . '_country', true );
 						$regionValue    = get_post_meta( $postID, 'vwf_' . $fieldName . '_region', true );
@@ -6438,7 +7013,7 @@ HTMLCODE;
 
 						break;
 
-						case 'continent';
+						case 'continent':
 						$contentCode .= '<div class="ui fluid search selection dropdown v-select">
 						<input type="hidden" name="' . $fieldName . '" id="' . $fieldName . '" value="' . esc_attr($fieldValue). '"  >
 						<i class="dropdown icon"></i>
@@ -6450,7 +7025,7 @@ HTMLCODE;
 						$contentCode .= '</div></div>';
 						break;
 
-						case 'country';
+						case 'country':
 						$contentCode .= '<div class="ui fluid search selection dropdown v-select">
 						<input type="hidden" name="' . $fieldName . '" id="' . $fieldName . '" value="' . esc_attr($fieldValue). '"  >
 						<i class="dropdown icon"></i>
@@ -6463,7 +7038,7 @@ HTMLCODE;
 						$contentCode .= '</div></div>';
 						break;
 
-						case 'region';
+						case 'region':
 						$contentCode .= '<div class="ui fluid search selection dropdown v-select">
 						<input type="hidden" name="' . $fieldName . '" id="' . $fieldName . '" value="' . esc_attr($fieldValue). '"  >
 						<i class="dropdown icon"></i>
@@ -6477,7 +7052,7 @@ HTMLCODE;
 						$contentCode .= '</div></div>';
 						break;
 
-						case 'language';
+						case 'language':
 						$contentCode .= '<div class="ui fluid search multiple selection dropdown v-select">
   <input type="hidden" name="' . $fieldName . '" id="' . $fieldName . '" value="' . esc_attr( implode(',', $fieldValue) ). '"  >
   <i class="dropdown icon"></i>
@@ -6489,11 +7064,11 @@ HTMLCODE;
 						$contentCode .= '</div></div>';
 						break;
 
-						case 'text';
-							$contentCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . $fieldValue . '">';
+						case 'text':
+							$contentCode .= '<INPUT type="text" size="72" name="' . $fieldName . '" id="' . $fieldName . '" value="' . esc_attr( $fieldValue ) . '">';
 						break;
 
-						case 'textarea';
+						case 'textarea':
 							// $contentCode .= '<TEXTAREA type="text" rows="3" cols="70" name="'. $fieldName . '" id="'. $fieldName . '">' .$fieldValue. '</TEXTAREA>';
 
 							ob_start();
@@ -6512,7 +7087,7 @@ HTMLCODE;
 
 						break;
 
-						case 'select';
+						case 'select':
 							$contentCode .= '<SELECT class="ui dropdown search clearable v-select" name="' . $fieldName . '" id="' . $fieldName . '">';
 							$contentCode .= '<OPTION value="" ' . ( ! $fieldValue ? 'selected' : '' ) . '> - </OPTION>';
 
@@ -6523,7 +7098,7 @@ HTMLCODE;
 							$contentCode .= '</SELECT>';
 						break;
 
-						case 'multiselect';
+						case 'multiselect':
 							$contentCode .= '<SELECT MULTIPLE class="ui dropdown multiple search v-select" name="' . $fieldName . '[]" id="' . $fieldName . '" >';
 							foreach ( $fieldOptions as $fieldOption ) {
 								$contentCode .= '<OPTION value="' . htmlspecialchars( stripslashes( $fieldOption ) ) . '" ' . ( in_array( $fieldOption, $fieldValue ) ? 'selected' : '' ) . '>' . htmlspecialchars( $fieldOption ) . '</OPTION>';
@@ -6533,7 +7108,7 @@ HTMLCODE;
 							//$contentCode .= implode ( ', ', $fieldValue );
 						break;
 
-						case 'checkboxes';
+						case 'checkboxes':
 							foreach ( $fieldOptions as $fieldOption ) {
 								$contentCode .= '<div class="field"><div class="ui toggle checkbox">
   <input type="checkbox" name="' . $fieldName . '[]" value="' . htmlspecialchars( stripslashes( $fieldOption ) ) . '" ' . ( in_array( $fieldOption, $fieldValue ) ? 'checked' : '' ) . '>
@@ -6680,8 +7255,6 @@ HTMLCODE;
 					}
 
 					$contentCode .= '<p>' . __( 'Multiple profile videos can show on webcam listing page. Each listing has own videos.', 'ppv-live-webcams' ) . '</p>';
-
-					$contentCode .= do_shortcode( "[videowhisper_postvideos_process path=\"$dir\" prefix=\"\" post=\"$postID\"]" );
 
 					$contentCode .= do_shortcode( "[videowhisper_postvideos path=\"$dir\" prefix=\"\" post=\"$postID\"]" );
 
@@ -7157,10 +7730,10 @@ HTMLCODE;
 
 							$sPost = get_post( abs( $selectedInt ) );
 							if ( ! $sPost ) {
-								return 'Post not found!';
+								return __( 'Post not found!', 'ppv-live-webcams' );
 							}
 							if ( $sPost->post_author != $current_user->ID ) {
-								return 'Not your post!';
+								return __( 'Not your post!', 'ppv-live-webcams' );
 							}
 
 							if ( $selectedInt > 0 ) {
@@ -7226,8 +7799,8 @@ HTMLCODE;
 							$content['assets'] .= '<table class="ui celled striped table ' . $options['interfaceClass'] . '">
 <thead>
     <tr>
-    <th> Select </th>
-    <th>Asset</th>
+    <th>' . esc_html__( 'Select', 'ppv-live-webcams' ) . '</th>
+    <th>' . esc_html__( 'Asset', 'ppv-live-webcams' ) . '</th>
     </tr>
 </thead>
 <tbody>';
@@ -7239,8 +7812,8 @@ HTMLCODE;
 
 								$content['assets'] .= '<td>
 					<select class="ui ' . $options['interfaceClass'] . ' dropdown" id="selectedAssets" name="selectedAssets[]">
-  <option value="' . get_the_id() . '" ' . ( in_array( get_the_id(), $contentIDs ) ? 'selected' : '' ) . '>Show</option>
-  <option value="-' . get_the_id() . '" ' . ( ! in_array( get_the_id(), $contentIDs ) ? 'selected' : '' ) . '>Hide</option>
+  <option value="' . get_the_id() . '" ' . ( in_array( get_the_id(), $contentIDs ) ? 'selected' : '' ) . '>' . esc_html__( 'Show', 'ppv-live-webcams' ) . '</option>
+  <option value="-' . get_the_id() . '" ' . ( ! in_array( get_the_id(), $contentIDs ) ? 'selected' : '' ) . '>' . esc_html__( 'Hide', 'ppv-live-webcams' ) . '</option>
 </select>
 		</td>';
 
@@ -7268,7 +7841,7 @@ HTMLCODE;
 
 							wp_reset_postdata();
 										else :
-											$content['assets'] .= 'You have no digital assets to list for this room.';
+											$content['assets'] .= esc_html__( 'You have no digital assets to list for this room.', 'ppv-live-webcams' );
 											endif;
 
 										// end products list
@@ -7301,10 +7874,10 @@ HTMLCODE;
 
 							$sPost = get_post( abs( $selectedInt ) );
 							if ( ! $sPost ) {
-								return 'Post not found!';
+								return __( 'Post not found!', 'ppv-live-webcams' );
 							}
 							if ( $sPost->post_author != $current_user->ID ) {
-								return 'Not your post!';
+								return __( 'Not your post!', 'ppv-live-webcams' );
 							}
 
 							if ( $selectedInt > 0 ) {
@@ -7366,8 +7939,8 @@ HTMLCODE;
 							$content['products'] .= '<table class="ui celled striped table ' . $options['interfaceClass'] . '">
 <thead>
     <tr>
-    <th> Select </th>
-    <th>Asset</th>
+    <th>' . esc_html__( 'Select', 'ppv-live-webcams' ) . '</th>
+    <th>' . esc_html__( 'Asset', 'ppv-live-webcams' ) . '</th>
     </tr>
 </thead>
 <tbody>';
@@ -7379,8 +7952,8 @@ HTMLCODE;
 
 								$content['products'] .= '<td>
 					<select class="ui ' . $options['interfaceClass'] . ' dropdown" id="selected" name="selected[]">
-  <option value="' . get_the_id() . '" ' . ( in_array( get_the_id(), $productIDs ) ? 'selected' : '' ) . '>Show</option>
-  <option value="-' . get_the_id() . '" ' . ( ! in_array( get_the_id(), $productIDs ) ? 'selected' : '' ) . '>Hide</option>
+  <option value="' . get_the_id() . '" ' . ( in_array( get_the_id(), $productIDs ) ? 'selected' : '' ) . '>' . esc_html__( 'Show', 'ppv-live-webcams' ) . '</option>
+  <option value="-' . get_the_id() . '" ' . ( ! in_array( get_the_id(), $productIDs ) ? 'selected' : '' ) . '>' . esc_html__( 'Hide', 'ppv-live-webcams' ) . '</option>
 </select>
 		</td>';
 
@@ -7408,7 +7981,7 @@ HTMLCODE;
 
 							wp_reset_postdata();
 										else :
-											$content['products'] .= 'You have no products to list for this room.';
+											$content['products'] .= esc_html__( 'You have no products to list for this room.', 'ppv-live-webcams' );
 											endif;
 
 										// end products list
@@ -7458,10 +8031,8 @@ HTMLCODE;
 			}
 		}
 
-						// move this at bottom??
+						// extension point for additional performer dashboard sections
 						$htmlCode .= apply_filters( 'vw_plw_dashboard', '', $postID );
-
-					$htmlCode .= apply_filters( 'vw_plw_dashboard', '', $postID );
 
 		if ( $atts['include_css'] ) {
 			$htmlCode .= '<STYLE>' . html_entity_decode( stripslashes( $options['dashboardCSS'] ) ) . '</STYLE>';
@@ -7508,7 +8079,7 @@ if ( $fileRemove &&  wp_verify_nonce( $nonce, 'fileRemove' . $webcamPost->ID ) )
 	}
 	
 } else {
-	if ($fileRemove) $contentCode .= 'Invalid request!';
+	if ($fileRemove) $contentCode .= esc_html__( 'Invalid request!', 'ppv-live-webcams' );
 }
 
 //find chat log files of format  $dir . "/Log$day.html" and list with most recent first
@@ -7607,7 +8178,11 @@ $content['files'] = $contentCode;
 					*/
 
 		if ( $options['bans'] ?? false ) {
-			if ( $banRemove = sanitize_textarea_field( $_GET['banRemove'] ?? '' ) ) {
+			$banRemove = '';
+			if ( isset( $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'vw_ban_remove_' . $postID ) ) {
+				$banRemove = sanitize_textarea_field( wp_unslash( $_GET['banRemove'] ?? '' ) );
+			}
+			if ( $banRemove ) {
 				$active = 'bans';
 			}
 			$header['bans'] = __( 'Bans', 'ppv-live-webcams' );
@@ -7657,7 +8232,7 @@ $content['files'] = $contentCode;
 				$contentCode .= '<h3 class="ui header">' . __( 'Bans', 'ppv-live-webcams' ) . '</h3>' . $banInfo;
 			if ( $bans ) {
 				foreach ( $bans as $ban ) {
-					$contentCode .= '- ' . $ban['user'] . ' ' . $ban['ip'] . ' Expires: ' . self::format_age( $ban['expires'] - time() ) . ' <a href="' . add_query_arg( array( 'banRemove' => urlencode( base64_encode( $ban['user'] . $ban['ip'] . $ban['expires'] ) ) ), $this_page ) . '">remove</a><br>';
+					$contentCode .= '- ' . $ban['user'] . ' ' . $ban['ip'] . ' Expires: ' . self::format_age( $ban['expires'] - time() ) . ' <a href="' . esc_url( wp_nonce_url( add_query_arg( array( 'banRemove' => urlencode( base64_encode( $ban['user'] . $ban['ip'] . $ban['expires'] ) ) ), $this_page ), 'vw_ban_remove_' . $postID ) ) . '">remove</a><br>';
 				}
 			} else {
 				$contentCode .= __( 'There are no bans for this room.', 'ppv-live-webcams' );
@@ -7791,8 +8366,6 @@ $content['files'] = $contentCode;
 		{
 		if ( isset( $_POST['deltaDate'] ) || get_query_var( 'deltaDate' ) ) $active = 'reports';
 
-		if ( ! $active ) $active = 'reports';
-
 		$header['reports'] =  __( 'Reports', 'ppv-live-webcams' ) ;
 		$content['reports'] = '<h3 class="ui header">' . __( 'Reports', 'ppv-live-webcams' ) . '</h3>';
 
@@ -7860,45 +8433,67 @@ $content['files'] = $contentCode;
 				$imageCode .= '<a href="' . $url . '"><IMG class="ui small rounded bordered image right floated" SRC="' . dirname( plugin_dir_url( __FILE__ ) ) . '/no-picture.png"></a>';
 			}
 
-			if (!self::isPerformer(get_current_user_id(), $webcamPost->ID)) $contentCode .= 'Warning: You are not detected as performer!';
-
-			$contentCode .= '<table class="ui ' . $options['interfaceClass'] . ' selectable striped table two">';
-
-			$contentCode .= '<tr><td>' . __( 'Listing (Room) Name', 'ppv-live-webcams' ) . ': <b>' . $webcamPost->post_title . '</b>' . $imageCode . '</td></tr>';
-			$contentCode .= '<tr><td>' . __( 'Current Room Performer', 'ppv-live-webcams' ) . ': ' . $stream . '</td></tr>';
-			$contentCode .= '<tr><td>' . __( 'Current Room Performer ID', 'ppv-live-webcams' ) . ': ' . get_post_meta( $postID, 'performerUserID', true ) . '</td></tr>';
-			$contentCode .= '<tr><td>' . __( 'Your Performer Name', 'ppv-live-webcams' ) . ': ' . $performerName . '</td></tr>';
-			$contentCode .= '<tr><td>' . __( 'Room Label', 'ppv-live-webcams' ) . ': ' . ($vw_roomLabel ?? '') . '</td></tr>';
-			$contentCode .= '<tr><td>' . __( 'Room Status', 'ppv-live-webcams' ) . ': ' . $webcamPost->post_status . '</td></tr>';
-			$contentCode .= '<tr><td>' . __( 'Room URL', 'ppv-live-webcams' ) . ': ' . $url . '</td></tr>';
-			$contentCode .= '<tr><td>' . __( 'Room Slug', 'ppv-live-webcams' ) . ': ' . $webcamPost->post_name . '</td></tr>';
-			$contentCode .= '<tr><td>' . __( 'Room ID', 'ppv-live-webcams' ) . ': ' . $webcamPost->ID . '</td></tr>';
-			$contentCode .= '<tr><td>' . __( 'Room Owner ID', 'ppv-live-webcams' ) . ': ' . $webcamPost->post_author . '</td></tr>';
+			if ( ! self::isPerformer( get_current_user_id(), $webcamPost->ID ) ) {
+				$contentCode .= '<div class="ui warning message">' . __( 'You are not currently detected as an assigned performer for this room.', 'ppv-live-webcams' ) . '</div>';
+			}
 
 			$featured = get_post_meta( $postID, 'vw_featured', true );
 			if ( empty( $featured ) ) {
 				update_post_meta( $postID, 'vw_featured', 0 );
 			}
-			$contentCode .= '<tr><td>' . __( 'Featured', 'ppv-live-webcams' ) . ': ' . ( $featured ? __( 'Yes', 'ppv-live-webcams' ) : __( 'No', 'ppv-live-webcams' ) ) . '</td></tr>';
 
-			if ( $CPM = self::clientCPM( $webcamPost->post_title, $options, $postID ) ) {
-				$contentCode .= '<tr><td>' . __( 'Client CPM', 'ppv-live-webcams' ) . ': ' . $CPM . '</td></tr>';
-				$contentCode .= '<tr><td>' . __( 'Earning Ratio', 'ppv-live-webcams' ) . ': ' . self::performerRatio( $webcamPost->post_title, $options, $postID ) * 100 . '%' . '</td></tr>';
+			$overviewInterface = get_post_meta( $postID, 'roomInterface', true );
+			if ( ! $overviewInterface ) {
+				$overviewInterface = 'html5app';
 			}
+			$overviewInterfaceLabel = 'webcamapp' === $overviewInterface ? __( 'Simple (Webcam App)', 'ppv-live-webcams' ) : __( 'Advanced (HTML5 Videochat)', 'ppv-live-webcams' );
+			$overviewMode = get_post_meta( $postID, 'groupMode', true );
+			$overviewRoomLabel = get_post_meta( $postID, 'vw_roomLabel', true );
+			$overviewBrief = get_post_meta( $postID, 'vw_roomBrief', true );
+			$overviewSummary = trim( wp_strip_all_tags( $overviewBrief ? $overviewBrief : $webcamPost->post_content ) );
+			if ( ! $overviewSummary ) {
+				$overviewSummary = __( 'Add a brief or description so visitors understand what this room offers before they join.', 'ppv-live-webcams' );
+			}
+			$overviewPreviewReady = get_post_meta( $postID, 'hasSnapshot', true ) || get_post_meta( $postID, 'hasPicture', true );
+			$overviewVisibility = self::is_true( get_post_meta( $postID, 'room_private', true ) ) ? __( 'Hidden', 'ppv-live-webcams' ) : __( 'Listed', 'ppv-live-webcams' );
+			$overviewClientCPM = self::clientCPM( $webcamPost->post_title, $options, $postID );
+			$overviewRatio = $overviewClientCPM ? self::performerRatio( $webcamPost->post_title, $options, $postID ) * 100 : 0;
+			$overviewVideos = 0;
+			if ( $options['videosharevod'] && shortcode_exists( 'videowhisper_videos' ) ) {
+				$overviewVideos = (int) get_post_meta( $postID, 'vw_videos', true );
+			}
+			$overviewPictures = 0;
+			if ( $options['picturegallery'] && shortcode_exists( 'videowhisper_pictures' ) ) {
+				$overviewPictures = (int) get_post_meta( $postID, 'vw_pictures', true );
+			}
+			$overviewPlaylist = 0;
+			if ( $options['playlists'] && self::inList( $userkeys, $options['schedulePlaylists'] ) ) {
+				$overviewPlaylist = (int) get_post_meta( $postID, 'vw_playlistActive', true );
+			}
+			$overviewCategories = wp_get_post_categories( $postID, array( 'fields' => 'names' ) );
+			$overviewOwner = get_userdata( $webcamPost->post_author );
 
-			if ( $options['videosharevod'] ) {
-				if ( shortcode_exists( 'videowhisper_videos' ) ) {
-							$vw_videos    = get_post_meta( $postID, 'vw_videos', true );
-							$contentCode .= '<tr><td>' . __( 'Videos', 'ppv-live-webcams' ) . ': ' . ( $vw_videos ? __( 'Yes', 'ppv-live-webcams' ) : __( 'No', 'ppv-live-webcams' ) ) . '</td></tr>';
-				}
-			}
-
-			if ( $options['picturegallery'] ) {
-				if ( shortcode_exists( 'videowhisper_pictures' ) ) {
-							$vw_pictures  = get_post_meta( $postID, 'vw_pictures', true );
-							$contentCode .= '<tr><td>' . __( 'Pictures', 'ppv-live-webcams' ) . ': ' . ( $vw_pictures ? __( 'Yes', 'ppv-live-webcams' ) : __( 'No', 'ppv-live-webcams' ) ) . '</td></tr>';
-				}
-			}
+			$contentCode .= '<div class="ui stackable grid performerOverviewGrid">';
+			$contentCode .= '<div class="six wide column"><div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment">';
+			$contentCode .= $imageCode;
+			$contentCode .= '<div class="ui medium header">' . esc_html( $webcamPost->post_title ) . '</div>';
+			$contentCode .= '<p>' . esc_html( $overviewSummary ) . '</p>';
+			$contentCode .= '<div class="ui tiny labels">';
+			$contentCode .= '<span class="ui tiny label"><i class="marker icon"></i>' . esc_html( $overviewMode ? $overviewMode : __( 'No mode set', 'ppv-live-webcams' ) ) . '</span>';
+			$contentCode .= '<span class="ui tiny label"><i class="desktop icon"></i>' . esc_html( $overviewInterfaceLabel ) . '</span>';
+			$contentCode .= '<span class="ui tiny ' . ( $overviewPreviewReady ? 'green' : 'orange' ) . ' label"><i class="image icon"></i>' . esc_html( $overviewPreviewReady ? __( 'Preview Ready', 'ppv-live-webcams' ) : __( 'Preview Missing', 'ppv-live-webcams' ) ) . '</span>';
+			$contentCode .= '<span class="ui tiny label"><i class="eye icon"></i>' . esc_html( $overviewVisibility ) . '</span>';
+			$contentCode .= $featured ? '<span class="ui tiny yellow label"><i class="star icon"></i>' . __( 'Featured', 'ppv-live-webcams' ) . '</span>' : '';
+			$contentCode .= '</div>';
+			$contentCode .= '<div class="performerOverviewActions"><a class="ui button" href="' . esc_url( $url ) . '"><i class="external alternate icon"></i>' . __( 'View Room', 'ppv-live-webcams' ) . '</a><a class="ui button" href="#" data-dashboard-tab="setup"><i class="sliders horizontal icon"></i>' . __( 'Edit Setup', 'ppv-live-webcams' ) . '</a><a class="ui button" href="#" data-copy-url="' . esc_attr( $url ) . '"><i class="copy outline icon"></i>' . __( 'Copy URL', 'ppv-live-webcams' ) . '</a></div>';
+			$contentCode .= '<a class="performerOverviewRoomUrl" href="' . esc_url( $url ) . '"><i class="linkify icon"></i>' . esc_html( $url ) . '</a>';
+			$contentCode .= '</div></div>';
+			$contentCode .= '<div class="ten wide column"><div class="performerOverviewStats">';
+			$contentCode .= '<div class="ui segment"><h4 class="ui small header">' . __( 'Live Readiness', 'ppv-live-webcams' ) . '</h4><div class="ui relaxed list"><div class="item"><strong>' . __( 'Performer stream', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $stream ) . '</div><div class="item"><strong>' . __( 'Performer name', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $performerName ) . '</div><div class="item"><strong>' . __( 'Room status', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $webcamPost->post_status ) . '</div><div class="item"><strong>' . __( 'Listing label', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $overviewRoomLabel ? $overviewRoomLabel : __( 'Not set', 'ppv-live-webcams' ) ) . '</div></div></div>';
+			$contentCode .= '<div class="ui segment"><h4 class="ui small header">' . __( 'Earnings & Access', 'ppv-live-webcams' ) . '</h4><div class="ui relaxed list"><div class="item"><strong>' . __( 'Client CPM', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $overviewClientCPM ? $overviewClientCPM : __( 'Default / free', 'ppv-live-webcams' ) ) . '</div><div class="item"><strong>' . __( 'Earning ratio', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $overviewRatio ? $overviewRatio . '%' : __( 'Default', 'ppv-live-webcams' ) ) . '</div><div class="item"><strong>' . __( 'Visibility', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $overviewVisibility ) . '</div></div></div>';
+			$contentCode .= '<div class="ui segment"><h4 class="ui small header">' . __( 'Content & Discovery', 'ppv-live-webcams' ) . '</h4><div class="ui relaxed list"><div class="item"><strong>' . __( 'Videos', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $overviewVideos ? __( 'Yes', 'ppv-live-webcams' ) : __( 'No', 'ppv-live-webcams' ) ) . '</div><div class="item"><strong>' . __( 'Pictures', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $overviewPictures ? __( 'Yes', 'ppv-live-webcams' ) : __( 'No', 'ppv-live-webcams' ) ) . '</div><div class="item"><strong>' . __( 'Scheduled playlist', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $overviewPlaylist ? __( 'Enabled', 'ppv-live-webcams' ) : __( 'Disabled', 'ppv-live-webcams' ) ) . '</div><div class="item"><strong>' . __( 'Categories', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $overviewCategories ? implode( ', ', $overviewCategories ) : __( 'Uncategorized', 'ppv-live-webcams' ) ) . '</div></div></div>';
+			$contentCode .= '<div class="ui segment"><h4 class="ui small header">' . __( 'Technical Details', 'ppv-live-webcams' ) . '</h4><div class="ui relaxed list"><div class="item"><strong>' . __( 'Room ID', 'ppv-live-webcams' ) . ':</strong> ' . intval( $webcamPost->ID ) . '</div><div class="item"><strong>' . __( 'Slug', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $webcamPost->post_name ) . '</div><div class="item"><strong>' . __( 'Owner', 'ppv-live-webcams' ) . ':</strong> ' . esc_html( $overviewOwner ? $overviewOwner->user_login : $webcamPost->post_author ) . '</div><div class="item"><strong>' . __( 'Performer ID', 'ppv-live-webcams' ) . ':</strong> ' . intval( get_post_meta( $postID, 'performerUserID', true ) ) . '</div></div></div>';
+			$contentCode .= '</div></div></div>';
 			/*
 			if ($options['transcoding'])
 			{
@@ -7914,16 +8509,7 @@ $content['files'] = $contentCode;
 			}
 			*/
 
-			if ( $options['playlists'] ) {
-				if ( self::inList( $userkeys, $options['schedulePlaylists'] ) ) {
-							$vw_playlistActive = get_post_meta( $postID, 'vw_playlistActive', true );
-							$contentCode      .= '<tr><td>' . __( 'Scheduled Playlist', 'ppv-live-webcams' ) . ': ' . ( $vw_playlistActive ? __( 'Yes', 'ppv-live-webcams' ) : __( 'No', 'ppv-live-webcams' ) ) . '</td></tr>';
-				}
-			}
-
-			$contentCode .= '<tr><td>' . __( 'Description', 'ppv-live-webcams' ) . ': ' . $webcamPost->post_content . '</td></tr>';
-
-			$contentCode .= '</table>';
+			$contentCode .= '<div class="ui secondary segment"><strong>' . __( 'Description', 'ppv-live-webcams' ) . ':</strong> ' . wp_kses_post( $webcamPost->post_content ? $webcamPost->post_content : __( 'No long description added yet.', 'ppv-live-webcams' ) ) . '</div>';
 
 			$content['overview'] = $contentCode;
 		}
@@ -7940,9 +8526,102 @@ $content['files'] = $contentCode;
 					$htmlCode .= $headerCode . $contentCode ;
 					*/
 
-			if ( ! $active ) if ( $options['performerSetup'] ) $active = 'setup';
+			$table_private = $wpdb->prefix . 'vw_vmls_private';
+			$openCallsCount = 0;
+			if ( ! empty( $options['calls'] ) ) {
+				$openCallsCount = (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(id) FROM `$table_private` WHERE rid=%d AND `call`>0 AND status=0", $postID ) );
+			}
 
-			$htmlCode .= self::sectionsLayout( $header, $content, $active, $options['performerLayout'], $webcamPost->post_title );
+			$roomUrl = get_permalink( $postID );
+			$roomModeLabel = get_post_meta( $postID, 'groupMode', true );
+			$roomInterfaceMeta = get_post_meta( $postID, 'roomInterface', true );
+			$roomInterfaceLabel = ( 'webcamapp' === $roomInterfaceMeta ) ? __( 'Simple', 'ppv-live-webcams' ) : __( 'Advanced', 'ppv-live-webcams' );
+			$previewReady = get_post_meta( $postID, 'hasSnapshot', true ) || get_post_meta( $postID, 'hasPicture', true );
+			$roomVisibilityLabel = self::is_true( get_post_meta( $postID, 'room_private', true ) ) ? __( 'Hidden', 'ppv-live-webcams' ) : __( 'Listed', 'ppv-live-webcams' );
+			$roomThumbToolbar = get_the_post_thumbnail( $postID, array( 88, 88 ), array( 'class' => 'ui small rounded bordered image performerDashboardThumb' ) );
+			if ( ! $roomThumbToolbar ) {
+				$roomThumbToolbar = '<div class="performerRoomThumbPlaceholder"><i class="huge video icon"></i></div>';
+			}
+
+			$dashboardToolbar = '<div class="performerDashboardToolbar">';
+			$dashboardToolbar .= '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' secondary segment">';
+			$dashboardToolbar .= '<div class="ui stackable middle aligned grid">';
+			$dashboardToolbar .= '<div class="ten wide column">';
+			$dashboardToolbar .= '<div class="ui small header">' . esc_html__( 'Current Room', 'ppv-live-webcams' ) . ': ' . esc_html( $webcamPost->post_title ) . '</div>';
+			$dashboardToolbar .= '<div class="performerDashboardMeta">';
+			$dashboardToolbar .= '<span class="ui tiny label"><i class="marker icon"></i>' . esc_html( $roomModeLabel ? $roomModeLabel : __( 'No mode selected', 'ppv-live-webcams' ) ) . '</span>';
+			$dashboardToolbar .= '<span class="ui tiny label"><i class="desktop icon"></i>' . esc_html( $roomInterfaceLabel ) . '</span>';
+			$dashboardToolbar .= '<span class="ui tiny ' . ( $previewReady ? 'green' : 'orange' ) . ' label"><i class="image icon"></i>' . esc_html( $previewReady ? __( 'Preview Ready', 'ppv-live-webcams' ) : __( 'Preview Needed', 'ppv-live-webcams' ) ) . '</span>';
+			$dashboardToolbar .= '<span class="ui tiny label"><i class="eye icon"></i>' . esc_html( $roomVisibilityLabel ) . '</span>';
+			$dashboardToolbar .= '<span class="ui small basic label"><i class="phone icon"></i>' . sprintf( /* translators: %d: number of open booths (calls) */ __( '%d open booths', 'ppv-live-webcams' ), $openCallsCount ) . '</span>';
+			$dashboardToolbar .= '<span class="ui small basic label"><i class="mail icon"></i>' . sprintf( /* translators: %d: number of unanswered messages */ __( '%d unanswered', 'ppv-live-webcams' ), intval( $unrepliedCount ?? 0 ) ) . '</span>';
+			$dashboardToolbar .= '</div>';
+			$dashboardToolbar .= '</div>';
+			$dashboardToolbar .= '<div class="six wide column"><div class="performerDashboardActions">';
+			if ( isset( $header['setup'] ) ) {
+				$dashboardToolbar .= '<a href="#" class="ui primary button" data-dashboard-tab="setup"><i class="play icon"></i>' . __( 'Live Controls', 'ppv-live-webcams' ) . '</a>';
+			} else {
+				$dashboardToolbar .= '<a href="#vwsGoLivePanel" class="ui primary button"><i class="play icon"></i>' . __( 'Go Live', 'ppv-live-webcams' ) . '</a>';
+			}
+			if ( isset( $header['setup'] ) ) {
+				$dashboardToolbar .= '<a href="#" class="ui button" data-dashboard-tab="setup"><i class="sliders horizontal icon"></i>' . __( 'Setup', 'ppv-live-webcams' ) . '</a>';
+			}
+			if ( isset( $header['calls'] ) ) {
+				$dashboardToolbar .= '<a href="#" class="ui button" data-dashboard-tab="calls"><i class="phone volume icon"></i>' . __( 'Calls', 'ppv-live-webcams' ) . '</a>';
+			}
+			if ( isset( $header['messages'] ) ) {
+				$dashboardToolbar .= '<a href="#" class="ui button" data-dashboard-tab="messages"><i class="mail icon"></i>' . __( 'Messages', 'ppv-live-webcams' ) . '</a>';
+			}
+			$dashboardToolbar .= '<a href="#" class="ui icon button vwsTabsToggleButton" data-dashboard-toggle-text="1" aria-pressed="false" title="' . esc_attr__( 'Toggle tab text', 'ppv-live-webcams' ) . '"><i class="font icon"></i></a>';
+			$dashboardToolbar .= '<a href="' . esc_url( add_query_arg( array( 'changeWebcam' => 1 ), $this_page ) ) . '" class="ui button"><i class="sync icon"></i>' . __( 'Switch Room', 'ppv-live-webcams' ) . '</a>';
+			$dashboardToolbar .= '<a href="' . esc_url( $roomUrl ) . '" class="ui button"><i class="external alternate icon"></i>' . __( 'View Room', 'ppv-live-webcams' ) . '</a>';
+			$dashboardToolbar .= '<a href="#" class="ui button" data-copy-url="' . esc_attr( $roomUrl ) . '"><i class="copy outline icon"></i>' . __( 'Copy URL', 'ppv-live-webcams' ) . '</a>';
+			$dashboardToolbar .= '</div></div>';
+			$dashboardToolbar .= '</div></div></div>';
+
+			$dashboardSections = array(
+				'title' => '',
+				'toolbar' => $dashboardToolbar,
+				'primary' => array( 'overview', 'setup', 'profile', 'calls', 'messages', 'reports' ),
+				'secondary' => array( 'match', 'streams', 'videos', 'teaser', 'pictures', 'assets', 'products', 'files', 'bans', 'categories', 'MicroPayments', 'woowallet', 'mycred' ),
+				'icons' => array(
+					'overview' => 'home',
+					'setup' => 'sliders horizontal',
+					'profile' => 'id badge',
+					'calls' => 'phone volume',
+					'messages' => 'mail',
+					'reports' => 'chart bar',
+					'match' => 'random',
+					'streams' => 'rss',
+					'videos' => 'video',
+					'teaser' => 'play circle',
+					'pictures' => 'image',
+					'assets' => 'archive',
+					'products' => 'box',
+					'files' => 'file alternate outline',
+					'bans' => 'ban',
+					'categories' => 'tags',
+					'MicroPayments' => 'money bill alternate outline',
+					'woowallet' => 'wallet',
+					'mycred' => 'credit card outline',
+				),
+				'attach_tabs' => true,
+				'compact_tabs' => true,
+				'tab_text_toggle' => true,
+			);
+
+			if ( ! $active ) {
+				if ( isset( $header['overview'] ) ) {
+					$active = 'overview';
+				} elseif ( isset( $header['setup'] ) ) {
+					$active = 'setup';
+				} else {
+					$headerKeys = array_keys( $header );
+					$active = $headerKeys[0] ?? '';
+				}
+			}
+
+			$htmlCode .= self::sectionsLayout( $header, $content, $active, $options['performerLayout'], $dashboardSections );
 
 		if ( $options['dashboardMessageBottom'] ) {
 			$htmlCode .= '<div id="performerDashboardMessageBottom" class="ui ' . $options['interfaceClass'] . ' segment">' . html_entity_decode( stripslashes( $options['dashboardMessageBottom'] ) ) . '</div>';
@@ -7961,6 +8640,40 @@ $content['files'] = $contentCode;
 
 		// unpredictable name
 		return md5( uniqid( $fn, true ) ) . '.' . $ext;
+	}
+
+	/**
+	 * Accept the recorder reference used by either edition of the optional
+	 * VideoWhisper Forms Recorder plugin. The new Free app submits a signed
+	 * attachment reference; the HTML5 Videochat legacy app submits a filename.
+	 */
+	static function recorder_message_attachment( $recording, $sender ) {
+		$recording = sanitize_text_field( $recording );
+		if ( ! $recording ) return false;
+
+		$options_recorder = get_option( 'VWinlineRecorderOptions' );
+		if ( class_exists( 'VWinlineRecorder' ) && 'html5videochat' !== ( $options_recorder['recorderApp'] ?? 'browser' ) ) {
+			$attachment_id = \VWinlineRecorder::browser_recorder_attachment_from_media_id( $recording );
+			if ( $attachment_id ) {
+				$file = get_attached_file( $attachment_id );
+				if ( $file && file_exists( $file ) ) {
+					return array(
+						'attachment_id' => $attachment_id,
+						'name'          => basename( $file ),
+						'file'          => $file,
+						'url'           => wp_get_attachment_url( $attachment_id ),
+						'size'          => (int) filesize( $file ),
+						'media_info'    => get_post_meta( $attachment_id, '_vw_recorder_media_info', true ),
+					);
+				}
+			}
+			return false;
+		}
+
+		$uploads_path = is_array( $options_recorder ) ? ( $options_recorder['uploadsPath'] ?? '' ) : '';
+		$file = $uploads_path . '/' . sanitize_file_name( $sender->user_login ) . '/' . sanitize_file_name( $recording );
+		if ( ! $uploads_path || ! file_exists( $file ) ) return false;
+		return array( 'name' => sanitize_file_name( $recording ), 'file' => $file, 'size' => (int) filesize( $file ) );
 	}
 
 
@@ -8000,7 +8713,8 @@ $content['files'] = $contentCode;
 		}
 
 		if ( ! $postID ) {
-			return 'Error: Could not find this webcam room! #' . $postID;
+			/* translators: %s: room post ID */
+			return sprintf( __( 'Error: Could not find this webcam room! #%s', 'ppv-live-webcams' ), $postID );
 		}
 
 		$room = sanitize_file_name( $post->post_title );
@@ -8035,7 +8749,7 @@ $content['files'] = $contentCode;
 
 				$sdate = intval( $wpdb->get_var( $wpdb->prepare( "SELECT MAX(sdate) FROM `$table_messages` WHERE sender_id=%d", $sender_id ) ) );
 				if ( $sdate > $ztime - 10 ) {
-					return 'Error: You just sent a paid message or shortcode was already executed. Try again after 10s.'; // 10s
+					return __( 'Error: You just sent a paid message or shortcode was already executed. Try again after 10s.', 'ppv-live-webcams' ); // 10s
 				}
 
 				$meta                = array();
@@ -8083,7 +8797,7 @@ $content['files'] = $contentCode;
 							}
 
 							if ( ! file_exists( $_FILES['attachments']['tmp_name'][ $i ] ) ) {
-								return 'Attachment upload failed. Report to webmaster and include link in message, until sorted out.';
+								return __( 'Attachment upload failed. Report to webmaster and include link in message, until sorted out.', 'ppv-live-webcams' );
 							}
 
 							if ( $options['attachmentSize'] ) {
@@ -8112,7 +8826,7 @@ $content['files'] = $contentCode;
 
 							$errorUp = self::handle_upload( $file, $path ); // handle trough wp_handle_upload()
 							if ( $errorUp ) {
-								$htmlCode .= '<br>' . 'Error uploading ' . esc_html( $filename . ':' . $errorUp );
+								$htmlCode .= '<br>' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $filename . ':' . $errorUp );
 							}
 						}
 					}
@@ -8128,20 +8842,13 @@ $content['files'] = $contentCode;
 					$recordings = sanitize_text_field( $_POST['recordings'] ?? false );
 					if ( $recordings ) {
 
-						$optionsRecorder = get_option( 'VWinlineRecorderOptions' );
 						$recordingFiles  = explode( ',', $recordings );
 
 						foreach ( $recordingFiles as $recordingFile ) {
 							if ( $recordingFile ) {
-								if ( file_exists( $filePath = $optionsRecorder['uploadsPath'] . '/' . $sender->user_login . '/' . $recordingFile ) ) {
-									$meta['recordings'][] = array(
-										'name' => sanitize_text_field( $recordingFile ),
-										'file' => $filePath,
-										'size' => filesize( $filePath ),
-									);
-								} else {
-									$htmlCode .= ' Recording file not found: ' . $filePath;
-								}
+								$attachment = self::recorder_message_attachment( $recordingFile, $sender );
+								if ( $attachment ) $meta['recordings'][] = $attachment;
+								else $htmlCode .= ' ' . esc_html__( 'Recording file not found or not owned by this session.', 'ppv-live-webcams' );
 							}
 						}
 					}
@@ -8159,7 +8866,7 @@ $content['files'] = $contentCode;
 				$messageID = $wpdb->insert_id;
 
 				if ( ! $messageID ) {
-					return 'Error: Sending message failed! ' . $sqlI;
+					return __( 'Error: Sending message failed!', 'ppv-live-webcams' ) . ' ' . $sqlI;
 				}
 
 					// notification to room author
@@ -8186,7 +8893,7 @@ $content['files'] = $contentCode;
 								if ($options['wp_sms_twilio']) if ( function_exists('twl_send_sms') )
 								{
 									$response = twl_send_sms( array( 'number_to' => $sms_number, 'message' => $sms_message ) );
-									if( is_wp_error( $response ) ) $htmlCode .= '<div class="ui message"> SMS Error: ' . esc_html( $response->get_error_message() ) . '</div>';
+									if( is_wp_error( $response ) ) $htmlCode .= '<div class="ui message"> ' . esc_html__( 'SMS Error:', 'ppv-live-webcams' ) . ' ' . esc_html( $response->get_error_message() ) . '</div>';
 								}
 
 								update_user_meta( $author->ID, 'sms_last', time() );
@@ -8195,11 +8902,11 @@ $content['files'] = $contentCode;
 					}
 
 				} else {
-					$htmlCode .= 'Error: User not found to notify!';
+					$htmlCode .= esc_html__( 'Error: User not found to notify!', 'ppv-live-webcams' );
 				}
 
 				if ( ! $mailed ) {
-					$htmlCode .= 'Warning: Notification email was not sent. Check WordPress mailing settings!';
+					$htmlCode .= esc_html__( 'Warning: Notification email was not sent. Check WordPress mailing settings!', 'ppv-live-webcams' );
 				}
 
 				// pay for message
@@ -8236,14 +8943,14 @@ $content['files'] = $contentCode;
 
 			$htmlCode .= ( $options['attachment_extensions'] ? '
 	<div class="field"><label><i class="attach icon"></i> ' . __( 'Attachments (Optional)', 'ppv-live-webcams' ) . '</label>
-	<input type="file" name="attachments[]" id="attachments" multiple placeholder="Attachments"><br><small>' . __( 'Supports', 'ppv-live-webcams' ) . ' : ' . $options['attachment_extensions'] . '</small>
+	<input type="file" name="attachments[]" id="attachments" multiple placeholder="' . esc_attr__( 'Attachments', 'ppv-live-webcams' ) . '"><br><small>' . __( 'Supports', 'ppv-live-webcams' ) . ' : ' . $options['attachment_extensions'] . '</small>
 	</div>
 	' : '' );
 
 			if ( $options['attachmentRecord'] ) {
 				if ( shortcode_exists( 'videowhisper_recorder_inline' ) ) {
 					if ( isset($_GET['view']) && $_GET['view'] == 'messages' ) {
-										$htmlCode .= do_shortcode( '[videowhisper_recorder_inline label="Attach Recordings (Optional)"]' );
+										$htmlCode .= do_shortcode( '[videowhisper_recorder_inline label="' . esc_attr( __( 'Attach Recordings (Optional)', 'ppv-live-webcams' ) ) . '"]' );
 					} else {
 						$htmlCode .= '<div class="field">' . __( 'Open in full view to add video recordings:', 'ppv-live-webcams' ) . '  <a class="ui button tiny compact" href="' . add_query_arg( 'view', 'messages', get_permalink( $postID ) ) . '">' . __( 'Messages', 'ppv-live-webcams' ) . '</a> </div>';
 					}
@@ -8266,35 +8973,77 @@ $content['files'] = $contentCode;
 
 
 
+	/**
+	 * Determines whether the current user may access a paid message thread.
+	 *
+	 * Clients may only read their own questions. Room owners and assigned
+	 * performers may read threads for their own room, and administrators may
+	 * access a thread for support purposes.
+	 *
+	 * @param object $message        Top-level message row.
+	 * @param int    $expectedRoomID Optional room that must own the thread.
+	 * @return bool
+	 */
+	static function canAccessMessageThread( $message, $expectedRoomID = 0 ) {
+		if ( ! is_user_logged_in() || ! is_object( $message ) ) {
+			return false;
+		}
+
+		$roomID = intval( $message->webcam_id );
+		if ( ! $roomID || ( $expectedRoomID && $roomID !== intval( $expectedRoomID ) ) ) {
+			return false;
+		}
+
+		if ( current_user_can( 'manage_options' ) ) {
+			return true;
+		}
+
+		if ( intval( $message->sender_id ) === get_current_user_id() ) {
+			return true;
+		}
+
+		return (bool) self::isAuthor( $roomID );
+	}
+
 	static function messageReplies( $messageCode ) {
 
 		$id = self::to10( $messageCode );
 
 		if ( ! $id ) {
-			return 'Error: Incorrect message code! #' . $messageCode;
+			/* translators: %s: message code */
+			return sprintf( __( 'Error: Incorrect message code! #%s', 'ppv-live-webcams' ), $messageCode );
 		}
 
 		global $wpdb;
 		$table_messages = $wpdb->prefix . 'vw_vmls_messages';
 
-		$sqlr     = $wpdb->prepare("SELECT * FROM $table_messages WHERE id=%d ORDER BY sdate ASC, id DESC LIMIT 0, 100", $id);
+		$sqlr             = $wpdb->prepare("SELECT * FROM $table_messages WHERE id=%d LIMIT 1", $id);
+		$requestedMessage = $wpdb->get_row( $sqlr );
+		if ( ! $requestedMessage ) {
+			/* translators: %s: message ID */
+			return sprintf( __( 'Error: Message not found! #%s', 'ppv-live-webcams' ), $id );
+		}
+
+		$threadID = intval( $requestedMessage->reply_id ) ? intval( $requestedMessage->reply_id ) : intval( $requestedMessage->id );
+		$sqlr     = $wpdb->prepare("SELECT * FROM $table_messages WHERE id=%d AND reply_id=0 LIMIT 1", $threadID);
 		$question = $wpdb->get_row( $sqlr );
-		if ( ! $question ) {
-			return 'Error: Message not found! #' . $id;
+		if ( ! $question || ! self::canAccessMessageThread( $question ) ) {
+			return __( 'Access to this message is not permitted.', 'ppv-live-webcams' );
 		}
 
 		$post = get_post( $question->webcam_id );
-		if ( ! $question ) {
-			return 'Error: Room listing not found! #' . $questio->webcam_id;
+		if ( ! $post ) {
+			/* translators: %d: room listing ID */
+			return sprintf( __( 'Error: Room listing not found! #%d', 'ppv-live-webcams' ), intval( $question->webcam_id ) );
 		}
 
 		$options = self::getOptions();
 
 		$htmlCode = '<div class="ui segment ' . $options['interfaceClass'] . '">';
-		$htmlCode .= '<h4>' . ' <i class="users icon big"></i> ' . $post->post_title . ' / ' . ' #' . $messageCode . '</h4>';
+		$htmlCode .= '<h4>' . ' <i class="users icon big"></i> ' . esc_html( $post->post_title ) . ' / ' . ' #' . esc_html( self::to62( $question->id ) ) . '</h4>';
 		// list messages
 
-		$sqlRs = $wpdb->prepare("SELECT * FROM $table_messages WHERE id=%d OR reply_id=%d ORDER BY sdate ASC, id DESC LIMIT 0, 100", $id, $id);
+		$sqlRs = $wpdb->prepare("SELECT * FROM $table_messages WHERE ( id=%d OR reply_id=%d ) AND webcam_id=%d ORDER BY sdate ASC, id DESC LIMIT 0, 100", $question->id, $question->id, $question->webcam_id);
 
 		$results = $wpdb->get_results( $sqlRs );
 		if ( $wpdb->num_rows > 0 ) {
@@ -8307,13 +9056,14 @@ $content['files'] = $contentCode;
 
 				$htmlCode .= '<div class="item"> <i class="mail icon big"></i>';
 				$htmlCode .= '<div class="content">';
-				$htmlCode .= '<div class="header">' . ' <i class="user icon"></i>' . $sender->user_nicename . ' <i class="clock icon"></i>' . date( DATE_RFC2822, $message->sdate ) . '</div>';
-				$htmlCode .= '<div class="ui segment ' . $options['interfaceClass'] . '">' . stripslashes( $message->message );
+				$senderName = $sender ? $sender->user_nicename : __( 'Unknown user', 'ppv-live-webcams' );
+				$htmlCode .= '<div class="header">' . ' <i class="user icon"></i>' . esc_html( $senderName ) . ' <i class="clock icon"></i>' . esc_html( date( DATE_RFC2822, $message->sdate ) ) . '</div>';
+				$htmlCode .= '<div class="ui segment ' . $options['interfaceClass'] . '">' . wp_kses_post( stripslashes( $message->message ) );
 
 				$attachmentsCount = 0;
 				$recordingsCount  = 0;
 				if ( $message->meta ) {
-					$meta = unserialize( $message->meta );
+					$meta = unserialize( $message->meta, array( 'allowed_classes' => false ) );
 					if ( is_array( $meta ) ) {
 						if ( array_key_exists( 'attachments', $meta ) ) {
 							$attachmentsCount = count( $meta['attachments'] );
@@ -8329,10 +9079,10 @@ $content['files'] = $contentCode;
 					foreach ( $meta['recordings'] as $attachment )
 						if ( file_exists( $attachment['file'] ) )
 						{
-						$htmlCode .= '<br><a class="ui label small" href="' . self::path2url( $attachment['file'] ) . '"> <i class="file video icon"></i>' . $attachment['name'] . ' ' . self::humanSize( filesize( $attachment['file'] ) ) . ' </a> ';
+						$htmlCode .= '<br><a class="ui label small" href="' . esc_url( self::path2url( $attachment['file'] ) ) . '"> <i class="file video icon"></i>' . esc_html( $attachment['name'] ) . ' ' . esc_html( self::humanSize( filesize( $attachment['file'] ) ) ) . ' </a> ';
 
 						}
-						else $htmlCode .=  $attachment['name'] . ' missing ';
+						else $htmlCode .= esc_html( $attachment['name'] ) . ' ' . esc_html__( 'missing', 'ppv-live-webcams' );
 				}
 
 				if ( $attachmentsCount ) {
@@ -8342,13 +9092,13 @@ $content['files'] = $contentCode;
 						{
 						$url = self::path2url( $attachment['file'] );
 
-						$htmlCode .= '<br><a class="ui label small" href="' . $url  . '"> <i class="file icon"></i>' . $attachment['name'] . ' ' . self::humanSize( filesize( $attachment['file'] ) ) . ' </a> ';
+						$htmlCode .= '<br><a class="ui label small" href="' . esc_url( $url )  . '"> <i class="file icon"></i>' . esc_html( $attachment['name'] ) . ' ' . esc_html( self::humanSize( filesize( $attachment['file'] ) ) ) . ' </a> ';
 
 						$ext = strtolower( pathinfo( $attachment['file'], PATHINFO_EXTENSION ) );
-						if ( in_array($ext, [ 'jpg', 'jpeg', 'gif' ]) ) $htmlCode .= '<br><a href="' . $url . '" class="ui medium image"> <img src="' . $url . '"> </a>';
+						if ( in_array($ext, [ 'jpg', 'jpeg', 'gif' ], true ) ) $htmlCode .= '<br><a href="' . esc_url( $url ) . '" class="ui medium image"> <img src="' . esc_url( $url ) . '" alt="' . esc_attr( $attachment['name'] ) . '"> </a>';
 
 						}
-						else $htmlCode .=  '<span class="ui label small">' . $attachment['name'] . ' missing ' . '</span>';
+						else $htmlCode .= '<span class="ui label small">' . esc_html( $attachment['name'] ) . ' ' . esc_html__( 'missing', 'ppv-live-webcams' ) . '</span>';
 
 				}
 
@@ -8399,13 +9149,15 @@ $content['files'] = $contentCode;
 		}
 
 		if ( ! $postID ) {
-			return 'Error: Could not find this webcam room! #' . $postID;
+			/* translators: %s: room post ID */
+			return sprintf( __( 'Error: Could not find this webcam room! #%s', 'ppv-live-webcams' ), $postID );
 		}
 
 		$room = sanitize_file_name( $post->post_title );
 
 		if ( ! self::isAuthor( $postID ) ) {
-			return 'Access to messages not permitted (different room owner)! #' . $postID;
+			/* translators: %s: room post ID */
+			return sprintf( __( 'Access to messages not permitted (different room owner)! #%s', 'ppv-live-webcams' ), $postID );
 			die;
 		}
 
@@ -8441,17 +9193,22 @@ $content['files'] = $contentCode;
 
 				$id = self::to10( $messageCode );
 				if ( ! $id ) {
-					return 'Error: Incorrect message code! #' . $messageCode;
+					/* translators: %s: message code */
+			return sprintf( __( 'Error: Incorrect message code! #%s', 'ppv-live-webcams' ), $messageCode );
 				}
 
 				$sqlS        = $wpdb->prepare("SELECT * FROM $table_messages WHERE id=%d", $id);
 				$mainmessage = $wpdb->get_row( $sqlS );
 				if ( ! $mainmessage ) {
-					return 'Error: Message not found! #' . $id;
+					/* translators: %s: message ID */
+			return sprintf( __( 'Error: Message not found! #%s', 'ppv-live-webcams' ), $id );
+				}
+				if ( intval( $mainmessage->reply_id ) || ! self::canAccessMessageThread( $mainmessage, $postID ) ) {
+					return __( 'Access to this message is not permitted.', 'ppv-live-webcams' );
 				}
 
 				$ldate = $wpdb->get_var( $wpdb->prepare( "SELECT MAX(ldate) FROM `$table_messages` WHERE id=%d", $id ) );if ( $ldate == $ztime ) {
-					return 'Error: You just sent reply or shortcode was already executed.';
+					return __( 'Error: You just sent reply or shortcode was already executed.', 'ppv-live-webcams' );
 				}
 
 				// allowed tags
@@ -8548,7 +9305,7 @@ $content['files'] = $contentCode;
 							}
 
 							if ( ! file_exists( $_FILES['attachments']['tmp_name'][ $i ] ) ) {
-								return 'Attachment upload failed. Report to webmaster and include link in message, until sorted out.';
+								return __( 'Attachment upload failed. Report to webmaster and include link in message, until sorted out.', 'ppv-live-webcams' );
 							}
 
 							if ( $options['attachmentSize'] ) {
@@ -8579,10 +9336,10 @@ $content['files'] = $contentCode;
 							$errorUp = self::handle_upload( $file, $path ); // handle trough wp_handle_upload()
 
 							if ( $errorUp ) {
-								$htmlCode .= '<br>' . 'Error uploading ' . esc_html( $filename . ':' . $errorUp  )  ;
+								$htmlCode .= '<br>' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $filename . ':' . $errorUp  )  ;
 							}
 
-							if (!file_exists($path)) $htmlCode .= '<br> Upload failed, file missing: ' . $path;
+							if (!file_exists($path)) $htmlCode .= '<br> ' . __( 'Upload failed, file missing:', 'ppv-live-webcams' ) . ' ' . $path;
 
 						}
 					}
@@ -8592,26 +9349,19 @@ $content['files'] = $contentCode;
 				$sender = wp_get_current_user();
 
 				// recordings
-				$meta['recordings'] = array();
-				$recordings         = sanitize_text_field( $_POST['recordings'] );
-				if ( $recordings ) {
+					$meta['recordings'] = array();
+					$recordings         = sanitize_text_field( $_POST['recordings'] ?? '' );
+					if ( $recordings ) {
 
-					$optionsRecorder = get_option( 'VWinlineRecorderOptions' );
-					$recordingFiles  = explode( ',', $recordings );
+						$recordingFiles  = explode( ',', $recordings );
 
-					foreach ( $recordingFiles as $recordingFile ) {
-						if ( $recordingFile ) {
-							if ( file_exists( $filePath = $optionsRecorder['uploadsPath'] . '/' . $sender->user_login . '/' . $recordingFile ) ) {
-								$meta['recordings'][] = array(
-									'name' => sanitize_text_field( $recordingFile ),
-									'file' => $filePath,
-									'size' => filesize( $filePath ),
-								);
-							} else {
-								$htmlCode .= ' Recording file not found: ' . $filePath;
+						foreach ( $recordingFiles as $recordingFile ) {
+							if ( $recordingFile ) {
+								$attachment = self::recorder_message_attachment( $recordingFile, $sender );
+								if ( $attachment ) $meta['recordings'][] = $attachment;
+								else $htmlCode .= ' ' . esc_html__( 'Recording file not found or not owned by this session.', 'ppv-live-webcams' );
 							}
 						}
-					}
 				}
 
 				$metaS = serialize( $meta );
@@ -8623,7 +9373,7 @@ $content['files'] = $contentCode;
 				$wpdb->query( $sqlIM );
 				$messageID = $wpdb->insert_id;
 				if ( ! $messageID ) {
-					return 'Error: Sending message failed! ' . $sqlIM;
+					return __( 'Error: Sending message failed!', 'ppv-live-webcams' ) . ' ' . $sqlIM;
 				}
 
 					// notification to client
@@ -8649,7 +9399,7 @@ $content['files'] = $contentCode;
 							if ($options['wp_sms_twilio']) if ( function_exists('twl_send_sms') )
 							{
 								$response = twl_send_sms( array( 'number_to' => $sms_number, 'message' => $sms_message ) );
-								if( is_wp_error( $response ) ) $htmlCode .= '<div class="ui message">SMS Error: ' . esc_html( $response->get_error_message() ) . '</div>';
+								if( is_wp_error( $response ) ) $htmlCode .= '<div class="ui message">' . esc_html__( 'SMS Error:', 'ppv-live-webcams' ) . ' ' . esc_html( $response->get_error_message() ) . '</div>';
 							}
 
 							update_user_meta( $author->ID, 'sms_last', time() );
@@ -8659,11 +9409,11 @@ $content['files'] = $contentCode;
 					}
 
 				} else {
-					$htmlCode .= 'Error: User not found to notify!';
+					$htmlCode .= esc_html__( 'Error: User not found to notify!', 'ppv-live-webcams' );
 				}
 
 				if ( ! $mailed ) {
-					$htmlCode .= 'Warning: Notification email was not sent by WP.';
+					$htmlCode .= esc_html__( 'Warning: Notification email was not sent by WP.', 'ppv-live-webcams' );
 				}
 
 				// update last message time
@@ -8674,7 +9424,7 @@ $content['files'] = $contentCode;
 				$sqlC = $wpdb->prepare("SELECT COUNT(id) FROM `$table_messages` WHERE reply_id = %d", $id);
 				$repliesCount = $wpdb->get_var( $sqlC );
 				if ( ! $repliesCount ) {
-					return 'Error: No replies! ' . $sqlC;
+					return __( 'Error: No replies!', 'ppv-live-webcams' ) . ' ' . $sqlC;
 				}
 
 				// get paid
@@ -8741,12 +9491,12 @@ $content['files'] = $contentCode;
 
 			$htmlCode .= ( $options['attachment_extensions'] ? '
 	<div class="field"><label><i class="attach icon"></i> ' . __( 'Attachments (Optional)', 'ppv-live-webcams' ) . '</label>
-	<input type="file" name="attachments[]" id="attachments" multiple placeholder="Attachments"><br><small>' . __( 'Supports', 'ppv-live-webcams' ) . ' : ' . $options['attachment_extensions'] . '</small>
+	<input type="file" name="attachments[]" id="attachments" multiple placeholder="' . esc_attr__( 'Attachments', 'ppv-live-webcams' ) . '"><br><small>' . __( 'Supports', 'ppv-live-webcams' ) . ' : ' . $options['attachment_extensions'] . '</small>
 	</div>
 	' : '' );
 
 			if ( shortcode_exists( 'videowhisper_recorder_inline' ) ) {
-				$htmlCode .= do_shortcode( '[videowhisper_recorder_inline label="Attach Recordings (Optional)"]' );
+				$htmlCode .= do_shortcode( '[videowhisper_recorder_inline label="' . esc_attr( __( 'Attach Recordings (Optional)', 'ppv-live-webcams' ) ) . '"]' );
 			}
 
 			$htmlCode .= '<div class="field"> <input class="ui button videowhisperButton" type="submit" name="newmessage" id="newmessage" value="' . __( 'Send Reply', 'ppv-live-webcams' ) . '" /> </div>
@@ -8786,7 +9536,7 @@ $content['files'] = $contentCode;
 
 				$attachmentsCount = 0;
 				if ( $message->meta ) {
-					$meta = unserialize( $message->meta );
+					$meta = unserialize( $message->meta, array( 'allowed_classes' => false ) );
 					if ( is_array( $meta ) ) {
 						if ( array_key_exists( 'attachments', $meta ) ) {
 							$attachmentsCount = count( $meta['attachments'] );
@@ -8797,7 +9547,7 @@ $content['files'] = $contentCode;
 				$htmlCode .= '<div class="item ' . $options['interfaceClass'] . '" href="' . $messageURL . '"> <i class="' . ( $messageCode == $messageCode1 ? 'envelope outline' : 'mail' ) . ' icon big"></i>';
 
 				$htmlCode .= '<div class="content">';
-				$htmlCode .= '<div class="header">' . ' <i class="user icon"></i>' . ( $sender ? ($sender->display_name ? $sender->display_name : $sender->user_login) : '#' . $message->sender_id . ' - User Not Found'). ' <i class="clock icon"></i>' . date( DATE_RFC2822, $message->sdate ) . ' <i class="arrow right icon"></i> #' . $messageCode1 . ( $repliesCount ? ' <i class="check icon"></i> ' . __( 'Replied', 'ppv-live-webcams' ) . '' : ' <i class="spinner loading icon"></i> <i class="green bell icon"></i>' ) . '</div>';
+				$htmlCode .= '<div class="header">' . ' <i class="user icon"></i>' . ( $sender ? ($sender->display_name ? $sender->display_name : $sender->user_login) : '#' . $message->sender_id . ' - ' . __( 'User Not Found', 'ppv-live-webcams' )). ' <i class="clock icon"></i>' . date( DATE_RFC2822, $message->sdate ) . ' <i class="arrow right icon"></i> #' . $messageCode1 . ( $repliesCount ? ' <i class="check icon"></i> ' . __( 'Replied', 'ppv-live-webcams' ) . '' : ' <i class="spinner loading icon"></i> <i class="green bell icon"></i>' ) . '</div>';
 
 				$htmlCode .= '<div class="description">' . ( $attachmentsCount ? '<i class="ui attach icon"></i>' . $attachmentsCount . ' ' : '' ) . ' <i class="ui newspaper icon"></i> ' . wp_trim_excerpt( $message->message ) . '</div>';
 				$htmlCode .= '<div class="description"><a href="' . $messageURL . '" class="ui button compact"> <i class="zoom-in icon"></i> ' . __( 'View Message', 'ppv-live-webcams' ) . '</a></div>';
@@ -8925,7 +9675,7 @@ $content['files'] = $contentCode;
 		}
 
 		if ( ! $htmlCode ) {
-			return 'No client dashboard features enabled.';
+			return __( 'No client dashboard features enabled.', 'ppv-live-webcams' );
 		}
 
 		return $htmlCode;
@@ -8943,7 +9693,7 @@ $content['files'] = $contentCode;
 
 		$options = get_option( 'VWliveWebcamsOptions' );
 		if ( ! $options['registrationFormRole'] ) {
-			return 'Registration roles disabled!';
+			return __( 'Registration roles disabled!', 'ppv-live-webcams' );
 		}
 
 		$roles = array( $options['roleClient'], $options['rolePerformer'] );
@@ -8951,16 +9701,16 @@ $content['files'] = $contentCode;
 			$roles[] = $options['roleStudio']; // add studio if enabled
 		}
 
-		$changerole = sanitize_text_field( $_POST['changerole'] );
+		$changerole = sanitize_text_field( $_POST['changerole'] ?? '' );
 
 		$current_user = wp_get_current_user();
 
 		if ( $changerole ) {
 			if ( ! in_array( $changerole, $roles ) ) {
-				return 'Unavailable role!';
+				return __( 'Unavailable role!', 'ppv-live-webcams' );
 			}
 			if ( in_array( 'administrator', $current_user->roles ) ) {
-				return 'Administrator can access all features without other roles!';
+				return __( 'Administrator can access all features without other roles!', 'ppv-live-webcams' );
 			}
 			$current_user->add_role( $changerole );
 		}
@@ -9090,7 +9840,7 @@ $content['files'] = $contentCode;
 
 				$attachmentsCount = 0;
 				if ( $message->meta ) {
-					$meta = unserialize( $message->meta );
+					$meta = unserialize( $message->meta, array( 'allowed_classes' => false ) );
 					if ( is_array( $meta ) ) {
 						if ( array_key_exists( 'attachments', $meta ) ) {
 							$attachmentsCount = count( $meta['attachments'] );
@@ -9180,6 +9930,55 @@ $content['files'] = $contentCode;
 
 				$room_audio = self::is_true( get_post_meta( $postID, 'room_audio', true ) );
 				$room_text = self::is_true( get_post_meta( $postID, 'room_text', true ) );
+				$advancedInterfaceAvailable = (int) ( $options['webrtc'] ?? 0 ) > 2;
+				$simpleInterfaceAvailable = ! empty( $options['webcamAppEnabled'] ) && ! $room_audio && ! $room_text;
+				$defaultCallApp = $simpleInterfaceAvailable ? 'webcamapp' : 'html5app';
+
+				$videoCPM = 0;
+				$audioCPM = 0;
+				$textCPM = 0;
+				$videoModeAvailable = ( $options['modeVideo'] ?? '0' ) !== '0' && ! $room_audio && ! $room_text;
+				$audioModeAvailable = ! empty( $options['modeAudio'] ) && ! $room_text;
+				$textModeAvailable = ! empty( $options['modeText'] );
+
+				if ( $videoModeAvailable ) {
+					$videoCPM = (float) self::clientCPM( $post->post_title, $options, $postID );
+				}
+				if ( $audioModeAvailable ) {
+					$audioCPM = (float) self::clientCPM( $post->post_title, $options, $postID, 'audio' );
+				}
+				if ( $textModeAvailable ) {
+					$textCPM = (float) self::clientCPM( $post->post_title, $options, $postID, 'text' );
+				}
+
+				$lockedCallModes = array();
+				if ( $videoModeAvailable ) {
+					$lockedCallModes['video'] = array(
+						'label' => __( 'Video Chat', 'ppv-live-webcams' ),
+						'cpm'   => $videoCPM,
+						'paid'  => $videoCPM > 0,
+					);
+				}
+				if ( $audioModeAvailable ) {
+					$lockedCallModes['audio'] = array(
+						'label' => __( 'Audio Chat', 'ppv-live-webcams' ),
+						'cpm'   => $audioCPM,
+						'paid'  => $audioCPM > 0,
+					);
+				}
+				if ( $textModeAvailable ) {
+					$lockedCallModes['text'] = array(
+						'label' => __( 'Text Chat', 'ppv-live-webcams' ),
+						'cpm'   => $textCPM,
+						'paid'  => $textCPM > 0,
+					);
+				}
+
+				$defaultAdvancedMode = 'video';
+				if ( ! isset( $lockedCallModes[ $defaultAdvancedMode ] ) ) {
+					$modeKeys = array_keys( $lockedCallModes );
+					$defaultAdvancedMode = $modeKeys ? $modeKeys[0] : 'video';
+				}
 
 				$showNew = 1;
 
@@ -9187,45 +9986,101 @@ $content['files'] = $contentCode;
 				{
 					$htmlCode .= '<div class="ui segment">';
 
+					$user = null;
+					$login = '';
+					$email = '';
 					$client = trim( sanitize_text_field( $_POST['client'] ) );
 					if ( $client ) {
 						if ( filter_var( $client, FILTER_VALIDATE_EMAIL ) ) {
 							$user  = get_user_by( 'email', $client );
-							$login = $user->user_login;
-							$email = $client;
+							if ( $user ) {
+								$login = $user->user_login;
+								$email = $client;
+							}
 						} else {
 							$user  = get_user_by( 'login', $client );
-							$login = $client;
-							$email = $user->user_email;
+							if ( $user ) {
+								$login = $client;
+								$email = $user->user_email;
+							}
 						}
 					}
 
-					if ( $user ) {
-						$callMode = sanitize_text_field( $_POST['callMode'] );
-
-						$callType = '';
-						if ( $callMode == 'paid-audio' || $callMode == 'free-audio' ) {
-							$callType = 'audio';
+					$allowOpenCall = false;
+					if ( empty( $client ) ) {
+						$requestedInterface = sanitize_key( wp_unslash( $_POST['callInterface'] ?? $defaultCallApp ) );
+						$requestedBilling = sanitize_key( wp_unslash( $_POST['callBilling'] ?? 'free' ) );
+						if ( ! in_array( $requestedInterface, array( 'html5app', 'webcamapp' ), true ) ) {
+							$requestedInterface = $defaultCallApp;
 						}
-						if ( $callMode == 'paid-text' || $callMode == 'free-text' ) {
-							$callType = 'text';
+						$allowOpenCall = ( 'free' === $requestedBilling );
+					}
+
+					if ( $user || $allowOpenCall ) {
+						$callApp = sanitize_key( wp_unslash( $_POST['callInterface'] ?? $defaultCallApp ) );
+						if ( ! in_array( $callApp, array( 'html5app', 'webcamapp' ), true ) ) {
+							$callApp = $defaultCallApp;
+						}
+						if ( 'webcamapp' === $callApp && ! $simpleInterfaceAvailable ) {
+							$callApp = 'html5app';
+						}
+						if ( 'html5app' === $callApp && ! $advancedInterfaceAvailable ) {
+							$callApp = $defaultCallApp;
 						}
 
-						if ( $callMode == 'free' || $callMode == 'free-audio' || $callMode == 'free-text' ) {
+						$selectedMode = sanitize_key( wp_unslash( $_POST['callModeType'] ?? $defaultAdvancedMode ) );
+						if ( 'webcamapp' === $callApp ) {
+							$selectedMode = 'video';
+						}
+						if ( ! isset( $lockedCallModes[ $selectedMode ] ) ) {
+							$selectedMode = $defaultAdvancedMode;
+						}
+
+						$resolvedCallType = $selectedMode;
+						if ( $room_audio && 'text' !== $resolvedCallType ) {
+							$resolvedCallType = 'audio';
+						}
+						if ( $room_text ) {
+							$resolvedCallType = 'text';
+						}
+						if ( 'webcamapp' === $callApp && 'video' !== $resolvedCallType ) {
+							$callApp = 'html5app';
+						}
+
+						$callBilling = sanitize_key( wp_unslash( $_POST['callBilling'] ?? '' ) );
+						if ( ! in_array( $callBilling, array( 'free', 'paid' ), true ) ) {
+							$callBilling = 'free';
+						}
+
+						$clientCPM = 0;
+						switch ( $resolvedCallType ) {
+							case 'audio':
+								$clientCPM = $audioCPM;
+								break;
+							case 'text':
+								$clientCPM = $textCPM;
+								break;
+							case 'video':
+							default:
+								$clientCPM = $videoCPM;
+								break;
+						}
+
+						if ( 'paid' !== $callBilling || $clientCPM <= 0 ) {
+							$callBilling = 'free';
 							$clientCPM = 0;
-						} else {
-							$clientCPM = self::clientCPM( $post->post_title, $options, $postID, $callType );
 						}
 
-						//downgrade call if room in lesser mode
-						if ($room_audio) if ($calltype != 'text') $calltype = 'audio';
-						if ($room_text) $calltype = 'text';
-
-						if ( ! $clientCPM && ! $callMode ) {
-							$callMode = 'free';
+						$callMode = $callBilling;
+						if ( 'audio' === $resolvedCallType ) {
+							$callMode .= '-audio';
+						} elseif ( 'text' === $resolvedCallType ) {
+							$callMode .= '-text';
 						}
 
 						$performer = self::performerName( $current_user, $options );
+						$callClient = $user ? $user->user_login : '';
+						$callClientID = $user ? intval( $user->ID ) : 0;
 
 						$meta = array(
 							'time'      => time(),
@@ -9233,7 +10088,10 @@ $content['files'] = $contentCode;
 							'email'     => $email,
 							'username'  => $login,
 							'callMode'  => $callMode,
-							'callType'  => $callType,
+							'callBilling' => $callBilling,
+							'callType'  => $resolvedCallType,
+							'callInterface' => $callApp,
+							'callApp'   => $callApp,
 							'clientCPM' => $clientCPM,
 						);
 
@@ -9242,13 +10100,21 @@ $content['files'] = $contentCode;
 
 						$sql = $wpdb->prepare(
 							"INSERT INTO `$table_private` ( `call`, `performer`, `pid`, `client`, `cid`, `rid`, `room`, `status`, `meta` ) VALUES ( %d, %s, %d, %s, %d, %d, %s, %d, %s )",
-							1, $performer, $current_user->ID, $user->user_login, $user->ID, $postID, $room_name, 0, $metaS
+							1, $performer, $current_user->ID, $callClient, $callClientID, $postID, $room_name, 0, $metaS
 						);
 						$wpdb->query( $sql );
 						$privateID = $wpdb->insert_id;
 
 						$callURL   = add_query_arg( array( 'call' => self::to62( $privateID ) ), get_permalink( $postID ) );
-						$htmlCode .= __( 'New call was setup', 'ppv-live-webcams' ) . ': <br>' . $callURL;
+						$addAnotherURL = remove_query_arg( array( 'calls', 'deletecall' ), self::getCurrentURL() );
+						$htmlCode .= '<div class="ui positive message">';
+						$htmlCode .= '<div class="header">' . __( 'Call booth added.', 'ppv-live-webcams' ) . '</div>';
+						$htmlCode .= '<p>' . __( 'Use this private access link for the booth:', 'ppv-live-webcams' ) . '<br>' . esc_html( $callURL ) . '</p>';
+						if ( $allowOpenCall ) {
+							$htmlCode .= '<p>' . __( 'This free call booth is open access. Any visitor with the link can join.', 'ppv-live-webcams' ) . '</p>';
+						}
+						$htmlCode .= '<p><a href="' . esc_url( $addAnotherURL ) . '" class="ui button primary">' . __( 'Add New Booth', 'ppv-live-webcams' ) . '</a></p>';
+						$htmlCode .= '</div>';
 
 						$showNew = 0;
 					} else {
@@ -9259,50 +10125,48 @@ $content['files'] = $contentCode;
 					$htmlCode .= '</div>';
 				}
 
+				$interfaceCode = '';
+				$billingCode = '';
 				$modeCode = '';
+				$modeJson = wp_json_encode( $lockedCallModes );
 
 				if ( $showNew && $postID ) {
-
-					$modeCode .= '<select style="opacity: 1;" name="callMode" id="callMode" class="ui dropdown v-select">';
-
-					// paid
-					$clientCPM = self::clientCPM( $post->post_title, $options, $postID );
-					if ( $clientCPM > 0 ) {
-						if ( $options['modeVideo'] != '0' ) if (!$room_audio) if (!$room_text) $modeCode .= '<option value="paid" selected>' . __( 'Paid', 'ppv-live-webcams' ) . ': ' . __( 'Videochat', 'ppv-live-webcams' ) . ' ' . $clientCPM . htmlspecialchars( $options['currencypm'] ) . '</option>';
-					}
-
-					$clientCPM = self::clientCPM( $post->post_title, $options, $postID, 'audio' );
-					if ( $options['modeAudio'] ) if (!$room_text)  {
-						if ( $clientCPM > 0 ) {
-							$modeCode .= '<option value="paid-audio">' . __( 'Paid', 'ppv-live-webcams' ) . ': ' . __( 'Audio', 'ppv-live-webcams' ) . ' ' . $clientCPM . htmlspecialchars( $options['currencypm'] ) . '</option>';
+					if ( $advancedInterfaceAvailable || $simpleInterfaceAvailable ) {
+						$interfaceCode .= '<select style="opacity: 1;" name="callInterface" id="callInterface" class="ui dropdown v-select">';
+						if ( $simpleInterfaceAvailable ) {
+							$interfaceCode .= '<option value="webcamapp"' . selected( $defaultCallApp, 'webcamapp', false ) . '>' . __( 'Simple', 'ppv-live-webcams' ) . '</option>';
 						}
-					}
-
-					$clientCPM = self::clientCPM( $post->post_title, $options, $postID, 'text' );
-					if ( $options['modeText'] ) {
-						if ( $clientCPM > 0 ) {
-							$modeCode .= '<option value="paid-text">' . __( 'Paid', 'ppv-live-webcams' ) . ': ' . __( 'Text', 'ppv-live-webcams' ) . ' ' . $clientCPM . htmlspecialchars( $options['currencypm'] ) . '</option>';
+						if ( $advancedInterfaceAvailable ) {
+							$interfaceCode .= '<option value="html5app"' . selected( $defaultCallApp, 'html5app', false ) . '>' . __( 'Advanced', 'ppv-live-webcams' ) . '</option>';
 						}
+						$interfaceCode .= '</select>';
 					}
 
-					// free
-					if ( $options['modeVideo'] != '0' ) if (!$room_audio) if (!$room_text) $modeCode .= '<option value="free">' . __( 'Free', 'ppv-live-webcams' ) . ': ' . __( 'Videochat', 'ppv-live-webcams' ) . '</option>';
-
-					if ( $options['modeAudio'] ) if (!$room_text) {
-						$modeCode .= '<option value="free-audio">' . __( 'Free', 'ppv-live-webcams' ) . ': ' . __( 'Audio', 'ppv-live-webcams' ) . '</option>';
+					$billingCode .= '<select style="opacity: 1;" name="callBilling" id="callBilling" class="ui dropdown v-select">';
+					$billingCode .= '<option value="free">' . __( 'Free', 'ppv-live-webcams' ) . '</option>';
+					$defaultBillingMode = isset( $lockedCallModes[ $defaultAdvancedMode ] ) && ! empty( $lockedCallModes[ $defaultAdvancedMode ]['paid'] );
+					if ( $defaultBillingMode ) {
+						$billingCode .= '<option value="paid" selected>' . __( 'Paid', 'ppv-live-webcams' ) . '</option>';
 					}
+					$billingCode .= '</select><div class="description" id="callBillingDescription"></div>';
 
-					if ( $options['modeText'] ) {
-						$modeCode .= '<option value="free-text">' . __( 'Free', 'ppv-live-webcams' ) . ': ' . __( 'Text', 'ppv-live-webcams' ) . '</option>';
+					$modeCode .= '<select style="opacity: 1;" name="callModeType" id="callModeType" class="ui dropdown v-select">';
+					foreach ( $lockedCallModes as $modeKey => $modeData ) {
+						$modeLabel = $modeData['label'];
+						if ( isset( $modeData['cpm'] ) ) {
+							$modeLabel .= ' (' . number_format_i18n( (float) $modeData['cpm'], 2 ) . ' ' . $options['currencypm'] . '/min)';
+						}
+						$modeCode .= '<option value="' . esc_attr( $modeKey ) . '"' . selected( $defaultAdvancedMode, $modeKey, false ) . '>' . esc_html( $modeLabel ) . '</option>';
 					}
-
 					$modeCode .= '</select>';
 
 					$this_page = remove_query_arg( 'deletecall', self::getCurrentURL() );
 					$action    = add_query_arg( array( 'calls' => 'new' ), $this_page );
 					$htmlCode .= '<form method="post" enctype="multipart/form-data" action="' . $action . '" name="callForm" class="ui form ' . $options['interfaceClass'] . ' segment">
-	<div class="field"><label>' . __( 'Private Call Chat Mode', 'ppv-live-webcams' ) . '</label>' . $modeCode . '</div>
-	<div class="field"><label>' . __( 'Client', 'ppv-live-webcams' ) . '</label> <input class="ui field" name="client" id="client" value="" placeholder="' . __( 'Username or Email', 'ppv-live-webcams' ) . '"></div>
+	<div class="field"><label>' . __( 'Interface', 'ppv-live-webcams' ) . '</label>' . $interfaceCode . '<div class="description">' . __( 'Simple supports video call booths. Advanced supports video, audio, and text call booths.', 'ppv-live-webcams' ) . '</div></div>
+	<div class="field" id="callBillingField"><label>' . __( 'Monetization', 'ppv-live-webcams' ) . '</label>' . $billingCode . '</div>
+	<div class="field" id="callModeField"><label>' . __( 'Mode', 'ppv-live-webcams' ) . '</label>' . $modeCode . '<div class="description">' . __( 'Advanced interface lets you choose between video, audio, and text chat booths. Each option shows the current cost per minute.', 'ppv-live-webcams' ) . '</div></div>
+	<div class="field"><label>' . __( 'Client', 'ppv-live-webcams' ) . '</label> <input class="ui field" name="client" id="client" value="" placeholder="' . __( 'Username or Email', 'ppv-live-webcams' ) . '"><div class="description">' . __( 'Optional for free call booths. Leave blank to create an open-access booth.', 'ppv-live-webcams' ) . '</div></div>
 	<input class="ui button videowhisperButton" type="submit" name="newcall" id="newcall" value="' . __( 'Setup Call', 'ppv-live-webcams' ) . '" />
 	<input name="post_id" id="post_id" type="hidden" value="' . $postID . '">
 ';
@@ -9311,6 +10175,7 @@ $content['files'] = $contentCode;
 
 					$htmlCode .= '<p>' . __( 'Setup locked private calls that can only be accessed by client using dedicated call link. Clients can access their persistent calls list in client dashboard.  ', 'ppv-live-webcams' ) . '</p>
 			</form>';
+					$htmlCode .= '<script>(function(){var modes=' . wp_json_encode( $lockedCallModes ) . ';var currency=' . wp_json_encode( (string) ( $options['currencypm'] ?? '' ) ) . ';var interfaceField=document.getElementById("callInterface");var billingField=document.getElementById("callBilling");var billingWrap=document.getElementById("callBillingField");var billingDescription=document.getElementById("callBillingDescription");var modeField=document.getElementById("callModeType");var modeWrap=document.getElementById("callModeField");if(!interfaceField||!billingField||!modeField||!billingWrap||!modeWrap){return;}function labelFor(mode){return modes[mode]&&modes[mode].label?modes[mode].label:mode;}function cpmFor(mode){if(!modes[mode]||typeof modes[mode].cpm==="undefined"){return "";}return Number(modes[mode].cpm).toFixed(2)+" "+currency+' . wp_json_encode( _x( '/min', 'abbreviation for per minute', 'ppv-live-webcams' ) ) . ';}function effectiveMode(){if(interfaceField.value==="webcamapp"){return "video";}return modeField.value||' . wp_json_encode( $defaultAdvancedMode ) . ';}function syncBillingOptions(mode){var paidAvailable=!!(modes[mode]&&modes[mode].paid);var current=billingField.value;billingField.innerHTML="";var freeOption=document.createElement("option");freeOption.value="free";freeOption.textContent=' . wp_json_encode( __( 'Free', 'ppv-live-webcams' ) ) . ';billingField.appendChild(freeOption);if(paidAvailable){var paidOption=document.createElement("option");paidOption.value="paid";paidOption.textContent=' . wp_json_encode( __( 'Paid', 'ppv-live-webcams' ) ) . ';billingField.appendChild(paidOption);}billingField.value=(paidAvailable&&current==="paid")?"paid":"free";var cpmLabel=cpmFor(mode);if(paidAvailable){billingDescription.textContent=' . wp_json_encode( __( 'Paid call booths charge the current cost per minute for the selected mode.', 'ppv-live-webcams' ) ) . ' + (cpmLabel?" ("+cpmLabel+")":"");}else{billingDescription.textContent=' . wp_json_encode( __( 'Only free call booths are available for the current interface and mode.', 'ppv-live-webcams' ) ) . ' + (cpmLabel?" ("+cpmLabel+")":"");}}function sync(){var simple=interfaceField.value==="webcamapp";billingWrap.style.display=simple?"none":"";modeWrap.style.display=simple?"none":"";if(simple){modeField.value="video";billingField.value="free";}syncBillingOptions(effectiveMode());}interfaceField.addEventListener("change",sync);modeField.addEventListener("change",function(){if(interfaceField.value!=="webcamapp"){syncBillingOptions(effectiveMode());}});sync();})();</script>';
 
 				}
 			}
@@ -9322,7 +10187,7 @@ $content['files'] = $contentCode;
 
 		$uid = $current_user->ID;
 
-		if ( $delete = intval( $_GET['deletecall'] ?? 0 ) ) {
+		if ( ( $delete = intval( $_GET['deletecall'] ?? 0 ) ) && isset( $_GET['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'vw_delete_call_' . $delete ) ) {
 			$sqlD = $wpdb->prepare("DELETE FROM $table_private WHERE `call` > 0 AND id = %d AND pid = %d", $delete, $uid);
 			$wpdb->query( $sqlD );
 
@@ -9338,38 +10203,55 @@ $content['files'] = $contentCode;
 		$results = $wpdb->get_results( $sql );
 		if ( $wpdb->num_rows > 0 ) {
 			$htmlCode .= '<div class="ui list">';
+			$copy_default_label = __( 'Copy URL', 'ppv-live-webcams' );
+			$copy_success_label = __( 'Copied', 'ppv-live-webcams' );
+			$copy_prompt_label = __( 'Copy call URL', 'ppv-live-webcams' );
 
 			foreach ( $results as $private ) {
 				$callCode = self::to62( $private->id );
 				$callURL  = add_query_arg( array( 'call' => $callCode ), get_permalink( $private->rid ) );
 
 				$clientCPM = 0;
+				$callSummary = array();
 				if ( $private->meta ) {
-					$meta = unserialize( $private->meta );
+					$meta = unserialize( $private->meta, array( 'allowed_classes' => false ) );
 					if ( array_key_exists( 'email', $meta ) ) {
 						$metaInfo = $meta['email'];
 					}
+					if ( ! intval( $private->cid ) ) {
+						$callSummary[] = __( 'Open access', 'ppv-live-webcams' );
+					}
 					if ( array_key_exists( 'clientCPM', $meta ) ) {
 						$clientCPM = $meta['clientCPM'];
+					}
+					$callInterfaceLabel = ! empty( $meta['callInterface'] ) || ! empty( $meta['callApp'] ) ? ( ( ( $meta['callInterface'] ?? $meta['callApp'] ) === 'webcamapp' ) ? __( 'Simple', 'ppv-live-webcams' ) : __( 'Advanced', 'ppv-live-webcams' ) ) : '';
+					$callTypeLabel = ! empty( $meta['callType'] ) ? ( 'audio' === $meta['callType'] ? __( 'Audio Chat', 'ppv-live-webcams' ) : ( 'text' === $meta['callType'] ? __( 'Text Chat', 'ppv-live-webcams' ) : __( 'Video Chat', 'ppv-live-webcams' ) ) ) : '';
+					$callBillingLabel = ! empty( $meta['callBilling'] ) && 'webcamapp' !== ( $meta['callInterface'] ?? $meta['callApp'] ?? '' ) ? ( 'paid' === $meta['callBilling'] ? __( 'Paid', 'ppv-live-webcams' ) : __( 'Free', 'ppv-live-webcams' ) ) : '';
+					foreach ( array( $callInterfaceLabel, $callBillingLabel, $callTypeLabel ) as $summaryPart ) {
+						if ( $summaryPart ) {
+							$callSummary[] = $summaryPart;
+						}
 					}
 				}
 
 				$htmlCode .= '<div class="item"> <i class="phone icon big"></i>';
 				$htmlCode .= '<div class="content">';
-				$htmlCode .= '<div class="header">' . $private->room . ' #' . $callCode . ' &nbsp; <i class="user icon"></i>' . ( $current_user->ID == $private->pid ? $private->client : $private->performer ) . ' &nbsp; ' . ( $clientCPM ? '<i class="money bill alternate outline icon"></i>' . $clientCPM . ' ' . htmlspecialchars( $options['currencypm'] ) : '' ) . '</div>';
+				$htmlCode .= '<div class="header">' . $private->room . ' #' . $callCode . ' &nbsp; <i class="user icon"></i>' . ( $current_user->ID == $private->pid ? $private->client : $private->performer ) . ' &nbsp; ' . ( $clientCPM ? '<i class="money bill alternate outline icon"></i>' . $clientCPM . ' ' . htmlspecialchars( $options['currencypm'] ) : '' ) . ( $callSummary ? ' &nbsp; <span class="ui small label">' . implode( ' / ', array_map( 'esc_html', $callSummary ) ) . '</span>' : '' ) . '</div>';
 				$htmlCode .= '<div class="description">' . $callURL . '</div>';
 
-				$delCode = '<a href="' . add_query_arg( array( 'deletecall' => $private->id ), self::getCurrentURL() ) . '" class="ui button compact red"> <i class="close icon"></i> ' . __( 'Delete', 'ppv-live-webcams' ) . '</a>';
+				$copyCode = '<button type="button" class="ui button compact vwsCopyCallUrl" data-copy-url="' . esc_attr( $callURL ) . '"> <i class="copy outline icon"></i> ' . esc_html( $copy_default_label ) . '</button>';
+				$delCode = '<a href="' . esc_url( wp_nonce_url( add_query_arg( array( 'deletecall' => $private->id ), self::getCurrentURL() ), 'vw_delete_call_' . $private->id ) ) . '" class="ui button compact red"> <i class="close icon"></i> ' . __( 'Delete', 'ppv-live-webcams' ) . '</a>';
 
 				if ( $private->status == 0 ) {
-					$htmlCode .= '<div class="description"><a href="' . $callURL . '" class="ui button compact green"> <i class="phone volume icon"></i> ' . __( 'Access', 'ppv-live-webcams' ) . $delCode . '</a></div>';
+					$htmlCode .= '<div class="description"><div class="ui buttons"><a href="' . $callURL . '" class="ui button compact green"> <i class="phone volume icon"></i> ' . __( 'Access', 'ppv-live-webcams' ) . '</a>' . $copyCode . $delCode . '</div></div>';
 				} else {
-					$htmlCode .= '<div class="description"> <div class="ui label"> <i class="close icon"></i> ' . __( 'Closed', 'ppv-live-webcams' ) . '</div>' . $delCode . '</div>';
+					$htmlCode .= '<div class="description"> <div class="ui label"> <i class="close icon"></i> ' . __( 'Closed', 'ppv-live-webcams' ) . '</div> <div class="ui buttons">' . $copyCode . $delCode . '</div></div>';
 				}
 				$htmlCode .= '</div></div>';
 			}
 
 			$htmlCode .= '</div>';
+			$htmlCode .= '<script>(function(){var defaultLabel=' . wp_json_encode( $copy_default_label ) . ';var successLabel=' . wp_json_encode( $copy_success_label ) . ';var promptLabel=' . wp_json_encode( $copy_prompt_label ) . ';document.querySelectorAll(".vwsCopyCallUrl").forEach(function(button){if(button.dataset.copyBound){return;}button.dataset.copyBound="1";button.addEventListener("click",function(){var url=button.getAttribute("data-copy-url")||"";if(!url){return;}function showCopied(){button.innerHTML="<i class=\"check icon\"></i> "+successLabel;window.setTimeout(function(){button.innerHTML="<i class=\"copy outline icon\"></i> "+defaultLabel;},1600);}if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(url).then(showCopied).catch(function(){window.prompt(promptLabel,url);});return;}window.prompt(promptLabel,url);});});})();</script>';
 
 		} else {
 			$htmlCode .= __( 'No Calls', 'ppv-live-webcams' );
@@ -9428,7 +10310,7 @@ $content['files'] = $contentCode;
 		}
 
 		if ( ! $stream ) {
-			return 'Watch Video Error: Missing webcam stream name!';
+			return __( 'Watch Video Error: Missing webcam stream name!', 'ppv-live-webcams' );
 		}
 
 		// HLS if iOS/Android detected
@@ -9489,29 +10371,8 @@ HTMLCODE;
 
 
 	static function app_video( $stream, $room, $width = '100%', $height = '360px' ) {
-
-		$stream = sanitize_file_name( $stream );
-
-		$swfurl  = dirname( plugin_dir_url( __FILE__ ) ) . '/videowhisper/live_video.swf?ssl=1&s=' . urlencode( $stream ) . '&n=' . urlencode( $room );
-		$swfurl .= '&prefix=' . urlencode( admin_url() . 'admin-ajax.php?action=vmls&task=' );
-		$swfurl .= '&extension=' . urlencode( '_none_' );
-		$swfurl .= '&ws_res=' . urlencode( dirname( plugin_dir_url( __FILE__ ) ) . '/videowhisper/' );
-
-		$bgcolor = '#333333';
-
-		$htmlCode = <<<HTMLCODE
-<div id="videowhisper_container_$stream">
-<object id="videowhisper_video_$stream" width="100%" height="100%" type="application/x-shockwave-flash" data="$swfurl">
-<param name="movie" value="$swfurl"></param><param bgcolor="$bgcolor"><param name="scale" value="noscale" /> </param><param name="salign" value="lt"></param><param name="allowFullScreen"
-value="true"></param><param name="allowscriptaccess" value="always"></param>
-</object>
-</div>
-HTMLCODE;
-
-		$htmlCode .= self::flash_warn();
-
-		return $htmlCode;
-
+		// Flash player no longer supported. Use HLS/MPEG or WebRTC players instead.
+		return '<div class="ui segment"><p>' . __( 'Flash player is no longer supported. Please configure the room to use HTML5 streaming.', 'ppv-live-webcams' ) . '</p></div>';
 	}
 
 
@@ -9563,7 +10424,7 @@ HTMLCODE;
 		}
 
 		if ( ! $stream ) {
-			return 'Watch MPEG Dash Error: Missing channel name!';
+			return __( 'Watch MPEG Dash Error: Missing channel name!', 'ppv-live-webcams' );
 		}
 
 		$webcamOnline = self::webcamOnline( $postID );
@@ -9591,18 +10452,21 @@ HTMLCODE;
 			// poster
 			$thumbUrl = self::webcamThumbSrc( $postID, $stream, $options );
 
+			$dashRequiredMsg = esc_html__( 'HTML5 MPEG Dash capable browser (i.e. Chrome) is required to open this live stream:', 'ppv-live-webcams' );
+			$dashSoundMsg    = esc_html__( 'MPEG-DASH: Enable sound from browser controls. Transcoding and HTTP based delivery technology may involve high latency.', 'ppv-live-webcams' );
+
 			$htmlCode = <<<HTMLCODE
 <!--MPEG Pi:$postID Wo:$webcamOnline Wn:$webcamName S:$stream Sn:$streamName T:$video_teaser Su:$streamURL-->
 <video id="videowhisper_mpeg_$stream" class="videowhisper_htmlvideo" width="$width" height="$height" data-dashjs-player autobuffer autoplay loop playsinline muted="muted" controls="true" poster="$thumbUrl" src="$streamURL">
     <div class="fallback" style="display:none">
     <IMG SRC="$thumbUrl">
-	    <p>HTML5 MPEG Dash capable browser (i.e. Chrome) is required to open this live stream: $streamURL</p>
+	    <p>$dashRequiredMsg $streamURL</p>
 	</div>
 </video>
-<br>MPEG-DASH: Enable sound from browser controls. Transcoding and HTTP based delivery technology may involve high latency.
+<br>$dashSoundMsg
 HTMLCODE;
 		} else {
-			$htmlCode = '<div class="warning">MPEG Dash format is not currently available for this stream: ' . $stream . '</div>';
+			$htmlCode = '<div class="warning">' . esc_html__( 'MPEG Dash format is not currently available for this stream:', 'ppv-live-webcams' ) . ' ' . $stream . '</div>';
 		}
 
 		return $htmlCode;
@@ -9658,7 +10522,7 @@ HTMLCODE;
 		}
 
 		if ( ! $stream ) {
-			return 'Watch HLS Error: Missing channel name!';
+			return __( 'Watch HLS Error: Missing channel name!', 'ppv-live-webcams' );
 		}
 
 		$webcamOnline = self::webcamOnline( $postID );
@@ -9683,21 +10547,24 @@ HTMLCODE;
 			// poster
 			$thumbUrl = self::webcamThumbSrc( $postID, $stream, $options );
 
+			$hlsRequiredMsg = esc_html__( 'HTML5 HLS capable browser (i.e. Safari) is required to open this live stream:', 'ppv-live-webcams' );
+			$hlsSoundMsg    = esc_html__( 'HLS: Enable sound from your browser controls. Transcoding and HTTP based delivery technology may involve higher latency.', 'ppv-live-webcams' );
+
 			$htmlCode = <<<HTMLCODE
 <!--HLS:$postID:$webcamName:$stream-->
 <video id="videowhisper_hls_$stream" class="videowhisper_htmlvideo" width="$width" height="$height" autobuffer autoplay loop controls="true" poster="$thumbUrl">
  <source src="$streamURL" type='video/mp4'>
     <div class="fallback" style="display:none">
     <IMG SRC="$thumbUrl">
-	    <p>HTML5 HLS capable browser (i.e. Safari) is required to open this live stream: $streamURL</p>
+	    <p>$hlsRequiredMsg $streamURL</p>
 	</div>
 </video>
-<br>HLS: Enable sound from your browser controls. Transcoding and HTTP based delivery technology may involve higher latency.
+<br>$hlsSoundMsg
 
 <br>
 HTMLCODE;
 		} else {
-			$htmlCode = '<div class="warning">HLS format is not currently available for this stream: ' . $stream . '</div>';
+			$htmlCode = '<div class="warning">' . esc_html__( 'HLS format is not currently available for this stream:', 'ppv-live-webcams' ) . ' ' . $stream . '</div>';
 		}
 
 		return $htmlCode;
@@ -9908,7 +10775,7 @@ HTMLCODE;
 					$code .= do_shortcode( "[videowhisper_camvideo cam=\"$webcamName\" width=\"$width\" height=\"$height\"]" );
 			}
 		} else {
-			$code .= 'No cams currently match preview criteria.';
+			$code .= esc_html__( 'No cams currently match preview criteria.', 'ppv-live-webcams' );
 			// $code .= var_export($args);
 		}
 
@@ -9945,7 +10812,8 @@ HTMLCODE;
 		}
 
 		if ( ! $postID ) {
-			return "videowhisper_camprofile error: Webcam not found ($stream/$post_id)!";
+			/* translators: 1: shortcode name, 2: stream (room) name, 3: post ID */
+			return sprintf( __( '%1$s error: Webcam not found (%2$s/%3$s)!', 'ppv-live-webcams' ), 'videowhisper_camprofile', $stream, $post_id );
 		}
 
 		return self::webcamProfile( $postID, $options );
@@ -9986,7 +10854,8 @@ HTMLCODE;
 		}
 
 		if ( ! $postID || ! $stream ) {
-			return "videowhisper_camcontent error: Webcam not found ($stream/$post_id)!";
+			/* translators: 1: shortcode name, 2: stream (room) name, 3: post ID */
+			return sprintf( __( '%1$s error: Webcam not found (%2$s/%3$s)!', 'ppv-live-webcams' ), 'videowhisper_camcontent', $stream, $post_id );
 		}
 
 		return self::webcamContent( $postID, $stream, $options, '' );
@@ -10012,7 +10881,7 @@ HTMLCODE;
 		$stream = sanitize_file_name( $stream );
 
 		if ( ! $stream ) {
-			return 'No cam name!';
+			return __( 'No cam name!', 'ppv-live-webcams' );
 		}
 
 		$options = get_option( 'VWliveWebcamsOptions' );
@@ -10022,7 +10891,8 @@ HTMLCODE;
 		$postID = $wpdb->get_var( $wpdb->prepare( 'SELECT ID FROM ' . $wpdb->posts . ' WHERE post_title = %s and post_type=%s LIMIT 0,1', $stream, $options['custom_post'] ) );
 
 		if ( ! $postID ) {
-			return "Cam '$stream' not found!";
+			/* translators: %s: stream (room) name */
+			return sprintf( __( "Cam '%s' not found!", 'ppv-live-webcams' ), $stream );
 		}
 
 		switch ( $atts['info'] ) {
@@ -10072,7 +10942,7 @@ HTMLCODE;
 				break;
 
 			default:
-				$result = 'Info type incorrect!';
+				$result = __( 'Info type incorrect!', 'ppv-live-webcams' );
 		}
 
 		switch ( $atts['format'] ) {
@@ -10103,6 +10973,10 @@ HTMLCODE;
 
 	static function videowhisper_webcams( $atts ) {
 		$options = get_option( 'VWliveWebcamsOptions' );
+		$raw_atts = is_array( $atts ) ? $atts : array();
+		$explicit_layout = array_key_exists( 'layout', $raw_atts ) && '' !== trim( (string) $raw_atts['layout'] );
+		$explicit_menu = array_key_exists( 'menu', $raw_atts ) && '' !== trim( (string) $raw_atts['menu'] );
+		$listings_config_version = (int) ( $options['listingsConfigVersion'] ?? 1 );
 
 		// shortocode attributes
 		$atts = shortcode_atts(
@@ -10163,7 +11037,15 @@ HTMLCODE;
 		self::enqueueUI();
 
 		// ajax url
-		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_cams&menu=' . $atts['menu'] . '&layout=' . $atts['layout'] . '&&pp=' . $atts['perpage'] . '&pr=' . $atts['perrow'] . '&ob=' . $atts['order_by'] . '&cat=' . $atts['category_id'] . '&st=' . $atts['pstatus'] . '&lt=' . $atts['lovense'] . '&sc=' . $atts['select_category'] . '&sf=' . $atts['select_filters']  . '&so=' . $atts['select_order'] . '&ss=' . $atts['select_status'] . '&sp=' . $atts['select_page'] . '&sl=' . $atts['select_layout'] . '&sn=' . $atts['select_name'] . '&sg=' . $atts['select_tags'] . '&id=' . esc_attr( $id ) . '&tags=' . urlencode( $atts['tags'] ) . '&name=' . urlencode( $atts['name'] );
+		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_cams&cfg=' . $listings_config_version . '&pp=' . $atts['perpage'] . '&pr=' . $atts['perrow'] . '&ob=' . $atts['order_by'] . '&cat=' . $atts['category_id'] . '&st=' . $atts['pstatus'] . '&lt=' . $atts['lovense'] . '&sc=' . $atts['select_category'] . '&sf=' . $atts['select_filters']  . '&so=' . $atts['select_order'] . '&ss=' . $atts['select_status'] . '&sp=' . $atts['select_page'] . '&sl=' . $atts['select_layout'] . '&sn=' . $atts['select_name'] . '&sg=' . $atts['select_tags'] . '&ic=' . intval( $atts['include_css'] ) . '&id=' . esc_attr( $id ) . '&tags=' . urlencode( $atts['tags'] ) . '&name=' . urlencode( $atts['name'] );
+
+		if ( $explicit_menu ) {
+			$ajaxurl .= '&menu=' . $atts['menu'];
+		}
+
+		if ( $explicit_layout ) {
+			$ajaxurl .= '&layout=' . $atts['layout'];
+		}
 
 		if ( $atts['studio_id'] ) {
 			$ajaxurl .= '&studio_id=' . intval( $atts['studio_id'] );
@@ -10198,7 +11080,21 @@ HTMLCODE;
 			$ajaxURLall = get_user_meta( get_current_user_id(), 'vwf_filters_url', true );
 			if ($ajaxURLall ) 
 			{
-				$ajaxurl = $ajaxURLall;
+				$saved_query = wp_parse_url( html_entity_decode( $ajaxURLall ), PHP_URL_QUERY );
+				parse_str( (string) $saved_query, $saved_params );
+				if ( ! empty( $saved_params['action'] ) ) {
+					$saved_params['cfg'] = $listings_config_version;
+					$saved_params['ic'] = intval( $atts['include_css'] );
+					if ( ! $explicit_menu ) {
+						unset( $saved_params['menu'] );
+					}
+					if ( ! $explicit_layout ) {
+						unset( $saved_params['layout'] );
+					}
+					$ajaxurl = add_query_arg( $saved_params, admin_url( 'admin-ajax.php' ) );
+				} else {
+					$ajaxurl = $ajaxURLall;
+				}
 				$loadingMessage = '<div class="ui active inline text large loader">' . __( 'Loading your last search', 'ppv-live-webcams' ) . '...</div>';
 			}
 		}
@@ -10208,12 +11104,116 @@ HTMLCODE;
 
 		if (!$options['debugMode']) $codeReload = 'setInterval("loadWebcams'. $id . '()", 15000);';
 
+		// JS labels (translated server side)
+		$jsApplyingSkin   = wp_json_encode( __( 'Applying demo skin...', 'ppv-live-webcams' ) );
+		/* translators: %s: number of seconds to wait */
+		$jsWaitSkin       = wp_json_encode( __( 'Wait %s seconds', 'ppv-live-webcams' ) );
+		$jsCooldownSkin   = wp_json_encode( __( 'Demo skin changes have a short cooldown.', 'ppv-live-webcams' ) );
+		$jsApplySkin      = wp_json_encode( __( 'Apply', 'ppv-live-webcams' ) );
+		$jsPreviewNotice  = wp_json_encode( __( 'This browser-local preview expires after 24 hours and returns to current site defaults.', 'ppv-live-webcams' ) );
+
 		$htmlCode .= <<<HTMLCODE
 <PRE style="display: none">
 <SCRIPT>
 var aurl$id = '$ajaxurl';
 var \$j = jQuery.noConflict();
 var loader$id;
+
+	function bindWebcamsActions$id() {
+		var container = jQuery("#videowhisperWebcams$id");
+		if (container.data("videowhisperEnterBound")) {
+			return;
+		}
+
+		container.data("videowhisperEnterBound", true);
+
+		container.on("click", ".videowhisperEnterToggle", function(e) {
+			e.preventDefault();
+			e.stopPropagation();
+			var dropdown = jQuery(this).closest(".videowhisperEnterDropdown");
+			container.find(".videowhisperEnterDropdown.is-open").not(dropdown).removeClass("is-open").find(".videowhisperEnterToggle").attr("aria-expanded", "false");
+			dropdown.toggleClass("is-open");
+			jQuery(this).attr("aria-expanded", dropdown.hasClass("is-open") ? "true" : "false");
+		});
+
+		container.on("click", ".videowhisperEnterDropdown-content a", function() {
+			jQuery(this).closest(".videowhisperEnterDropdown").removeClass("is-open").find(".videowhisperEnterToggle").attr("aria-expanded", "false");
+		});
+
+		container.on("click", ".videowhisperDemoSkinApply", function(e) {
+			e.preventDefault();
+			var switcher = jQuery(this).closest(".videowhisperDemoSkinSwitcher");
+			var selectedSkin = switcher.find(".videowhisperDemoSkinSelect").val() || "";
+			var now = Math.floor(Date.now() / 1000);
+			var cooldownUntil = parseInt(readWebcamsCookie$id("vmls_listing_demo_skin_cooldown"), 10) || 0;
+
+			if (cooldownUntil > now) {
+				updateDemoSkinSwitcher$id();
+				return;
+			}
+
+			if (!selectedSkin) {
+				writeWebcamsCookie$id("vmls_listing_demo_skin", "", -1);
+			} else {
+				writeWebcamsCookie$id("vmls_listing_demo_skin", selectedSkin, 86400);
+			}
+
+			writeWebcamsCookie$id("vmls_listing_demo_skin_cooldown", String(now + 5), 5);
+			updateDemoSkinSwitcher$id();
+			loadWebcams$id('<div class=\'ui active inline text large loader\'>' + $jsApplyingSkin + '</div>');
+		});
+
+		container.on("click", ".videowhisperDemoSkinHide", function(e) {
+			e.preventDefault();
+			writeWebcamsCookie$id("vmls_listing_demo_skin_hidden", String(Math.floor(Date.now() / 1000) + 86400), 86400);
+			jQuery(this).closest(".videowhisperDemoSkinSwitcher").remove();
+		});
+
+		jQuery(document).off("click.videowhisperEnter$id").on("click.videowhisperEnter$id", function(e) {
+			if (!jQuery(e.target).closest("#videowhisperWebcams$id .videowhisperEnterDropdown").length) {
+				container.find(".videowhisperEnterDropdown.is-open").removeClass("is-open").find(".videowhisperEnterToggle").attr("aria-expanded", "false");
+			}
+		});
+	}
+
+	function writeWebcamsCookie$id(name, value, seconds) {
+		var maxAge = parseInt(seconds, 10);
+		document.cookie = name + "=" + encodeURIComponent(value || "") + "; path=/; max-age=" + maxAge + "; SameSite=Lax";
+	}
+
+	function readWebcamsCookie$id(name) {
+		var parts = document.cookie ? document.cookie.split("; ") : [];
+		for (var i = 0; i < parts.length; i++) {
+			var segment = parts[i].split("=");
+			if (segment.shift() === name) {
+				return decodeURIComponent(segment.join("="));
+			}
+		}
+
+		return "";
+	}
+
+	function updateDemoSkinSwitcher$id() {
+		var switcher = jQuery("#videowhisperWebcams$id .videowhisperDemoSkinSwitcher");
+		if (!switcher.length) {
+			return;
+		}
+
+		var now = Math.floor(Date.now() / 1000);
+		var cooldownUntil = parseInt(readWebcamsCookie$id("vmls_listing_demo_skin_cooldown"), 10) || 0;
+		var remaining = cooldownUntil - now;
+		var button = switcher.find(".videowhisperDemoSkinApply");
+		var notice = switcher.find(".videowhisperDemoSkinNotice");
+
+		if (remaining > 0) {
+			button.prop("disabled", true).addClass("disabled").text({$jsWaitSkin}.replace("%s", remaining));
+			notice.text($jsCooldownSkin);
+			setTimeout(updateDemoSkinSwitcher$id, 1000);
+		} else {
+			button.prop("disabled", false).removeClass("disabled").text($jsApplySkin);
+			notice.text($jsPreviewNotice);
+		}
+	}
 
 	function loadWebcams$id(message){
 
@@ -10232,11 +11232,13 @@ var loader$id;
 				\$j("#videowhisperWebcams$id").html(data);
 				jQuery(".ui.dropdown:not(.multi,.fpsDropdown)").dropdown();
 				jQuery(".ui.rating.readonly").rating("disable");
+				updateDemoSkinSwitcher$id();
 			}
 		});
 	}
 
 	jQuery(document).ready(function(){
+		bindWebcamsActions$id();
 		loadWebcams$id();
 		$codeReload
 	});
@@ -10248,10 +11250,6 @@ var loader$id;
 </div>
 <div style="clear:both"><div/>
 HTMLCODE;
-
-		if ( $atts['include_css'] ) {
-			$htmlCode .= '<STYLE>' . html_entity_decode( stripslashes( $options['customCSS'] ) ) . '</STYLE>';
-		}
 
 		return $htmlCode;
 	}
@@ -10336,6 +11334,12 @@ HTMLCODE;
 
 		$json = boolval($_GET['json'] ?? false);
 		$result = [ 'rooms' => [] ];
+		$demo_skin_key = '';
+		$demo_skin_catalog = array();
+
+		if ( ! $json ) {
+			list( $demo_skin_key, $demo_skin_catalog ) = self::listingSkinDemoApply( $options );
+		}
 
 		// admin side
 		$ban = intval( $_GET['ban'] ?? 0 );
@@ -10345,6 +11349,9 @@ HTMLCODE;
 		$ptoy = sanitize_text_field( $_GET['lt'] ?? '');
 
 		$menu             = sanitize_text_field( $_GET['menu'] ?? '');
+		if ( '' === $menu ) {
+			$menu = sanitize_text_field( $options['listingsMenu'] ?? 'auto' );
+		}
 		if ( $menu == 'auto' && $isMobile )  $menu = false;		//auto disables on mobile
 
 		// order
@@ -10392,10 +11399,13 @@ HTMLCODE;
 			$layout = 'grid';
 		}
 
+		$include_css = intval( $_GET['ic'] ?? 1 );
+		$listings_config_version = (int) ( $_GET['cfg'] ?? ( $options['listingsConfigVersion'] ?? 1 ) );
+
 		// thumbs dir
 		$dir = $options['uploadsPath'] . '/_thumbs';
 
-		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_cams&menu=' . $menu . '&pp=' . $perPage . '&pr=' . $perRow . '&ss=' . $selectStatus . '&sc=' . $selectCategory . '&so=' . $selectOrder . '&sn=' . $selectName . '&sg=' . $selectTags . '&sp=' . $selectPage . '&sl=' . $selectLayout . '&id=' . esc_attr( $id ) . '&tags=' . urlencode( $tags ) . '&name=' . urlencode( $name ) . '&sf=' . $selectFilters;
+		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_cams&cfg=' . $listings_config_version . '&menu=' . $menu . '&pp=' . $perPage . '&pr=' . $perRow . '&ss=' . $selectStatus . '&sc=' . $selectCategory . '&so=' . $selectOrder . '&sn=' . $selectName . '&sg=' . $selectTags . '&sp=' . $selectPage . '&sl=' . $selectLayout . '&ic=' . $include_css . '&id=' . esc_attr( $id ) . '&tags=' . urlencode( $tags ) . '&name=' . urlencode( $name ) . '&sf=' . $selectFilters;
 
 		if ( $studio_id ) {
 			$ajaxurl .= '&studio_id=' . $studio_id;
@@ -10434,7 +11444,1677 @@ if ($json)
 
 		// $htmlCode .= '<div class="videowhisperListOptions">';
 
-// menu start
+		if ( $include_css && ! $json ) {
+			$listing_css = html_entity_decode( stripslashes( $options['customCSS'] ) );
+			$listing_css .= <<<'CSS'
+
+/* Listing runtime compatibility overrides */
+.videowhisperCPM:empty,
+.videowhisperGroupCPM:empty {
+	display: none !important;
+}
+
+.videowhisperDemoSkinSwitcher {
+	position: fixed;
+	left: 18px;
+	bottom: 18px;
+	z-index: 9999;
+	display: inline-flex;
+	flex-direction: column;
+	gap: 6px;
+	max-width: min(320px, calc(100% - 24px));
+	padding: 10px;
+	border-radius: 12px;
+	background: rgba(255, 255, 255, 0.96);
+	border: 1px solid rgba(31, 45, 61, 0.14);
+	box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+	color: #1f2d3d;
+	font-size: 12px;
+	line-height: 1.25;
+	backdrop-filter: blur(10px);
+}
+
+.videowhisperDemoSkinHeader {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 10px;
+}
+
+.videowhisperDemoSkinTitle {
+	font-weight: 700;
+}
+
+.videowhisperDemoSkinHide {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 24px;
+	height: 24px;
+	padding: 0;
+	border: 0;
+	border-radius: 999px;
+	background: rgba(31, 45, 61, 0.08);
+	color: inherit;
+	cursor: pointer;
+	font-size: 20px;
+	line-height: 1;
+}
+
+.videowhisperDemoSkinHide:hover,
+.videowhisperDemoSkinHide:focus {
+	background: rgba(31, 45, 61, 0.16);
+}
+
+.videowhisperDemoSkinControls {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.videowhisperDemoSkinSelect {
+	max-width: 190px;
+	height: 30px;
+}
+
+.videowhisperDemoSkinNotice {
+	font-size: 11px;
+	color: #52677a;
+}
+
+body[data-theme="dark"] .videowhisperDemoSkinSwitcher,
+body.inverted .videowhisperDemoSkinSwitcher {
+	background: rgba(19, 24, 32, 0.96);
+	border-color: rgba(255, 255, 255, 0.14);
+	color: #f7fafc;
+}
+
+body[data-theme="dark"] .videowhisperDemoSkinNotice,
+body.inverted .videowhisperDemoSkinNotice {
+	color: #b8c5d0;
+}
+
+@media (max-width: 700px) {
+	.videowhisperDemoSkinSwitcher {
+		left: 10px;
+		right: 10px;
+		bottom: 10px;
+		max-width: none;
+	}
+}
+
+.videowhisperWebcam:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight):not(.layoutList) .videowhisperTime,
+.videowhisperWebcam:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight):not(.layoutList) .videowhisperCPM,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode,
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupCPM {
+	background: transparent !important;
+	box-shadow: none !important;
+}
+
+.videowhisperWebcam2.skinNeon {
+	width: 360px !important;
+	height: 360px !important;
+	min-height: 360px !important;
+	background: #0f141d !important;
+}
+
+.videowhisperWebcam.skinNeon {
+	background: #0f141d !important;
+}
+
+.videowhisperWebcam2.skinNeon .videowhisperPreview2 {
+	width: 360px !important;
+	height: 270px !important;
+	object-fit: cover !important;
+}
+
+.videowhisperWebcam2.skinNeon .videowhisperCategory,
+.videowhisperWebcam.skinNeon.layoutGrid .videowhisperCategory {
+	left: 10px !important;
+	right: auto !important;
+	bottom: 94px !important;
+	max-width: calc(52% - 20px) !important;
+}
+
+.videowhisperWebcam2.skinNeon .videowhisperTime,
+.videowhisperWebcam.skinNeon.layoutGrid .videowhisperTime {
+	left: auto !important;
+	right: 10px !important;
+	bottom: 96px !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	max-width: calc(44% - 20px) !important;
+	color: #f3f9ff !important;
+	text-align: right !important;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9) !important;
+}
+
+.videowhisperWebcam2.skinNeon .videowhisperCPM,
+.videowhisperWebcam.skinNeon:not(.layoutList) .videowhisperCPM {
+	left: auto !important;
+	right: 12px !important;
+	bottom: 66px !important;
+	max-width: 112px !important;
+	padding: 0 !important;
+	background: transparent !important;
+	box-shadow: none !important;
+	text-align: right !important;
+	text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.9) !important;
+}
+
+.videowhisperWebcam2.skinNeon .videowhisperTags,
+.videowhisperWebcam.skinNeon.layoutGrid .videowhisperTags {
+	left: 10px !important;
+	right: 132px !important;
+	bottom: 66px !important;
+}
+
+.videowhisperWebcam2.skinNeon .videowhisperBrief,
+.videowhisperWebcam.skinNeon.layoutGrid .videowhisperBrief {
+	left: 10px !important;
+	right: 132px !important;
+	bottom: 42px !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet,
+.videowhisperWebcam.layoutList.skinNeon,
+.videowhisperWebcam.layoutList.skinDirectory,
+.videowhisperWebcam.layoutList.skinGuided,
+.videowhisperWebcam.layoutList.skinInsight {
+	display: grid !important;
+	grid-template-columns: 168px minmax(0, 1fr) 150px !important;
+	grid-auto-rows: auto !important;
+	gap: 5px 14px !important;
+	align-items: start !important;
+	width: 100% !important;
+	height: auto !important;
+	min-height: 156px !important;
+	padding: 12px !important;
+	overflow: visible !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperShade,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperShade,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperShade,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperShade,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperShade {
+	display: none !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperPreviewLink {
+	grid-column: 1 !important;
+	grid-row: 1 / 7 !important;
+	position: relative !important;
+	display: block !important;
+	width: 168px !important;
+	height: 126px !important;
+	align-self: start !important;
+	overflow: hidden !important;
+	border-radius: 12px !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperPreview {
+	position: relative !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	display: block !important;
+	width: 168px !important;
+	height: 126px !important;
+	max-width: 100% !important;
+	object-fit: cover !important;
+	border-radius: 12px !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTime,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTags,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperRating,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTime,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTags,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperRating,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTime,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTags,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperRating,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTime,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTags,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperRating,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTime,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTags,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperRating {
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	height: auto !important;
+	max-width: 100% !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	overflow: hidden !important;
+	box-sizing: border-box !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTitle,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTitle {
+	grid-column: 2 !important;
+	grid-row: 1 !important;
+	font-size: 17px !important;
+	font-weight: 700 !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTime,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTime,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTime,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTime,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTime {
+	grid-column: 2 !important;
+	grid-row: 2 !important;
+	font-size: 12px !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperCategory,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperCategory {
+	grid-column: 2 !important;
+	grid-row: 3 !important;
+	font-size: 12px !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperDescription {
+	grid-column: 2 !important;
+	white-space: normal !important;
+	text-overflow: clip !important;
+	line-height: 1.35 !important;
+	overflow: hidden !important;
+	max-height: 38px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 2 !important;
+	-webkit-box-orient: vertical !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperDescription {
+	display: none !important;
+	max-height: 0 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperBrief {
+	max-height: 19px !important;
+	-webkit-line-clamp: 1 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperBrief,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperBrief { grid-row: 4 !important; }
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperDescription,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperDescription { grid-row: 5 !important; }
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperTags,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperTags,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTags,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperTags,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperTags {
+	grid-column: 2 !important;
+	grid-row: 6 !important;
+	font-size: 12px !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperCPM,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperCPM {
+	grid-column: 3 !important;
+	grid-row: 2 !important;
+	justify-self: end !important;
+	text-align: right !important;
+	white-space: nowrap !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperRating,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperRating,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperRating,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperRating,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperRating {
+	grid-column: 3 !important;
+	grid-row: 1 !important;
+	justify-self: end !important;
+	white-space: nowrap !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperEnterDropdown,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperEnterDropdown,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperEnterDropdown,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperEnterDropdown,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperEnterDropdown {
+	grid-column: 3 !important;
+	grid-row: 5 / 7 !important;
+	position: relative !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	align-self: end !important;
+	justify-self: end !important;
+	z-index: 20 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperEnterDropdown-content,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperEnterDropdown-content,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperEnterDropdown-content,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperEnterDropdown-content,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperEnterDropdown-content {
+	left: auto !important;
+	right: 0 !important;
+	top: auto !important;
+	bottom: calc(100% - 1px) !important;
+	width: max-content !important;
+	min-width: 190px !important;
+	max-width: 240px !important;
+	z-index: 30 !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperIcons:empty,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperIcons:empty,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperIcons:empty,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperIcons:empty,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperIcons:empty {
+	display: none !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperIcons {
+	grid-column: 3 !important;
+	grid-row: 4 !important;
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	justify-self: end !important;
+	width: auto !important;
+	max-width: 150px !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperFeatured,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperFeatured,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperFeatured,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperFeatured,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperFeatured {
+	grid-column: 3 !important;
+	grid-row: 3 !important;
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	justify-self: end !important;
+	width: auto !important;
+	height: auto !important;
+	line-height: 1.2 !important;
+	min-width: 0 !important;
+	max-width: 150px !important;
+	padding: 5px 9px !important;
+	border-radius: 999px !important;
+	-webkit-transform: none !important;
+	transform: none !important;
+	box-shadow: none !important;
+	opacity: 1 !important;
+	font-size: 12px !important;
+	font-weight: 700 !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperFeaturedReview {
+	grid-column: 3 !important;
+	grid-row: 1 !important;
+	align-self: start !important;
+	justify-self: stretch !important;
+	max-height: 58px !important;
+	padding: 8px 10px !important;
+	border-radius: 12px !important;
+	background: #f7fafc !important;
+	border: 1px solid #e2ebf2 !important;
+	color: #33485c !important;
+	font-size: 11px !important;
+	line-height: 1.25 !important;
+	overflow: hidden !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	white-space: normal !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis {
+	grid-template-columns: 190px minmax(0, 1fr) 156px !important;
+	min-height: 178px !important;
+	padding: 14px !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory {
+	grid-template-columns: 168px minmax(0, 1fr) 196px 150px !important;
+	gap: 5px 12px !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis {
+	grid-template-columns: 190px minmax(0, 1fr) 206px 156px !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperRating {
+	grid-column: 2 !important;
+	grid-row: 2 !important;
+	justify-self: start !important;
+	align-self: start !important;
+	text-align: left !important;
+	max-width: 100% !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTime,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperGroupMode,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperGroupCPM,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPerformers {
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	height: auto !important;
+	max-width: 100% !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	overflow: hidden !important;
+	box-sizing: border-box !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+	justify-self: end !important;
+	text-align: right !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTime {
+	grid-column: 4 !important;
+	grid-row: 1 !important;
+	font-size: 12px !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperGroupMode {
+	grid-column: 4 !important;
+	grid-row: 2 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCPM {
+	grid-column: 4 !important;
+	grid-row: 3 !important;
+	justify-self: end !important;
+	text-align: right !important;
+	max-width: 100% !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperGroupCPM,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPerformers,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperIcons,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperFeatured {
+	display: none !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperCategory {
+	grid-column: 2 !important;
+	grid-row: 3 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperTags {
+	grid-column: 2 !important;
+	grid-row: 4 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperBrief {
+	grid-column: 2 !important;
+	grid-row: 5 !important;
+	max-height: 36px !important;
+	-webkit-line-clamp: 2 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperDescription {
+	grid-column: 2 !important;
+	grid-row: 6 !important;
+	align-self: end !important;
+	max-height: 54px !important;
+	-webkit-line-clamp: 3 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperDescription {
+	display: -webkit-box !important;
+	max-height: 54px !important;
+	-webkit-line-clamp: 3 !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperFeaturedReview {
+	grid-column: 3 !important;
+	grid-row: 1 / 7 !important;
+	align-self: stretch !important;
+	justify-self: stretch !important;
+	height: 100% !important;
+	max-height: none !important;
+	padding: 10px 12px !important;
+	white-space: normal !important;
+	overflow: hidden !important;
+}
+
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperEnterDropdown {
+	grid-column: 4 !important;
+	grid-row: 4 / 7 !important;
+	align-self: end !important;
+	justify-self: end !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperPreview,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperPreview {
+	width: 190px !important;
+	height: 143px !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinVelvet .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinNeon .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinDirectory .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinGuided .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinInsight .videowhisperSnap2 {
+	position: relative !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	display: block !important;
+	width: 168px !important;
+	height: 126px !important;
+	max-width: 100% !important;
+	max-height: 100% !important;
+	object-fit: cover !important;
+	border-radius: 12px !important;
+	overflow: hidden !important;
+}
+
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList.skinVelvet.listingEmphasis .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinNeon.listingEmphasis .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinDirectory.listingEmphasis .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinGuided.listingEmphasis .videowhisperSnap2,
+.videowhisperWebcam.layoutList.skinInsight.listingEmphasis .videowhisperSnap2 {
+	width: 190px !important;
+	height: 143px !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) {
+	min-height: 196px !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription {
+	right: 204px !important;
+	max-width: none !important;
+	line-height: 1.35 !important;
+	box-sizing: border-box !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags {
+	top: 100px !important;
+	white-space: nowrap !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief {
+	top: 122px !important;
+	max-height: 18px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 1 !important;
+	-webkit-box-orient: vertical !important;
+	white-space: normal !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription {
+	top: 144px !important;
+	left: 242px !important;
+	bottom: auto !important;
+	height: auto !important;
+	max-height: 36px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 2 !important;
+	-webkit-box-orient: vertical !important;
+	white-space: normal !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeaturedReview {
+	top: 8px !important;
+	right: 8px !important;
+	width: 172px !important;
+	max-width: 172px !important;
+	max-height: 64px !important;
+	overflow: hidden !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperRating {
+	top: 78px !important;
+	right: 8px !important;
+	left: auto !important;
+	bottom: auto !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperVote {
+	top: 100px !important;
+	right: 8px !important;
+	left: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeatured {
+	top: 102px !important;
+	right: 8px !important;
+	left: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	height: auto !important;
+	line-height: 1.2 !important;
+	min-width: 0 !important;
+	max-width: 172px !important;
+	padding: 4px 10px !important;
+	border-radius: 999px !important;
+	-webkit-transform: none !important;
+	transform: none !important;
+	box-shadow: none !important;
+	opacity: 1 !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown {
+	left: auto !important;
+	right: 8px !important;
+	bottom: 8px !important;
+	top: auto !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown-content {
+	left: auto !important;
+	right: 0 !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) {
+	display: grid !important;
+	grid-template-columns: 168px minmax(0, 1fr) 150px !important;
+	grid-auto-rows: auto !important;
+	gap: 5px 14px !important;
+	align-items: start !important;
+	width: 100% !important;
+	height: auto !important;
+	min-height: 196px !important;
+	padding: 12px !important;
+	overflow: visible !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis {
+	grid-template-columns: 202px minmax(0, 1fr) 206px 156px !important;
+	min-height: 300px !important;
+	padding: 14px !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPreviewLink {
+	grid-column: 1 !important;
+	grid-row: 1 / 7 !important;
+	position: relative !important;
+	display: block !important;
+	width: 168px !important;
+	height: 126px !important;
+	align-self: start !important;
+	overflow: hidden !important;
+	border-radius: 12px !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperPreviewLink,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperPreview {
+	width: 202px !important;
+	height: 151px !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPreview,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPreview2,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperSnap2 {
+	position: relative !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	display: block !important;
+	width: 168px !important;
+	height: 126px !important;
+	max-width: 100% !important;
+	max-height: 100% !important;
+	object-fit: cover !important;
+	border-radius: 12px !important;
+	overflow: hidden !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperPreview2,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperSnap2 {
+	width: 202px !important;
+	height: 151px !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTitle,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperRating,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupCPM,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPerformers,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeatured,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeaturedReview {
+	position: static !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	height: auto !important;
+	max-width: 100% !important;
+	min-height: 0 !important;
+	margin: 0 !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	overflow: hidden !important;
+	box-sizing: border-box !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTitle {
+	grid-column: 2 !important;
+	grid-row: 1 !important;
+	font-size: 17px !important;
+	font-weight: 700 !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperRating {
+	grid-column: 2 !important;
+	grid-row: 2 !important;
+	justify-self: start !important;
+	align-self: start !important;
+	white-space: nowrap !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory {
+	grid-column: 2 !important;
+	grid-row: 3 !important;
+	font-size: 12px !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags {
+	grid-column: 2 !important;
+	grid-row: 4 !important;
+	font-size: 12px !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription {
+	grid-column: 2 !important;
+	white-space: normal !important;
+	text-overflow: clip !important;
+	line-height: 1.35 !important;
+	overflow: hidden !important;
+	display: -webkit-box !important;
+	-webkit-box-orient: vertical !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief {
+	grid-row: 5 !important;
+	max-height: 36px !important;
+	-webkit-line-clamp: 2 !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperDescription {
+	grid-row: 6 !important;
+	align-self: end !important;
+	max-height: 54px !important;
+	-webkit-line-clamp: 3 !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM {
+	justify-self: end !important;
+	text-align: right !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTime {
+	grid-column: 3 !important;
+	grid-row: 1 !important;
+	font-size: 12px !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupMode {
+	grid-column: 3 !important;
+	grid-row: 2 !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCPM {
+	grid-column: 3 !important;
+	grid-row: 3 !important;
+	max-width: 100% !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperGroupCPM,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperPerformers,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperIcons,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperVote {
+	display: none !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeatured {
+	grid-column: 3 !important;
+	grid-row: 4 !important;
+	justify-self: end !important;
+	width: auto !important;
+	height: auto !important;
+	line-height: 1.2 !important;
+	min-width: 0 !important;
+	max-width: 150px !important;
+	padding: 5px 9px !important;
+	border-radius: 999px !important;
+	-webkit-transform: none !important;
+	transform: none !important;
+	box-shadow: none !important;
+	opacity: 1 !important;
+	font-size: 12px !important;
+	font-weight: 700 !important;
+	white-space: nowrap !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperFeaturedReview {
+	display: none !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperFeaturedReview {
+	display: block !important;
+	grid-column: 3 !important;
+	grid-row: 1 / 7 !important;
+	align-self: stretch !important;
+	justify-self: stretch !important;
+	height: 100% !important;
+	max-height: none !important;
+	padding: 10px 12px !important;
+	border-radius: 12px !important;
+	background: #f7fafc !important;
+	border: 1px solid #e2ebf2 !important;
+	color: #33485c !important;
+	font-size: 11px !important;
+	line-height: 1.25 !important;
+	white-space: normal !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown {
+	grid-column: 3 !important;
+	grid-row: 5 / 7 !important;
+	position: relative !important;
+	left: auto !important;
+	top: auto !important;
+	right: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	align-self: end !important;
+	justify-self: end !important;
+	z-index: 20 !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperTime,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperGroupMode,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperCPM,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperFeatured,
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight).listingEmphasis .videowhisperEnterDropdown {
+	grid-column: 4 !important;
+}
+
+.videowhisperWebcam.layoutList:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown-content {
+	left: auto !important;
+	right: 0 !important;
+	top: auto !important;
+	bottom: calc(100% - 1px) !important;
+	width: max-content !important;
+	min-width: 190px !important;
+	max-width: 240px !important;
+	z-index: 30 !important;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) {
+	--vwls-grid-action-clearance: 136px !important;
+	--vwls-grid-price-column: 112px !important;
+	--vwls-grid-thumb-meta-bottom: 76px !important;
+	--vwls-grid-rating-bottom: 126px !important;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory {
+	bottom: 100px !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags {
+	bottom: 52px !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief {
+	left: 8px !important;
+	right: var(--vwls-grid-action-clearance) !important;
+	bottom: 30px !important;
+	max-width: calc(100% - var(--vwls-grid-action-clearance) - 12px) !important;
+	max-height: 18px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 1 !important;
+	-webkit-box-orient: vertical !important;
+	white-space: normal !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam:not(.layoutList):not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown {
+	left: auto !important;
+	right: 8px !important;
+	bottom: 8px !important;
+	top: auto !important;
+	max-width: 112px !important;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperCategory {
+	top: 274px !important;
+	right: 132px !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperTags {
+	top: 298px !important;
+	right: 132px !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperBrief {
+	top: 320px !important;
+	right: 132px !important;
+	max-height: 18px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 1 !important;
+	-webkit-box-orient: vertical !important;
+	white-space: normal !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam2:not(.skinVelvet):not(.skinNeon):not(.skinDirectory):not(.skinGuided):not(.skinInsight) .videowhisperEnterDropdown {
+	left: auto !important;
+	right: 12px !important;
+	bottom: 12px !important;
+	top: auto !important;
+	max-width: 112px !important;
+}
+
+.videowhisperWebcam.layoutGrid .videowhisperFeatured,
+.videowhisperWebcam2 .videowhisperFeatured {
+	top: 18px !important;
+	right: -36px !important;
+	left: auto !important;
+	bottom: auto !important;
+	width: 142px !important;
+	height: 24px !important;
+	line-height: 24px !important;
+	min-width: 0 !important;
+	max-width: none !important;
+	padding: 0 !important;
+	border-radius: 0 !important;
+	-webkit-transform: rotate(45deg) !important;
+	transform: rotate(45deg) !important;
+	box-shadow: 0 2px 8px rgba(0, 0, 0, 0.22) !important;
+	opacity: 1 !important;
+	text-align: center !important;
+	font-size: 11px !important;
+	font-weight: 800 !important;
+	letter-spacing: 0.04em !important;
+	text-transform: uppercase !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.layoutGrid .videowhisperIcons,
+.videowhisperWebcam2 .videowhisperIcons {
+	top: 12px !important;
+	right: 12px !important;
+	left: auto !important;
+	bottom: auto !important;
+	width: auto !important;
+	max-width: 24px !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTitle,
+.videowhisperWebcam2.skinDirectory .videowhisperTitle,
+.videowhisperWebcam.skinGuided.layoutGrid .videowhisperTitle,
+.videowhisperWebcam2.skinGuided .videowhisperTitle,
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperTitle,
+.videowhisperWebcam2.skinInsight .videowhisperTitle {
+	top: 12px !important;
+	bottom: auto !important;
+	left: 14px !important;
+	right: 132px !important;
+	max-width: calc(100% - 146px) !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+	z-index: 15 !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTime,
+.videowhisperWebcam2.skinDirectory .videowhisperTime,
+.videowhisperWebcam.skinVelvet.layoutGrid .videowhisperTime,
+.videowhisperWebcam2.skinVelvet .videowhisperTime,
+.videowhisperWebcam.skinGuided.layoutGrid .videowhisperTime,
+.videowhisperWebcam2.skinGuided .videowhisperTime,
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperTime,
+.videowhisperWebcam2.skinInsight .videowhisperTime {
+	top: auto !important;
+	bottom: 118px !important;
+	left: 12px !important;
+	right: 132px !important;
+	height: auto !important;
+	max-width: calc(100% - 144px) !important;
+	padding: 0 !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperCategory,
+.videowhisperWebcam2.skinDirectory .videowhisperCategory,
+.videowhisperWebcam.skinVelvet.layoutGrid .videowhisperCategory,
+.videowhisperWebcam2.skinVelvet .videowhisperCategory,
+.videowhisperWebcam.skinGuided.layoutGrid .videowhisperCategory,
+.videowhisperWebcam2.skinGuided .videowhisperCategory,
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperCategory,
+.videowhisperWebcam2.skinInsight .videowhisperCategory {
+	top: auto !important;
+	bottom: 86px !important;
+	left: 12px !important;
+	right: 132px !important;
+	max-width: calc(100% - 144px) !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperCategory,
+.videowhisperWebcam2.skinInsight .videowhisperCategory {
+	bottom: 92px !important;
+}
+
+.videowhisperWebcam.skinVelvet.layoutGrid .videowhisperTags,
+.videowhisperWebcam2.skinVelvet .videowhisperTags,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTags,
+.videowhisperWebcam2.skinDirectory .videowhisperTags,
+.videowhisperWebcam.skinGuided.layoutGrid .videowhisperTags,
+.videowhisperWebcam2.skinGuided .videowhisperTags,
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperTags,
+.videowhisperWebcam2.skinInsight .videowhisperTags {
+	top: auto !important;
+	bottom: 56px !important;
+	left: 12px !important;
+	right: 132px !important;
+	max-width: calc(100% - 144px) !important;
+	white-space: nowrap !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperTags,
+.videowhisperWebcam2.skinInsight .videowhisperTags {
+	bottom: 50px !important;
+}
+
+.videowhisperWebcam.skinVelvet.layoutGrid .videowhisperBrief,
+.videowhisperWebcam2.skinVelvet .videowhisperBrief,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperBrief,
+.videowhisperWebcam2.skinDirectory .videowhisperBrief,
+.videowhisperWebcam.skinGuided.layoutGrid .videowhisperBrief,
+.videowhisperWebcam2.skinGuided .videowhisperBrief,
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperBrief,
+.videowhisperWebcam2.skinInsight .videowhisperBrief {
+	top: auto !important;
+	bottom: 34px !important;
+	left: 12px !important;
+	right: 132px !important;
+	max-width: calc(100% - 144px) !important;
+	max-height: 18px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 1 !important;
+	-webkit-box-orient: vertical !important;
+	white-space: normal !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperBrief,
+.videowhisperWebcam2.skinInsight .videowhisperBrief {
+	bottom: 28px !important;
+}
+
+.videowhisperWebcam.skinVelvet.layoutGrid .videowhisperCPM,
+.videowhisperWebcam2.skinVelvet .videowhisperCPM,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperCPM,
+.videowhisperWebcam2.skinDirectory .videowhisperCPM,
+.videowhisperWebcam.skinGuided.layoutGrid .videowhisperCPM,
+.videowhisperWebcam2.skinGuided .videowhisperCPM,
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperCPM,
+.videowhisperWebcam2.skinInsight .videowhisperCPM {
+	top: auto !important;
+	bottom: 56px !important;
+	left: auto !important;
+	right: 12px !important;
+	max-width: 108px !important;
+	width: 108px !important;
+	text-align: right !important;
+}
+
+.videowhisperWebcam.skinVelvet.layoutGrid .videowhisperEnterDropdown,
+.videowhisperWebcam2.skinVelvet .videowhisperEnterDropdown,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperEnterDropdown,
+.videowhisperWebcam2.skinDirectory .videowhisperEnterDropdown,
+.videowhisperWebcam.skinGuided.layoutGrid .videowhisperEnterDropdown,
+.videowhisperWebcam2.skinGuided .videowhisperEnterDropdown,
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperEnterDropdown,
+.videowhisperWebcam2.skinInsight .videowhisperEnterDropdown {
+	left: auto !important;
+	right: 12px !important;
+	bottom: 12px !important;
+	top: auto !important;
+	z-index: 16 !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperRating,
+.videowhisperWebcam2.skinDirectory .videowhisperRating {
+	top: auto !important;
+	bottom: 118px !important;
+	left: 12px !important;
+	right: auto !important;
+	max-width: calc(100% - 148px) !important;
+	z-index: 13 !important;
+}
+
+.videowhisperWebcam.skinGuided.layoutGrid .videowhisperDescription,
+.videowhisperWebcam2.skinGuided .videowhisperDescription,
+.videowhisperWebcam.skinInsight.layoutGrid .videowhisperDescription,
+.videowhisperWebcam2.skinInsight .videowhisperDescription {
+	display: none !important;
+}
+
+.skinVelvet .videowhisperTitle,
+.skinVelvet .videowhisperTime,
+.skinVelvet .videowhisperCategory,
+.skinVelvet .videowhisperTags,
+.skinVelvet .videowhisperBrief,
+.skinNeon .videowhisperTitle,
+.skinNeon .videowhisperTime,
+.skinNeon .videowhisperCategory,
+.skinNeon .videowhisperTags,
+.skinNeon .videowhisperBrief,
+.skinDirectory .videowhisperTitle,
+.skinDirectory .videowhisperTime,
+.skinDirectory .videowhisperCategory,
+.skinDirectory .videowhisperTags,
+.skinDirectory .videowhisperBrief,
+.skinGuided .videowhisperTitle,
+.skinGuided .videowhisperTime,
+.skinGuided .videowhisperCategory,
+.skinGuided .videowhisperTags,
+.skinGuided .videowhisperBrief,
+.skinInsight .videowhisperTitle,
+.skinInsight .videowhisperTime,
+.skinInsight .videowhisperCategory,
+.skinInsight .videowhisperTags,
+.skinInsight .videowhisperBrief {
+	box-sizing: border-box !important;
+	line-height: 1.25 !important;
+	overflow: hidden !important;
+	text-overflow: ellipsis !important;
+}
+
+.skinVelvet:not(.layoutList) .videowhisperTime,
+.skinVelvet:not(.layoutList) .videowhisperCategory,
+.skinVelvet:not(.layoutList) .videowhisperTags,
+.skinVelvet:not(.layoutList) .videowhisperBrief,
+.skinNeon:not(.layoutList) .videowhisperTime,
+.skinNeon:not(.layoutList) .videowhisperTags,
+.skinNeon:not(.layoutList) .videowhisperBrief,
+.skinInsight:not(.layoutList) .videowhisperTime,
+.skinInsight:not(.layoutList) .videowhisperCategory,
+.skinInsight:not(.layoutList) .videowhisperTags,
+.skinInsight:not(.layoutList) .videowhisperBrief {
+	background: rgba(8, 12, 18, 0.72) !important;
+	border: 1px solid rgba(255, 255, 255, 0.10) !important;
+	border-radius: 10px !important;
+	color: #ffffff !important;
+	padding: 4px 8px !important;
+	text-shadow: none !important;
+}
+
+.skinDirectory:not(.layoutList) .videowhisperTime,
+.skinDirectory:not(.layoutList) .videowhisperCategory,
+.skinDirectory:not(.layoutList) .videowhisperTags,
+.skinDirectory:not(.layoutList) .videowhisperBrief,
+.skinDirectory:not(.layoutList) .videowhisperTitle,
+.skinGuided:not(.layoutList) .videowhisperTime,
+.skinGuided:not(.layoutList) .videowhisperCategory,
+.skinGuided:not(.layoutList) .videowhisperTags,
+.skinGuided:not(.layoutList) .videowhisperBrief,
+.skinGuided:not(.layoutList) .videowhisperTitle {
+	background: rgba(255, 255, 255, 0.88) !important;
+	border: 1px solid rgba(31, 45, 61, 0.10) !important;
+	border-radius: 10px !important;
+	color: #243142 !important;
+	padding: 4px 8px !important;
+	text-shadow: none !important;
+}
+
+.skinVelvet.layoutList .videowhisperCPM {
+	color: #ffe4a8 !important;
+}
+
+.skinNeon.layoutList .videowhisperCPM {
+	color: #11814f !important;
+}
+
+.skinInsight.layoutList .videowhisperCPM {
+	color: #97f3d0 !important;
+}
+
+.skinGuided .videowhisperButtonChat,
+.skinNeon .videowhisperButtonCall,
+.skinNeon .videowhisperButtonMessage {
+	display: none !important;
+}
+
+.skinDirectory .videowhisperFeatured {
+	background: #155e75 !important;
+	color: #ffffff !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid,
+.videowhisperWebcam.skinDirectory.layoutHorizontal {
+	height: 132px !important;
+	min-height: 132px !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperPreviewLink,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperPreview,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperSnap,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperPreviewLink,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperPreview,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperSnap {
+	position: absolute !important;
+	left: 10px !important;
+	top: 10px !important;
+	width: 96px !important;
+	height: 72px !important;
+	border-radius: 10px !important;
+	overflow: hidden !important;
+	object-fit: cover !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTitle,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperBrief,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTags,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperRating,
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperCPM,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperTitle,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperBrief,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperTags,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperRating,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperCPM {
+	left: 116px !important;
+	right: 10px !important;
+	bottom: auto !important;
+	max-width: none !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	color: #243142 !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTitle,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperTitle {
+	top: 10px !important;
+	font-size: 14px !important;
+	font-weight: 700 !important;
+	color: #102335 !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperBrief,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperBrief {
+	top: 34px !important;
+	max-height: 32px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 2 !important;
+	-webkit-box-orient: vertical !important;
+	white-space: normal !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTags,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperTags {
+	top: 70px !important;
+	right: 92px !important;
+	white-space: nowrap !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperRating,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperRating {
+	top: 92px !important;
+	left: 10px !important;
+	right: auto !important;
+	width: 96px !important;
+	max-width: 96px !important;
+	text-align: center !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperCPM,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperCPM {
+	top: 92px !important;
+	left: auto !important;
+	right: 92px !important;
+	width: auto !important;
+	max-width: 92px !important;
+	color: #1264a3 !important;
+	text-align: right !important;
+	font-weight: 700 !important;
+}
+
+.videowhisperWebcam.skinDirectory.layoutGrid .videowhisperEnterDropdown,
+.videowhisperWebcam.skinDirectory.layoutHorizontal .videowhisperEnterDropdown {
+	right: 10px !important;
+	bottom: 10px !important;
+}
+
+.videowhisperWebcam2.skinDirectory {
+	width: 360px !important;
+	height: 180px !important;
+	min-height: 180px !important;
+	padding: 0 !important;
+	overflow: hidden !important;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperPreviewLink,
+.videowhisperWebcam2.skinDirectory .videowhisperPreview,
+.videowhisperWebcam2.skinDirectory .videowhisperPreview2,
+.videowhisperWebcam2.skinDirectory .videowhisperSnap,
+.videowhisperWebcam2.skinDirectory .videowhisperSnap2 {
+	position: absolute !important;
+	left: 10px !important;
+	top: 10px !important;
+	width: 132px !important;
+	height: 99px !important;
+	border-radius: 12px !important;
+	overflow: hidden !important;
+	object-fit: cover !important;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperTitle,
+.videowhisperWebcam2.skinDirectory .videowhisperBrief,
+.videowhisperWebcam2.skinDirectory .videowhisperTags,
+.videowhisperWebcam2.skinDirectory .videowhisperDescription,
+.videowhisperWebcam2.skinDirectory .videowhisperRating,
+.videowhisperWebcam2.skinDirectory .videowhisperCPM {
+	left: 154px !important;
+	right: 12px !important;
+	bottom: auto !important;
+	max-width: none !important;
+	padding: 0 !important;
+	background: transparent !important;
+	border: 0 !important;
+	box-shadow: none !important;
+	text-shadow: none !important;
+	color: #243142 !important;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperTitle {
+	top: 12px !important;
+	font-size: 15px !important;
+	font-weight: 700 !important;
+	color: #102335 !important;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperBrief {
+	top: 38px !important;
+	max-height: 34px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 2 !important;
+	-webkit-box-orient: vertical !important;
+	white-space: normal !important;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperTags {
+	top: 76px !important;
+	right: 92px !important;
+	white-space: nowrap !important;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperDescription {
+	left: 10px !important;
+	right: 92px !important;
+	top: 130px !important;
+	max-height: 38px !important;
+	display: -webkit-box !important;
+	-webkit-line-clamp: 2 !important;
+	-webkit-box-orient: vertical !important;
+	white-space: normal !important;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperRating {
+	top: 100px !important;
+	left: 10px !important;
+	right: auto !important;
+	width: 132px !important;
+	max-width: 132px !important;
+	text-align: center !important;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperCPM {
+	top: 102px !important;
+	left: auto !important;
+	right: 92px !important;
+	width: auto !important;
+	max-width: 92px !important;
+	color: #1264a3 !important;
+	text-align: right !important;
+	font-weight: 700 !important;
+}
+
+.videowhisperWebcam2.skinDirectory .videowhisperEnterDropdown {
+	right: 12px !important;
+	bottom: 12px !important;
+}
+
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTitle,
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperBrief,
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTags,
+body[data-theme="dark"] .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperRating,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperTitle,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperBrief,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperTags,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperDescription,
+body[data-theme="dark"] .videowhisperWebcam2.skinDirectory .videowhisperRating,
+body.inverted .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTitle,
+body.inverted .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperBrief,
+body.inverted .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperTags,
+body.inverted .videowhisperWebcam.skinDirectory.layoutGrid .videowhisperRating,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperTitle,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperBrief,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperTags,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperDescription,
+body.inverted .videowhisperWebcam2.skinDirectory .videowhisperRating {
+	color: #eef6fb !important;
+}
+CSS;
+			echo '<style id="videowhisperListingsStyle' . esc_attr( $id ) . '">' . $listing_css . '</style>';
+		}
+
+		if ( ! empty( $demo_skin_catalog ) && ! $json ) {
+			echo self::listingSkinDemoSwitcher( $options, $demo_skin_key, $demo_skin_catalog );
+		}
+
+		// menu start
 		if ( $menu && !$json ) {
 			echo '
 <style>
@@ -10460,6 +13140,93 @@ if ($json)
   .ui .title { height: auto !important; background-color: inherit !important}
   .ui .content {margin: 0 !important; }
   .vwRoomsSidebar .menu { max-width: 120px !important;}
+
+	.videowhisperFilterInput.ui.input > input,
+	.videowhisperFilterInput.ui.labeled.input > input {
+		background: rgba(255, 255, 255, 0.96);
+		color: #243142;
+		border: 1px solid rgba(36, 49, 66, 0.14);
+		box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+	}
+
+	.videowhisperFilterInput.ui.input > input::placeholder,
+	.videowhisperFilterInput.ui.labeled.input > input::placeholder {
+		color: #738395;
+	}
+
+	.videowhisperFilterInput.ui.input > i.icon,
+	.videowhisperFilterInput.ui.labeled.input .corner.label,
+	.videowhisperFilterInput.ui.labeled.input .corner.label .icon {
+		color: #738395;
+	}
+
+	.videowhisperFilterButton.ui.button {
+		background: rgba(255, 255, 255, 0.96);
+		color: #243142;
+		border: 1px solid rgba(36, 49, 66, 0.14);
+	}
+
+	body[data-theme="dark"] .videowhisperFilterInput.ui.input > input,
+	body[data-theme="dark"] .videowhisperFilterInput.ui.labeled.input > input,
+	body.inverted .videowhisperFilterInput.ui.input > input,
+	body.inverted .videowhisperFilterInput.ui.labeled.input > input {
+		background: rgba(19, 27, 36, 0.96);
+		color: #edf2f7;
+		border-color: rgba(214, 224, 235, 0.16);
+	}
+
+	body[data-theme="dark"] .videowhisperFilterInput.ui.input > input::placeholder,
+	body[data-theme="dark"] .videowhisperFilterInput.ui.labeled.input > input::placeholder,
+	body.inverted .videowhisperFilterInput.ui.input > input::placeholder,
+	body.inverted .videowhisperFilterInput.ui.labeled.input > input::placeholder {
+		color: #aab8c8;
+	}
+
+	body[data-theme="dark"] .videowhisperFilterInput.ui.input > i.icon,
+	body[data-theme="dark"] .videowhisperFilterInput.ui.labeled.input .corner.label,
+	body[data-theme="dark"] .videowhisperFilterInput.ui.labeled.input .corner.label .icon,
+	body.inverted .videowhisperFilterInput.ui.input > i.icon,
+	body.inverted .videowhisperFilterInput.ui.labeled.input .corner.label,
+	body.inverted .videowhisperFilterInput.ui.labeled.input .corner.label .icon {
+		color: #c8d4df;
+	}
+
+	body[data-theme="dark"] .videowhisperFilterButton.ui.button,
+	body.inverted .videowhisperFilterButton.ui.button {
+		background: rgba(19, 27, 36, 0.96);
+		color: #edf2f7;
+		border-color: rgba(214, 224, 235, 0.16);
+	}
+
+	.videowhisperEnterDropdown {
+		padding-top: 0;
+	}
+
+	.videowhisperEnterButton {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		text-decoration: none;
+	}
+
+	.videowhisperEnterDropdown-content {
+		bottom: calc(100% - 1px);
+		right: 0;
+	}
+
+	.videowhisperEnterDropdown:hover .videowhisperEnterDropdown-content,
+	.videowhisperEnterDropdown:focus-within .videowhisperEnterDropdown-content,
+	.videowhisperEnterDropdown.is-open .videowhisperEnterDropdown-content {
+		display: block;
+	}
+
+	.videowhisperEnterDropdown.touchMode:hover .videowhisperEnterDropdown-content {
+		display: none;
+	}
+
+	.videowhisperEnterDropdown.touchMode.is-open .videowhisperEnterDropdown-content {
+		display: block;
+	}
 
  </style>
  <div class="vwRoomsWrapper">
@@ -10745,7 +13512,7 @@ if (!$json)
 
 		if ( $selectCategory && ! $menu ) {
 			echo '<div class="field">' . wp_dropdown_categories( 'echo=0&name=category' . esc_attr( $id ) . '&hide_empty=1&class=ui+dropdown+fluid+v-select&show_option_all=' . esc_attr(self::label( 'All Categories', __( 'All Categories', 'ppv-live-webcams' ), $options )) . '&selected=' . $category ) . '</div>';
-			echo '<script>var category' . esc_attr( $id ) . ' = document.getElementById("category' . esc_attr( $id ) . '"); category' . esc_attr( $id ) . '.onchange = function(){aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLcat ) . '&cat=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Loading category...</div>\')}
+			echo '<script>var category' . esc_attr( $id ) . ' = document.getElementById("category' . esc_attr( $id ) . '"); category' . esc_attr( $id ) . '.onchange = function(){aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLcat ) . '&cat=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading category...', 'ppv-live-webcams' ) ) . '</div>\')}
 			</script>';
 		}
 
@@ -10776,7 +13543,7 @@ if (!$json)
 
 		if ( $selectOrder && ! $menu ) {
 
-			echo '<div class="field"><select class="ui dropdown v-select fluid" id="order_by' . esc_attr( $id ) . '" name="order_by' . esc_attr( $id ) . '" onchange="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLord ) . '&ob=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Ordering webcams...</div>\')">';
+			echo '<div class="field"><select class="ui dropdown v-select fluid" id="order_by' . esc_attr( $id ) . '" name="order_by' . esc_attr( $id ) . '" onchange="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLord ) . '&ob=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Ordering webcams...', 'ppv-live-webcams' ) ) . '</div>\')">';
 			echo '<option value="">' . __( 'Order By', 'ppv-live-webcams' ) . ':</option>';
 
 			echo '<option value="default"' . ( $order_by == 'default' ? ' selected' : '' ) . '>' . __( 'Default Order', 'ppv-live-webcams' ) . '</option>';
@@ -10923,7 +13690,7 @@ if (!$json)
 										// Continent Dropdown
 										echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '_continent" name="' . esc_attr($fieldMeta) . esc_attr($id) . '_continent[]" onchange="aurl' . esc_attr($id) . '=\'' . esc_url( remove_query_arg($fieldMeta . '_continent', $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '_continent[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '_continent\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
 
-										echo '<option value="">Continent ' . esc_html($field) . '</option>';
+										echo '<option value="">' . esc_html__( 'Continent', 'ppv-live-webcams' ) . ' ' . esc_html($field) . '</option>';
 										echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-webcams' ), $options )) . '</option>';
 
 										foreach ( $continents as $key => $continent ) {
@@ -10936,7 +13703,7 @@ if (!$json)
 										// Country Dropdown
 										echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '_country" name="' . esc_attr($fieldMeta) . esc_attr($id) . '_country[]" onchange="aurl' . esc_attr($id) . '=\'' . esc_url( remove_query_arg($fieldMeta . '_country', $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '_country[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '_country\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
 
-										echo '<option value="">Country ' . esc_html($field) . '</option>';
+										echo '<option value="">' . esc_html__( 'Country', 'ppv-live-webcams' ) . ' ' . esc_html($field) . '</option>';
 										echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-webcams' ), $options )) . '</option>';
 
 										foreach ( $countries as $key => $country ) {
@@ -10952,7 +13719,7 @@ if (!$json)
 										{
 										echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '_region" name="' . esc_attr($fieldMeta) . esc_attr($id) . '_region[]" onchange="aurl' . esc_attr($id) . '=\'' . esc_url( remove_query_arg($fieldMeta . '_region', $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '_region[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '_region\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '</div>\')">';
 
-										echo '<option value="">Region ' . esc_html($field) . '</option>';
+										echo '<option value="">' . esc_html__( 'Region', 'ppv-live-webcams' ) . ' ' . esc_html($field) . '</option>';
 										echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-webcams' ), $options )) . '</option>';
 
 										foreach ( $regions as $country_code => $country_regions ) {
@@ -11077,12 +13844,12 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 			echo '<div class="field"></div>'; // separator
 
 			if ( $selectTags ) {
-				echo '<div class="field" data-tooltip="Tags, Comma Separated"><div class="ui left icon input fluid"><i class="tags icon"></i><INPUT class="videowhisperInput" type="text" size="12" name="tags" id="tags" placeholder="' . __( 'Tags', 'ppv-live-webcams' ) . '" value="' . esc_attr( htmlspecialchars( $tags ) ) . '">
+				echo '<div class="field" data-tooltip="' . esc_attr__( 'Tags, Comma Separated', 'ppv-live-webcams' ) . '"><div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' left icon input fluid videowhisperFilterInput"><i class="tags icon"></i><INPUT class="videowhisperInput" type="text" size="12" name="tags" id="tags" placeholder="' . __( 'Tags', 'ppv-live-webcams' ) . '" value="' . esc_attr( htmlspecialchars( $tags ) ) . '">
 					</div></div>';
 			}
 
 			if ( $selectName ) {
-				echo '<div class="field"><div class="ui left corner labeled input fluid"><INPUT class="videowhisperInput" type="text" size="12" name="name" id="name" placeholder="' . __( 'Name', 'ppv-live-webcams' ) . '" value="' . esc_attr( htmlspecialchars( $name ) ) . '">
+				echo '<div class="field"><div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' left corner labeled input fluid videowhisperFilterInput"><INPUT class="videowhisperInput" type="text" size="12" name="name" id="name" placeholder="' . __( 'Name', 'ppv-live-webcams' ) . '" value="' . esc_attr( htmlspecialchars( $name ) ) . '">
   <div class="ui left corner label">
     <i class="asterisk icon"></i>
   </div>
@@ -11090,8 +13857,8 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 			}
 
 			// search button
-			echo '<div class="field"><button class="ui icon button" data-tooltip="Search" type="button" name="button" id="submit" value="' . __( 'Search', 'ppv-live-webcams' ) . '" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&tags=\' + document.getElementById(\'tags\').value +\'&name=\' + document.getElementById(\'name\').value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Searching webcams...</div>\')"><i class="search icon"></i></button>
-			 <button style="float:right" data-tooltip="Reload" class="ui icon button" type="button" name="reload" id="reload" value="' . __( 'Reload', 'ppv-live-webcams' ) . '" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Reloading Rooms List...</div>\')"><i class="sync icon"></i></button>
+			echo '<div class="field"><button class="ui ' . esc_attr( $options['interfaceClass'] ) . ' icon button videowhisperFilterButton" data-tooltip="' . esc_attr__( 'Search', 'ppv-live-webcams' ) . '" type="button" name="button" id="submit" value="' . __( 'Search', 'ppv-live-webcams' ) . '" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&tags=\' + document.getElementById(\'tags\').value +\'&name=\' + document.getElementById(\'name\').value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Searching webcams...', 'ppv-live-webcams' ) ) . '</div>\')"><i class="search icon"></i></button>
+			 <button style="float:right" data-tooltip="' . esc_attr__( 'Reload', 'ppv-live-webcams' ) . '" class="ui ' . esc_attr( $options['interfaceClass'] ) . ' icon button videowhisperFilterButton" type="button" name="reload" id="reload" value="' . __( 'Reload', 'ppv-live-webcams' ) . '" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Reloading Rooms List...', 'ppv-live-webcams' ) ) . '</div>\')"><i class="sync icon"></i></button>
 			 </div>';
 		}
 
@@ -11504,44 +14271,44 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					//per webcam post item
 
 					$ritem = [];
+					$vw_featured = intval( get_post_meta( $item->ID, 'vw_featured', true ) );
 
 					if (!$json)
 					{
+						$itemIndex = $k + 1;
 					 if ( $layout == 'grid' ) {
 						if ( $perRow ) {
-							if ( $k ) {
-								if ( $k % $perRow == 0 ) {
+							if ( $itemIndex > 1 ) {
+								if ( ( $itemIndex - 1 ) % $perRow == 0 ) {
 									echo '<br>';
 								}
 							}
 						}
 					}
 
-							$k++;
+							$k = $itemIndex;
 
 						$listingTemplate = $listingTemplate1;
 
 					$showBig = 0;
+					$cadence_interval = self::listingCadenceInterval( $options['listingCadenceEmphasis'] ?? '0' );
 
-					if ( $options['listingBig'] ) {
-						if ( $options['listingBig'] == 1 && $k == 1 ) {
-							$listingTemplate = $showBig = 1;
-						}
-						if ( $options['listingBig'] > 1 ) {
-							if ( $k % $options['listingBig'] == 1 ) {
-								$showBig = 1;
-							}
+					if ( in_array( $layout, array( 'grid', 'list' ), true ) ) {
+						if ( ! empty( $options['listingFeaturedEmphasis'] ) && $vw_featured > 0 ) {
+							$showBig = 1;
+						} elseif ( 1 === $cadence_interval && 1 === $itemIndex ) {
+							$showBig = 1;
+						} elseif ( $cadence_interval > 1 && $itemIndex % $cadence_interval == 1 ) {
+							$showBig = 1;
 						}
 
-						if ( $showBig ) {
+						if ( 'grid' === $layout && $showBig ) {
 							$listingTemplate = $listingTemplate2;
 						}
 					}
 
 				 }
 					// else $listingTemplate = $listingTemplate1;
-
-					$k++;
 
 					$name = sanitize_file_name( $item->post_title );
 
@@ -11607,7 +14374,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 
 					$previewCode = self::webcamThumbCode( $item->ID, $name, $options, $snapshot, $optionsVSV, $isMobile, $showBig, $previewMuted, $age );
 
-					$roomBrief = get_post_meta( $item->ID, 'vw_roomBrief', true );
+					$roomBrief = trim( (string) get_post_meta( $item->ID, 'vw_roomBrief', true ) );
 
 					$tags     = wp_get_post_tags( $item->ID, array( 'fields' => 'names' ) );
 					$roomTags = '';
@@ -11618,6 +14385,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 							}
 						}
 					}
+					$roomTags = trim( $roomTags );
 
 						$roomLabel = get_post_meta( $item->ID, 'vw_roomLabel', true );
 					if ( ! $roomLabel ) {
@@ -11626,13 +14394,15 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 
 					$roomCategory = '';
 					$cats         = wp_get_post_categories( $item->ID, array( 'fields' => 'names' ) );
-					if ( ! empty( $cats ) ) {
+					if ( ! empty( $cats ) && ! is_wp_error( $cats ) ) {
 						foreach ( $cats as $category ) {
 							$roomCategory .= ( $roomCategory ? ', ' : '' ) . $category;
 						}
 					}
+					$roomCategory = trim( $roomCategory );
 
-					$roomDescription = $item->post_content;
+					$roomDescription     = (string) $item->post_content;
+					$roomDescriptionText = trim( wp_strip_all_tags( $roomDescription ) );
 
 					$groupMode = get_post_meta( $item->ID, 'groupMode', true );
 					if ( ! $groupMode ) {
@@ -11651,8 +14421,6 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					$paidSessionsPrivate = get_post_meta( $item->ID, 'paidSessionsPrivate', true );
 					$paidSessionsGroup   = get_post_meta( $item->ID, 'paidSessionsGroup', true );
 
-
-					$vw_featured  = get_post_meta( $item->ID, 'vw_featured', true );
 
 			if ($json)
 					{
@@ -11735,20 +14503,31 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					$requests_disable = self::is_true( get_post_meta( $item->ID, 'requests_disable', true ) );
 
 					$enterLabel = __( 'Enter', 'ppv-live-webcams' );
+					$enterTriggerLabel = $enterLabel;
 
 					$group_disabled = self::is_true( get_post_meta( $item->ID, 'group_disabled', true ) );
 					if ( $group_disabled ) {
 						$url        = $urlCall;
 						$enterLabel = __( 'Call', 'ppv-live-webcams' );
+						$enterTriggerLabel = $enterLabel;
 
 						if ( ! $isLoggedin ) {
 							$url        = ( $options['p_videowhisper_login'] > 0 ? get_permalink( $options['p_videowhisper_login'] ) : wp_login_url() );
 							$enterLabel = __( 'Login', 'ppv-live-webcams' );
+							$enterTriggerLabel = $enterLabel;
 						}
 					}
 
+					if ( $isMobile && ! $json ) {
+						$enterTriggerLabel = __( 'Open', 'ppv-live-webcams' );
+					}
+
 					// #enter#
-					$enterCode = '<div class="videowhisperEnterDropdown"><a href="' . $url . '"><button class="videowhisperEnterButton">' . $enterLabel . '</button></a><div class="videowhisperEnterDropdown-content">';
+					if ( $isMobile && ! $json ) {
+						$enterCode = '<div class="videowhisperEnterDropdown touchMode"><button type="button" class="videowhisperEnterButton videowhisperEnterToggle" aria-expanded="false" aria-haspopup="true">' . $enterTriggerLabel . '</button><div class="videowhisperEnterDropdown-content">';
+					} else {
+						$enterCode = '<div class="videowhisperEnterDropdown"><a href="' . $url . '" class="videowhisperEnterButton videowhisperEnterDirect">' . $enterTriggerLabel . '</a><div class="videowhisperEnterDropdown-content">';
+					}
 
 					$buttonChat    = '<a class="videowhisperButtonChat" href="' . $url . '">' . $enterLabel . '</a>';
 					$buttonMessage = '';
@@ -11826,12 +14605,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 									$c2way = count( $mode2way );
 								}
 
-								$roomInterface = get_post_meta( $item->ID, 'roomInterface', true );
 
-								// only in Flash interface, h5V has special conference mode
-								if ( $roomInterface == 'flash' ) {
-									$enterCode .= '<a href="' . add_query_arg( 'vwsm', '2way', $url ) . '">' . __( '2 Way', 'ppv-live-webcams' ) . ( $groupParameters['cpm2'] ? ' ' . $groupParameters['cpm2'] . $options['currencypm'] : '' ) . ' (' . $c2way . '/' . $groupParameters['2way'] . ')</a>';
-								}
 							}
 						}
 
@@ -11859,9 +14633,30 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					$enterCode .= '</div></div>';
 
 					// replace
-					$templateReplace = array( $roomLabel, $age, $clientCPM, $roomBrief, $roomTags, $url, $snapshot, $thumbWidth, $thumbHeight, $banLink, $groupMode, $groupCPM, $performersCode, $options['currency'], $previewCode, $enterCode, $paidSessionsPrivate, $paidSessionsGroup, $ratingCode, $performerStatus, $roomCategory, $featuredReview ?? '', $roomDescription, $featuredCode, $buttonChat, $buttonCall, $buttonMessage, $voteCode, $iconsCode );
+					$roomBriefCode       = '' === trim( wp_strip_all_tags( $roomBrief ) ) ? '' : esc_html( $roomBrief );
+					$roomTagsCode        = '' === $roomTags ? '' : esc_html( $roomTags );
+					$roomCategoryCode    = '' === $roomCategory ? '' : esc_html( $roomCategory );
+					$roomDescriptionCode = '' === $roomDescriptionText ? '' : wp_kses_post( $roomDescription );
 
-					echo str_replace( $templateSearch, $templateReplace, $listingTemplate )  . esc_html( $debugCode );
+					$templateReplace = array( $roomLabel, $age, $clientCPM, $roomBriefCode, $roomTagsCode, $url, $snapshot, $thumbWidth, $thumbHeight, $banLink, $groupMode, $groupCPM, $performersCode, $options['currency'], $previewCode, $enterCode, $paidSessionsPrivate, $paidSessionsGroup, $ratingCode, $performerStatus, $roomCategoryCode, $featuredReview ?? '', $roomDescriptionCode, $featuredCode, $buttonChat, $buttonCall, $buttonMessage, $voteCode, $iconsCode );
+
+					$listingCode = str_replace( $templateSearch, $templateReplace, $listingTemplate );
+					$cleanListingCode = preg_replace( '~<(div|span)\b(?=[^>]*\bclass="[^"]*\b(?:videowhisperCategory|videowhisperTags|videowhisperBrief|videowhisperDescription)\b[^"]*")[^>]*>(?:\s|&nbsp;|&#160;)*</\1>~i', '', $listingCode );
+					if ( null !== $cleanListingCode ) {
+						$listingCode = $cleanListingCode;
+					}
+					if ( 'list' === $layout && $showBig ) {
+						$listingCode = preg_replace( '#class="([^"]*\bvideowhisperWebcam\b[^"]*)"#', 'class="$1 listingEmphasis"', $listingCode, 1 );
+					}
+					$listingCode = str_replace( '<div class="videowhisperGroupMode">Mode: ', '<div class="videowhisperGroupMode">', $listingCode );
+					$priceCurrency = preg_quote( (string) ( $options['currency'] ?? '' ), '#' );
+					if ( $priceCurrency ) {
+						$listingCode = preg_replace( '#<div class="videowhisperCPM">\s*(?:Private:\s*)?0(?:\.0+)?\s*' . $priceCurrency . '(?:/m)?\s*</div>#i', '', $listingCode );
+						$listingCode = preg_replace( '#<div class="videowhisperGroupCPM">\s*0(?:\.0+)?\s*' . $priceCurrency . '(?:/m)?\s*</div>#i', '', $listingCode );
+					}
+					$listingCode = preg_replace( '#<div class="videowhisperCPM">\s*(?:Private:\s*)?0(?:[\.,]0+)?(?:\s*[^<\d]*)?</div>#i', '', $listingCode );
+					$listingCode = preg_replace( '#<div class="videowhisperGroupCPM">\s*0(?:[\.,]0+)?(?:\s*[^<\d]*)?</div>#i', '', $listingCode );
+					echo $listingCode . esc_html( $debugCode );
 					}
 
 					if ($json)
@@ -11891,7 +14686,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				{
 				echo __( 'No rooms match current criteria. A room requires a picture or snapshot from live broadcast to get listed.', 'ppv-live-webcams' );
 				if ( $debugMode ) {
-					echo 'Debug (no webcams found):<br><textarea readonly cols="120" rows="4">';
+					echo esc_html__( 'Debug (no webcams found):', 'ppv-live-webcams' ) . '<br><textarea readonly cols="120" rows="4">';
 					var_dump( $args );
 					echo '</textarea>';
 				}
@@ -11906,9 +14701,9 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 			if (!$json && $layout == 'horizontal')
 			{
 
-				if ($listingsCount == $perPage || $page) echo '<a class="horizontalPrevious ui icon button tiny compact" href="javascript:void(0);" onClick="' . ($page > 0  ? 'if (document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\').scrollLeft == 0) { aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page - 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Loading previous page...</div>\') };' : '' )  . '; document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\').scrollLeft -= ' . intval( $options['thumbWidth'] + 4 ) . '"><i class="left arrow icon"></i></a> ';
+				if ($listingsCount == $perPage || $page) echo '<a class="horizontalPrevious ui icon button tiny compact" href="javascript:void(0);" onClick="' . ($page > 0  ? 'if (document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\').scrollLeft == 0) { aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page - 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading previous page...', 'ppv-live-webcams' ) ) . '</div>\') };' : '' )  . '; document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\').scrollLeft -= ' . intval( $options['thumbWidth'] + 4 ) . '"><i class="left arrow icon"></i></a> ';
 
-				if ($listingsCount == $perPage) echo '<a class="horizontalNext ui icon button tiny compact" href="javascript:void(0);" onClick="var vwElement = document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\'); ' . ( count( $postslist ) == $perPage ? 'var maxScrollLeft = vwElement.scrollWidth - vwElement.clientWidth; if (vwElement.scrollLeft >=  maxScrollLeft) { aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page + 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Loading next page...</div>\') }' : '' )  . '; vwElement.scrollLeft += ' . intval( $options['thumbWidth'] + 4 ) . ';"><i class="right arrow icon"></i></a> ';
+				if ($listingsCount == $perPage) echo '<a class="horizontalNext ui icon button tiny compact" href="javascript:void(0);" onClick="var vwElement = document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\'); ' . ( count( $postslist ) == $perPage ? 'var maxScrollLeft = vwElement.scrollWidth - vwElement.clientWidth; if (vwElement.scrollLeft >=  maxScrollLeft) { aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page + 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading next page...', 'ppv-live-webcams' ) ) . '</div>\') }' : '' )  . '; vwElement.scrollLeft += ' . intval( $options['thumbWidth'] + 4 ) . ';"><i class="right arrow icon"></i></a> ';
 
 			}
 
@@ -11932,13 +14727,13 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				echo '<div class="column"><div class="ui form"><div class="inline fields">';
 
 				if ( $page > 0 && $layout != 'horizontal' ) {
-					echo ' <a class="ui labeled icon button" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page - 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Loading previous page...</div>\');"><i class="left arrow icon"></i> ' . __( 'Previous', 'ppv-live-webcams' ) . '</a> ';
+					echo ' <a class="ui labeled icon button" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page - 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading previous page...', 'ppv-live-webcams' ) ) . '</div>\');"><i class="left arrow icon"></i> ' . __( 'Previous', 'ppv-live-webcams' ) . '</a> ';
 				}
 
 				echo '<a class="ui secondary button" href="#"> ' . __( 'Page', 'ppv-live-webcams' ) . ' ' . intval( $page + 1 ) . ' </a>';
 
 				if (is_array( $postslist )) if ( count( $postslist ) == $perPage && $layout != 'horizontal' ) {
-					echo ' <a class="ui right labeled icon button" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page + 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Loading next page...</div>\');">' . __( 'Next', 'ppv-live-webcams' ) . ' <i class="right arrow icon"></i></a> ';
+					echo ' <a class="ui right labeled icon button" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page + 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading next page...', 'ppv-live-webcams' ) ) . '</div>\');">' . __( 'Next', 'ppv-live-webcams' ) . ' <i class="right arrow icon"></i></a> ';
 				}
 
 				echo '</div></div></div>';
@@ -11948,13 +14743,13 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				echo '
 <div class="right floated column">
 <div class="ui icon buttons right floated">
-  <a class="ui button ' . ( $layout == 'grid' ? 'active' : '' ) . '" data-tooltip="' . __( 'Grid', 'ppv-live-webcams' ) . '"  href="JavaScript: void()" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_attr( $ajaxURLlay ) . '&layout=grid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Loading grid layout...</div>\');">
+	<a class="ui button ' . ( $layout == 'grid' ? 'active' : '' ) . '" data-tooltip="' . __( 'Grid', 'ppv-live-webcams' ) . '"  href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_attr( $ajaxURLlay ) . '&layout=grid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading grid layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
     <i class="th icon"></i>
   </a>
-  <a class="ui button ' . ( $layout == 'list' ? 'active' : '' ) . '" data-tooltip="' . __( 'Full Row List', 'ppv-live-webcams' ) . '" href="JavaScript: void()" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_attr( $ajaxURLlay ) . '&layout=list\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Loading list layout...</div>\');">
+	<a class="ui button ' . ( $layout == 'list' ? 'active' : '' ) . '" data-tooltip="' . __( 'Full Row List', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_attr( $ajaxURLlay ) . '&layout=list\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading list layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
     <i class="th list icon"></i>
   </a>
- <a class="ui button ' . ( $layout == 'horizontal' ? 'active' : '' ) . '" data-tooltip="' . __( 'Horizontal Slider', 'ppv-live-webcams' ) . '" href="JavaScript: void()" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_attr( $ajaxURLlay ) . '&layout=horizontal\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>Loading horizontal slider layout...</div>\');">
+ <a class="ui button ' . ( $layout == 'horizontal' ? 'active' : '' ) . '" data-tooltip="' . __( 'Horizontal Slider', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_attr( $ajaxURLlay ) . '&layout=horizontal\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading horizontal slider layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
     <i class="alternate arrows horizontal icon"></i>
   </a>
 </div>
@@ -12022,11 +14817,12 @@ function outVideoWhisper(e) {
 	// end room list
 
 	static function scriptThemeMode($options)
-{
-	$theme_mode = '';
+	{
+		$theme_mode = '';
+		$fanspaysite_active = function_exists('fanspaysite_get_current_theme_mode');
 
-	//check if using the FansPaysite theme and apply the dynamic theme mode
-	if (function_exists('fanspaysite_get_current_theme_mode')) $theme_mode = fanspaysite_get_current_theme_mode();
+		//check if using the FansPaysite theme and apply the dynamic theme mode
+		if ($fanspaysite_active) $theme_mode = fanspaysite_get_current_theme_mode();
 
 	if (!$theme_mode) $theme_mode = $options['themeMode'] ?? '';
 
@@ -12034,38 +14830,78 @@ function outVideoWhisper(e) {
 
 	// JavaScript function to apply the theme mode
 	echo '<script>
-	if (typeof setConfiguredTheme !== "function")  // Check if the function is already defined
-	{ 
+	(function () {
+		var ppvLiveWebcamsFansPaysiteActive = ' . ( $fanspaysite_active ? 'true' : 'false' ) . ';
+		var ppvLiveWebcamsThemeObserverAttached = false;
 
-		function setConfiguredTheme(theme) {
+		function ppvLiveWebcamsResolveTheme(theme) {
+			if (ppvLiveWebcamsFansPaysiteActive) {
+				var fansPaysiteTheme = document.documentElement.getAttribute("data-theme") || document.body.dataset.theme || "";
+				if (fansPaysiteTheme) {
+					return fansPaysiteTheme;
+				}
+			}
+
 			if (theme === "auto") {
 				if (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) {
-					document.body.dataset.theme = "dark";
-				} else {
-					document.body.dataset.theme = "";
+					return "dark";
 				}
-			} else {
-				document.body.dataset.theme = theme;
+				return "";
 			}
+
+			return theme;
+		}
+
+		function ppvLiveWebcamsSetConfiguredTheme(theme) {
+			document.body.dataset.theme = ppvLiveWebcamsResolveTheme(theme);
 
 			if (document.body.dataset.theme == "dark")
 			{
-			jQuery("body").find(".ui").addClass("inverted");
-			jQuery("body").addClass("inverted");
+				if (!ppvLiveWebcamsFansPaysiteActive) {
+					jQuery("body").find(".ui").addClass("inverted");
+				}
+				jQuery("body").addClass("inverted");
 			}else
 			{
-				jQuery("body").find(".ui").removeClass("inverted");
+				if (!ppvLiveWebcamsFansPaysiteActive) {
+					jQuery("body").find(".ui").removeClass("inverted");
+				}
 				jQuery("body").removeClass("inverted");
 			}
 
-			console.log("PaidVideochat/setConfiguredTheme:", theme);
 		}
-	}	
 
-	setConfiguredTheme("' . esc_js($theme_mode) . '");
+		ppvLiveWebcamsSetConfiguredTheme("' . esc_js( $theme_mode ) . '");
+
+		if (!ppvLiveWebcamsThemeObserverAttached && window.MutationObserver) {
+			ppvLiveWebcamsThemeObserverAttached = true;
+			new MutationObserver(function () {
+				ppvLiveWebcamsSetConfiguredTheme("' . esc_js( $theme_mode ) . '");
+			}).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+		}
+
+		if (window.matchMedia) {
+			var themeMedia = window.matchMedia("(prefers-color-scheme: dark)");
+			if (themeMedia.addEventListener) {
+				themeMedia.addEventListener("change", function () {
+					ppvLiveWebcamsSetConfiguredTheme("' . esc_js( $theme_mode ) . '");
+				});
+			} else if (themeMedia.addListener) {
+				themeMedia.addListener(function () {
+					ppvLiveWebcamsSetConfiguredTheme("' . esc_js( $theme_mode ) . '");
+				});
+			}
+		}
+
+		if (ppvLiveWebcamsFansPaysiteActive) {
+			document.addEventListener("vws-theme-change", function () {
+				ppvLiveWebcamsSetConfiguredTheme("' . esc_js( $theme_mode ) . '");
+			});
+		}
+	})();
 
 	</script>';
-}
+	}
 
 
 	static function videowhisper_cam_webrtc_playback( $atts ) {
@@ -12122,7 +14958,7 @@ function outVideoWhisper(e) {
 		}
 
 		if ( ! $room ) {
-			return 'WebRTC Playback Error: Missing webcam room name!';
+			return __( 'WebRTC Playback Error: Missing webcam room name!', 'ppv-live-webcams' );
 		}
 
 		$stream = self::webcamStreamName( $room, $postID );
@@ -12163,7 +14999,7 @@ function outVideoWhisper(e) {
 		}
 
 		if ( ! $stream_webrtc ) {
-			$htmlCode .= 'Error: WebRTC stream name not available!';
+			$htmlCode .= esc_html__( 'Error: WebRTC stream name not available!', 'ppv-live-webcams' );
 		}
 
 		$streamQuery = self::webrtcStreamQuery( $userID, $postID, 0, $stream_webrtc, $options, 0, $room );
@@ -12172,6 +15008,16 @@ function outVideoWhisper(e) {
 
 		wp_enqueue_script( 'webrtc-adapter', dirname( plugin_dir_url( __FILE__ ) ) . '/scripts/adapter.js', array( 'jquery' ) );
 		wp_enqueue_script( 'videowhisper-webrtc-playback', dirname( plugin_dir_url( __FILE__ ) ) . '/scripts/vwrtc-playback.js', array( 'jquery', 'webrtc-adapter' ) );
+		wp_localize_script(
+			'videowhisper-webrtc-playback',
+			'vwrtcPlaybackI18n',
+			array(
+				/* translators: %s: stream name */
+				'repeaterTimeout' => __( 'Live stream repeater timeout: %s', 'ppv-live-webcams' ),
+				/* translators: %s: WebSocket address */
+				'websocketFailed' => __( 'WebSocket connection failed: %s', 'ppv-live-webcams' ),
+			)
+		);
 
 		$wsURLWebRTC       = $options['wsURLWebRTC'];
 		$applicationWebRTC = $options['applicationWebRTC'];
@@ -12208,7 +15054,7 @@ HTMLCODE;
 
 		if ( ! $atts['silent'] ) {
 			if ( $codeMuted ) {
-				$htmlCode .= 'Playback is muted to allow auto play: enable audio from player controls.';
+				$htmlCode .= esc_html__( 'Playback is muted to allow auto play: enable audio from player controls.', 'ppv-live-webcams' );
 			}
 		}
 		return $htmlCode;
@@ -12252,7 +15098,7 @@ HTMLCODE;
 		$room = sanitize_file_name( $room );
 
 		if ( ! $room ) {
-			return "<div class='error'>Can't load application: Missing room name!</div>";
+			return "<div class='error'>" . esc_html__( "Can't load application: Missing room name!", 'ppv-live-webcams' ) . "</div>";
 		}
 
 		$postID = $atts['webcam_id'];
@@ -12264,7 +15110,7 @@ HTMLCODE;
 
 		$post = get_post( $postID );
 		if ( ! $post ) {
-			return "<div class='error'>Webcam post not found!</div>";
+			return "<div class='error'>" . esc_html__( 'Webcam post not found!', 'ppv-live-webcams' ) . "</div>";
 		}
 
 		// performer check
@@ -12287,7 +15133,7 @@ HTMLCODE;
 					$performer = 0;
 				}
 				if ( ! $performer ) {
-					return "<div class='error'>Only room performers are allowed to broadcast!</div>";
+					return "<div class='error'>" . esc_html__( 'Only room performers are allowed to broadcast!', 'ppv-live-webcams' ) . "</div>";
 				}
 
 				$performerName = self::performerName( $current_user, $options );
@@ -12331,6 +15177,18 @@ HTMLCODE;
 
 		wp_enqueue_script( 'webrtc-adapter', dirname( plugin_dir_url( __FILE__ ) ) . '/scripts/adapter.js', array( 'jquery' ) );
 		wp_enqueue_script( 'videowhisper-webrtc-broadcast', dirname( plugin_dir_url( __FILE__ ) ) . '/scripts/vwrtc-publish.js', array( 'jquery', 'webrtc-adapter' ) );
+		wp_localize_script(
+			'videowhisper-webrtc-broadcast',
+			'vwrtcPublishI18n',
+			array(
+				'deviceChanged'   => __( 'Media DeviceID changed: Please select again!', 'ppv-live-webcams' ),
+				/* translators: %s: error message */
+				'getUserMediaError' => __( 'getUserMedia Error: %s', 'ppv-live-webcams' ),
+				'noGetUserMedia'  => __( 'Your browser does not support getUserMedia API', 'ppv-live-webcams' ),
+				/* translators: %s: WebSocket address */
+				'websocketFailed' => __( 'WebSocket connection failed: %s', 'ppv-live-webcams' ),
+			)
+		);
 
 		$wsURLWebRTC       = $options['wsURLWebRTC'];
 		$applicationWebRTC = $options['applicationWebRTC'];
@@ -12345,25 +15203,30 @@ HTMLCODE;
 
 		$htmlCode .= "<!--WebRTC_Broadcast|r:$room|p:$postID|$agent|i:$iOS|a:$Android|Sa:$Safari|Ff:$Firefox-->";
 
+		$connectingMsg      = esc_html__( 'Connecting...', 'ppv-live-webcams' );
+		$videoSourceMsg     = esc_html__( 'Video Source', 'ppv-live-webcams' );
+		$videoResolutionMsg = esc_html__( 'Video Resolution', 'ppv-live-webcams' );
+		$audioSourceMsg     = esc_html__( 'Audio Source', 'ppv-live-webcams' );
+
 		$broadcastCode = <<<HTMLCODE
 		<div class="videowhisper-webrtc-camera">
 		<video id="localVideo" class="videowhisper_htmlvideo" autoplay playsinline muted style="width:640px;height:480px;"></video>
 		</div>
 
 		<div class="ui segment form">
-			<span id="sdpDataTag">Connecting...</span>
+			<span id="sdpDataTag">$connectingMsg</span>
 
 <hr class="divider" />
     <div class="field inline">
-        <label for="videoSource">Video Source </label><select class="ui dropdown v-select" id="videoSource"></select>
+        <label for="videoSource">$videoSourceMsg </label><select class="ui dropdown v-select" id="videoSource"></select>
     </div>
 
     <div class="field inline">
-        <label for="videoResolution">Video Resolution </label><select class="ui dropdown v-select" id="videoResolution"></select>
+        <label for="videoResolution">$videoResolutionMsg </label><select class="ui dropdown v-select" id="videoResolution"></select>
     </div>
 
 	 <div class="field inline">
-        <label for="audioSource">Audio Source </label><select class="ui dropdown v-select" id="audioSource"></select>
+        <label for="audioSource">$audioSourceMsg </label><select class="ui dropdown v-select" id="audioSource"></select>
     </div>
 
     		</div>
@@ -12402,9 +15265,9 @@ HTMLCODE;
 		wp_enqueue_script( 'jScrollPane', dirname( plugin_dir_url( __FILE__ ) ) . '/htmlchat/js/jScrollPane/jScrollPane.min.js' );
 		wp_enqueue_script( 'htmlchat', dirname( plugin_dir_url( __FILE__ ) ) . '/htmlchat/js/script.js', array( 'jquery', 'jScrollPane' ) );
 
-		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_htmlchat&room=' . urlencode( sanitize_file_name( $stream ) );
+		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_htmlchat&room=' . urlencode( sanitize_file_name( $stream ) ) . '&nonce=' . wp_create_nonce( 'vmls_htmlchat_tip_' . $postID );
 
-		$loginCode = '<a href="' . wp_login_url() . '">Login is required to chat!</a>';
+		$loginCode = '<a href="' . wp_login_url() . '">' . esc_html__( 'Login is required to chat!', 'ppv-live-webcams' ) . '</a>';
 		$buttonSFx = dirname( plugin_dir_url( __FILE__ ) ) . '/videowhisper/templates/messenger/message.mp3';
 		$tipsSFx   = dirname( plugin_dir_url( __FILE__ ) ) . '/videowhisper/templates/messenger/tips/';
 
@@ -12412,14 +15275,16 @@ HTMLCODE;
 
 			// broacaster: only balance
 
-			$tipbuttonCodes = '<p>Viewers can send you tips. Balance will update shortly after receiving a tip.</p>';
+			$tipbuttonCodes = '<p>' . esc_html__( 'Viewers can send you tips. Balance will update shortly after receiving a tip.', 'ppv-live-webcams' ) . '</p>';
+
+			$balanceLabel = esc_html__( 'Balance:', 'ppv-live-webcams' );
 
 			$tipsCode = <<<TIPSCODE
 <div id="tips" class="ui segment form">
 <div class="inline fields">
 
 <div class="ui label olive large">
-  <i class="money bill alternate icon large"></i>Balance: <span id="balanceAmount" class="inline"> - </span>
+  <i class="money bill alternate icon large"></i>$balanceLabel <span id="balanceAmount" class="inline"> - </span>
 </div>
 
 $tipbuttonCodes
@@ -12427,6 +15292,9 @@ $tipbuttonCodes
 </div>
 TIPSCODE;
 		}
+
+		$chatLoginMsg = esc_html__( 'Login is required to chat!', 'ppv-live-webcams' );
+		$chatSubmitMsg = esc_attr__( 'Submit', 'ppv-live-webcams' );
 
 		$htmlCode .= <<<HTMLCODE
 <div id="videochatContainer">
@@ -12445,12 +15313,12 @@ $broadcastCode
     	<div class="tip"></div>
 
         <form id="loginForm" method="post" action="" class="ui form">
-Login is required to chat!
+$chatLoginMsg
 		</form>
 
         <form id="submitForm" method="post" action="" class="ui form">
             <input id="chatText" name="chatText" class="rounded" maxlength="255" />
-            <input type="submit" class="ui button" value="Submit" />
+            <input type="submit" class="ui button" value="$chatSubmitMsg" />
         </form>
 
     </div>
@@ -12468,9 +15336,7 @@ var vwChatTipsSFx =  '$tipsSFx';
 HTMLCODE;
 
 		if ( $options['transcodingWarning'] >= 1 ) {
-			$htmlCode .= '<p class="info"><small>Warning: WebRTC will play directly where possible, depending on settings and viewer device. If transcoding is needed for playback, it may take up to a couple of minutes for transcoder to start and WebRTC published stream to become available for RTMP and HLS/MPEG DASH playback.
-<BR>For advanced features use advanced web broadcasting interface available in PC browser with Flash plugin.</small></p>' .
-				'<p><a class="ui button secondary" href="' . add_query_arg( array( 'flash-broadcast' => '' ), get_permalink( $postID ) ) . '">Try Advanced Flash Broadcast (PC)</a></p>';
+			$htmlCode .= '<p class="info"><small>' . esc_html__( 'Warning: WebRTC will play directly where possible, depending on settings and viewer device. If transcoding is needed for playback, it may take up to a couple of minutes for transcoder to start and WebRTC published stream to become available for RTMP and HLS/MPEG DASH playback.', 'ppv-live-webcams' ) . '</small></p>';
 		}
 
 		return $htmlCode;
@@ -12478,48 +15344,6 @@ HTMLCODE;
 	}
 
 
-	static function flash_warn() {
-		$agent   = $_SERVER['HTTP_USER_AGENT'];
-		$Android = stripos( $agent, 'Android' );
-		$iOS     = ( strstr( $agent, 'iPhone' ) || strstr( $agent, 'iPod' ) || strstr( $agent, 'iPad' ) );
-		$Safari  = ( strstr( $agent, 'Safari' ) && ! strstr( $agent, 'Chrome' ) );
-
-		$extraInfo = '';
-		if ( $Safari && ! $iOS && ! $Android ) {
-			$extraInfo .= '<u><A href="https://helpx.adobe.com/flash-player/kb/enabling-flash-player-safari.html" rel="nofollow" target="_flash">Follow these instructions to enable Flash plugin in PC Safari!</A></u>';
-		}
-
-		$htmlCode = <<<HTMLCODE
-<div id="flashWarning"></div>
-
-<script>
-	function detectflash(){
-    if (navigator.plugins != null && navigator.plugins.length > 0){
-        return navigator.plugins["Shockwave Flash"] && true;
-    }
-    if(~navigator.userAgent.toLowerCase().indexOf("webtv")){
-        return true;
-    }
-    if(~navigator.appVersion.indexOf("MSIE") && !~navigator.userAgent.indexOf("Opera")){
-        try{
-            return new ActiveXObject("ShockwaveFlash.ShockwaveFlash") && true;
-        } catch(e){}
-    }
-    return false;
-}
-
-//var hasFlash = ((typeof navigator.plugins != "undefined" && typeof navigator.plugins["Shockwave Flash"] == "object") || (window.ActiveXObject && (new ActiveXObject("ShockwaveFlash.ShockwaveFlash")) != false));
-var hasFlash = detectflash();
-
-var flashWarn = '<small>Using the Flash web based interface requires <a rel="nofollow" target="_flash" href="https://get.adobe.com/flashplayer/">latest Flash plugin</a> and <a rel="nofollow" target="_flash" href="https://helpx.adobe.com/flash-player.html">activating plugin in your browser</a>. Flash apps are recommended on PC for best latency and most advanced features. $extraInfo</small>'
-
-if (!hasFlash) document.getElementById("flashWarning").innerHTML = flashWarn;
-
-</script>
-HTMLCODE;
-
-		return $htmlCode;
-	}
 
 
 	static function webcamLinks( $postID, $options ) {
@@ -12706,7 +15530,8 @@ HTMLCODE;
 				if ( shortcode_exists( 'videowhisper_videos' ) ) {
 					$addCode .= '<h3 class="header">' . __( 'Videos', 'ppv-live-webcams' ) . '</h3>' . do_shortcode( '[videowhisper_videos playlist="' . $room . '" include_css="1"]' );
 				} else {
-					$addCode .= 'Warning: shortcodes missing. Plugin <a href="https://videosharevod.com">Video Share VOD</A> should be installed and enabled or feature disabled.';
+					/* translators: %s: link to the required plugin */
+					$addCode .= sprintf( esc_html__( 'Warning: shortcodes missing. Plugin %s should be installed and enabled or feature disabled.', 'ppv-live-webcams' ), '<a href="https://videosharevod.com">Video Share VOD</a>' );
 				}
 			}
 
@@ -12726,7 +15551,8 @@ HTMLCODE;
 				if ( shortcode_exists( 'videowhisper_pictures' ) ) {
 					$addCode .= '<h3 class="ui header">' . __( 'Pictures', 'ppv-live-webcams' ) . '</h3>' . do_shortcode( '[videowhisper_pictures perpage="12" gallery="' . $room . '" include_css="1"]' );
 				} else {
-					$addCode .= 'Warning: shortcodes missing. Plugin <a href="https://wordpress.org/plugins/picture-gallery/">Picture Gallery</A> should be installed and enabled or feature disabled.';
+					/* translators: %s: link to the required plugin */
+					$addCode .= sprintf( esc_html__( 'Warning: shortcodes missing. Plugin %s should be installed and enabled or feature disabled.', 'ppv-live-webcams' ), '<a href="https://wordpress.org/plugins/picture-gallery/">Picture Gallery</a>' );
 				}
 			}
 
@@ -12745,7 +15571,8 @@ HTMLCODE;
 			if ( shortcode_exists( 'videowhisper_review' ) ) {
 				$addCode .= '<h3 class="ui header">' . __( 'My Review', 'ppv-live-webcams' ) . '</h3>' . do_shortcode( '[videowhisper_review content_type="webcam" post_id="' . $postID . '" content_id="' . $postID . '"]' );
 			} else {
-				$addCode .= 'Warning: shortcodes missing. Plugin <a target="_plugin" href="https://wordpress.org/plugins/rate-star-review/">Rate Star Review</a> should be installed and enabled or feature disabled.';
+				/* translators: %s: link to the required plugin */
+					$addCode .= sprintf( esc_html__( 'Warning: shortcodes missing. Plugin %s should be installed and enabled or feature disabled.', 'ppv-live-webcams' ), '<a target="_plugin" href="https://wordpress.org/plugins/rate-star-review/">Rate Star Review</a>' );
 			}
 
 			if ( shortcode_exists( 'videowhisper_reviews' ) ) {
@@ -12898,7 +15725,7 @@ HTMLCODE;
 					}
 				} else {
 					if (is_string($fieldValue)) $fieldValue = wp_kses( $fieldValue, $allowedtags );
-					else $profileCode .= '* Warning: Invalid field value for ' . $field . '';
+					else $profileCode .= '* ' . esc_html__( 'Warning: Invalid field value for', 'ppv-live-webcams' ) . ' ' . $field;
 				}
 
 				if ( $fieldValue ) {
@@ -12959,7 +15786,6 @@ HTMLCODE;
 		$atts = shortcode_atts(
 			array(
 				'room'      => $stream,
-				'flash'     => '0',
 				'html5'     => '0',
 				'webcam_id' => $postID,
 			),
@@ -12983,7 +15809,7 @@ HTMLCODE;
 		}
 
 		if ( ! $room ) {
-			return "<div class='ui segment red'>Can't load application: Missing room name!</div>";
+			return "<div class='ui segment red'>" . esc_html__( "Can't load application: Missing room name!", 'ppv-live-webcams' ) . "</div>";
 		}
 
 		if ( $room && ! $postID ) {
@@ -13020,7 +15846,7 @@ HTMLCODE;
 			// paid room requires login
 			$groupCPM = get_post_meta( $postID, 'groupCPM', true );
 			if ( $groupCPM ) {
-				return '<div class="ui segment red"><div class="ui header"><i class="ticket icon"></i>' .$room. '</div>Only registered and logged in users can access rooms in paid mode. Requires: ' . $groupCPM .' ' . $options['currencypm'].  '<BR><a class="ui button primary qbutton" href="' . wp_login_url() . '">' . __( 'Login', 'ppv-live-webcams' ) . '</a>  <a class="ui button secondary qbutton" href="' . wp_registration_url() . '">' . __( 'Register', 'ppv-live-webcams' ) . '</a></div>';
+				return '<div class="ui segment red"><div class="ui header"><i class="ticket icon"></i>' .$room. '</div>' . sprintf( /* translators: 1: group cost per minute, 2: currency */ esc_html__( 'Only registered and logged in users can access rooms in paid mode. Requires: %1$s %2$s', 'ppv-live-webcams' ), $groupCPM, $options['currencypm'] ) . '<BR><a class="ui button primary qbutton" href="' . wp_login_url() . '">' . __( 'Login', 'ppv-live-webcams' ) . '</a>  <a class="ui button secondary qbutton" href="' . wp_registration_url() . '">' . __( 'Register', 'ppv-live-webcams' ) . '</a></div>';
 			}
 		}
 
@@ -13153,8 +15979,50 @@ HTMLCODE;
 		}
 
 		$isCall = 0;
+		$lockedCallWebcamView = '';
 		if ( $_GET['call'] ?? false ) {
 			$isCall = 1;
+
+			$callCode = sanitize_text_field( wp_unslash( $_GET['call'] ) );
+			$privateID = self::to10( $callCode );
+			if ( $privateID ) {
+				$table_private = $wpdb->prefix . 'vw_vmls_private';
+				$privateCall = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `$table_private` WHERE id = %d AND rid = %d LIMIT 1", $privateID, $postID ) );
+				if ( ! $privateCall ) {
+					return '<div class="ui segment red">' . __( 'This private call does not exist.', 'ppv-live-webcams' ) . '</div>';
+				}
+
+				$privateMeta = array();
+				if ( ! empty( $privateCall->meta ) ) {
+					$privateMeta = unserialize( $privateCall->meta, array( 'allowed_classes' => false ) );
+				}
+				if ( ! is_array( $privateMeta ) ) {
+					$privateMeta = array();
+				}
+				$openFreeCall = ( ! intval( $privateCall->cid ) ) && ( 'free' === ( $privateMeta['callBilling'] ?? '' ) );
+
+				if ( ! $uid && ! $openFreeCall ) {
+					return '<div class="ui segment red">' . __( 'Login is required to access private calls.', 'ppv-live-webcams' ) . '<BR><a class="ui button primary qbutton" href="' . wp_login_url() . '">' . __( 'Login', 'ppv-live-webcams' ) . '</a>  <a class="ui button secondary qbutton" href="' . wp_registration_url() . '">' . __( 'Register', 'ppv-live-webcams' ) . '</a>' . '</div>';
+				}
+
+				if ( intval( $privateCall->status ) > 0 ) {
+					return '<div class="ui segment red">' . __( 'This private call was closed.', 'ppv-live-webcams' ) . '</div>';
+				}
+
+				if ( ! $openFreeCall && intval( $privateCall->pid ) !== intval( $uid ) && intval( $privateCall->cid ) !== intval( $uid ) ) {
+					return '<div class="ui segment red">' . __( 'Private call is only available to performer and client, as setup.', 'ppv-live-webcams' ) . '</div>';
+				}
+
+				if ( $privateMeta ) {
+					$callApp = sanitize_key( (string) ( $privateMeta['callApp'] ?? '' ) );
+					if ( 'webcamapp' === $callApp ) {
+						$roomInterface = 'webcamapp';
+						$lockedCallWebcamView = 'CallChat';
+					} elseif ( 'html5app' === $callApp ) {
+						$roomInterface = 'html5app';
+					}
+				}
+			}
 		}
 
 		if ( ! $performer ) {
@@ -13188,10 +16056,24 @@ HTMLCODE;
 
 		$fallback = 0;
 
-		if ( ! $atts['flash'] && ( $roomInterface != 'flash' || ! $performer ) ) {
+		{
+			if ( $roomInterface == 'webcamapp' ) {
+				if ( ! empty( $options['webcamAppEnabled'] ) ) {
+					// Forward the page's requested view (e.g. ?view=PlayChat) so an owner previewing
+					// their own room as a viewer gets resolved/identified as PlayChat, not BroadcastChat.
+					$requestedWebcamView = isset( $_GET['view'] ) ? sanitize_text_field( wp_unslash( $_GET['view'] ) ) : '';
+					$webcamView = $lockedCallWebcamView ? $lockedCallWebcamView : self::webcamAppResolveView( $postID, (bool) $performer, $requestedWebcamView );
+					$htmlCode .= do_shortcode( '[videowhisper_ppv_webcam_app room="' . $room . '" view="' . $webcamView . '"]' );
+					$htmlCode .= apply_filters( 'vw_plw_videochat', '', $postID );
+					return $htmlCode;
+				}
+
+				// Preserve compatibility when webcamapp is configured but disabled.
+				$roomInterface = 'html5app';
+			}
 
 			if ( $options['webrtc'] > 2 ) {
-				if ( isset($_GET['html5app']) || $roomInterface == 'html5app' || ! self::webcamOnline( $postID ) ) {
+				if ( isset($_GET['html5app']) || $roomInterface == 'html5app' || $roomInterface == 'flash' || ! self::webcamOnline( $postID ) ) {
 					$htmlCode .= do_shortcode( "[videowhisper_cam_app room=\"$room\" webcam_id=\"$postID\" $attsPrivate]" );
 					$htmlCode .= apply_filters( 'vw_plw_videochat', '', $postID );
 					return $htmlCode;
@@ -13200,13 +16082,10 @@ HTMLCODE;
 
 			// performer
 			if ( $performer ) {
-				if ( $roomInterface == 'html5' || $Android || $iOS || ( $_GET['html5'] && $options['htmlchatTest'] ) || $atts['html5'] ) {
+				if ( $roomInterface == 'html5' || $Android || $iOS || ( $_GET['html5'] && $options['htmlchatTest'] ) || $atts['html5'] || $roomInterface == 'flash' ) {
 					$htmlCode .= do_shortcode( "[videowhisper_cam_webrtc_broadcast room=\"$room\" webcam_id=\"$postID\"]" );
 					$htmlCode .= apply_filters( 'vw_plw_videochat', '', $postID );
 					return $htmlCode;
-				} else {
-					$showHTML5 = 0; // performer in flash mode
-					$fallback  = 0;
 				}
 			} else // client
 				{
@@ -13281,7 +16160,7 @@ HTMLCODE;
 					if ( ! $isVoyeur ) {
 						$htmlCode .= do_shortcode( "[videowhisper_htmlchat room=\"$room\" post_id=\"$postID\" width=\"$width\" height=\"$height\"]" );
 					} else {
-						$htmlCode .= '<H4>Voyeur Mode</H4>' . do_shortcode( '[videowhisper_camvideo post_id="' . $postID . '" cam="' . $room . '" html5="always"]' );
+						$htmlCode .= '<H4>' . esc_html__( 'Voyeur Mode', 'ppv-live-webcams' ) . '</H4>' . do_shortcode( '[videowhisper_camvideo post_id="' . $postID . '" cam="' . $room . '" html5="always"]' );
 					}
 				}
 			}
@@ -13307,68 +16186,17 @@ HTMLCODE;
 			}
 		}
 
-		// Flash app
+		// No interface matched
 		if ( ! $fallback ) {
 			if ( $isVoyeur ) {
-				$htmlCode .= '<H4>Voyeur Mode</H4>' . do_shortcode( '[videowhisper_camvideo cam="' . $room . '"]' );
+				$htmlCode .= '<H4>' . esc_html__( 'Voyeur Mode', 'ppv-live-webcams' ) . '</H4>' . do_shortcode( '[videowhisper_camvideo cam="' . $room . '"]' );
 			} else {
-
-				$swfurl  = dirname( plugin_dir_url( __FILE__ ) ) . '/videowhisper/videomessenger.swf?ssl=1&room=' . urlencode( $room );
-				$swfurl .= '&prefix=' . urlencode( admin_url() . 'admin-ajax.php?action=vmls&task=' );
-				$swfurl .= '&extension=' . urlencode( '_none_' );
-				$swfurl .= '&ws_res=' . urlencode( dirname( plugin_dir_url( __FILE__ ) ) . '/videowhisper/' );
-
-				$bgcolor = '#333333';
-
-				$htmlCode .= <<<HTMLCODE
-<div id="videowhisper_container">
-<object id="videowhisper_flash" width="100%" height="100%" type="application/x-shockwave-flash" data="$swfurl">
-<param name="movie" value="$swfurl"></param><param bgcolor="$bgcolor"><param name="scale" value="noscale" /> </param><param name="salign" value="lt"></param><param name="allowFullScreen"
-value="true"></param><param name="allowscriptaccess" value="always"></param>
-</object>
-<!-- $stream : $agent -->
-</div>
-
-<br style="clear:both" />
-
-<style type="text/css">
-<!--
-
-#videowhisper_flash
-{
-width: 100%;
-height: 700px;
-max-height: 700px;
-border: solid 3px #999;
-display: block;
-}
-
--->
-</style>
-
-HTMLCODE;
-
-				$htmlCode .= self::flash_warn();
-
-				$htmlCode .= '<p>';
+				$htmlCode .= '<div class="ui segment"><p>' . __( 'Please configure this room to use HTML5 interface from room settings.', 'ppv-live-webcams' ) . '</p>';
 				if ( $performer && $options['webrtc'] >= 2 ) {
 					$htmlCode .= '<a class="ui button secondary" href="' . add_query_arg( array( 'html5app' => '1' ), get_permalink( $postID ) ) . '">' . __( 'Try HTML5 Videochat', 'ppv-live-webcams' ) . '</a>';
 				}
-
-				/*
-				 //remove optional html5 streaming
-				if ($options['transcoding'] >= 2 ||  ($performer && $options['webrtc'] >= 2))
-				{
-					if ($options['htmlchatTest'])
-						$htmlCode .= '<a class="ui button secondary" href="' . add_query_arg(array('html5'=>'1'), get_permalink($postID)) . '">Try HTML5 Streaming</a>';
-				}
-				*/
-
-				$htmlCode .= '</p>';
-
+				$htmlCode .= '</p></div>';
 			}
-		} else {
-			$htmlCode .= 'Error: Fallback disabled!';
 		}
 
 		$htmlCode .= apply_filters( 'vw_plw_videochat', '', $postID );
@@ -13420,7 +16248,7 @@ HTMLCODE;
 		}
 
 		if ( ! $room ) {
-			return 'HTML AJAX Chat Error: Missing room name!';
+			return __( 'HTML AJAX Chat Error: Missing room name!', 'ppv-live-webcams' );
 		}
 
 		$isPerformer = self::isAuthor( $postID ); // is current user performer?
@@ -13438,11 +16266,11 @@ HTMLCODE;
 		wp_enqueue_script( 'jScrollPane', dirname( plugin_dir_url( __FILE__ ) ) . '/htmlchat/js/jScrollPane/jScrollPane.min.js' );
 		wp_enqueue_script( 'htmlchat', dirname( plugin_dir_url( __FILE__ ) ) . '/htmlchat/js/script.js', array( 'jquery', 'jScrollPane' ) );
 
-		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_htmlchat&room=' . urlencode( $room );
+		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_htmlchat&room=' . urlencode( $room ) . '&nonce=' . wp_create_nonce( 'vmls_htmlchat_tip_' . $postID );
 
 		$videoCode = do_shortcode( '[videowhisper_camvideo cam="' . $room . '" post_id="' . $postID . '" html5="always"]' );
 
-		$loginCode = '<a class="ui button" href="' . wp_login_url() . '">Login is required to chat!</a>';
+		$loginCode = '<a class="ui button" href="' . wp_login_url() . '">' . esc_html__( 'Login is required to chat!', 'ppv-live-webcams' ) . '</a>';
 
 		$buttonSFx = dirname( plugin_dir_url( __FILE__ ) ) . '/videowhisper/templates/messenger/message.mp3';
 		$tipsSFx   = dirname( plugin_dir_url( __FILE__ ) ) . '/videowhisper/templates/messenger/tips/';
@@ -13468,11 +16296,11 @@ HTMLCODE;
 								}
 								$label = $tip['attributes']['LABEL'];
 								if ( ! $label ) {
-									$label = '$1 Tip';
+									$label = __( '$1 Tip', 'ppv-live-webcams' );
 								}
 								$note = $tip['attributes']['NOTE'];
 								if ( ! $note ) {
-									$label = 'Tip';
+									$label = _x( 'Tip', 'tip button label', 'ppv-live-webcams' );
 								}
 								$sound = $tip['attributes']['SOUND'];
 								if ( ! $sound ) {
@@ -13506,12 +16334,14 @@ TBCODE;
 				$balanceURL = get_permalink( $options['balancePage'] );
 			}
 
+			$balanceLabel = esc_html__( 'Balance:', 'ppv-live-webcams' );
+
 			$tipsCode = <<<TIPSCODE
 <div id="tips" class="ui segment form">
 <div class="inline fields">
 
 <a href="$balanceURL" target="_balance" class="ui label olive large">
-  <i class="money bill alternate icon large"></i>Balance: <span id="balanceAmount" class="inline"> - </span>
+  <i class="money bill alternate icon large"></i>$balanceLabel <span id="balanceAmount" class="inline"> - </span>
 </a>
 
 $tipbuttonCodes
@@ -13519,6 +16349,8 @@ $tipbuttonCodes
 </div>
 TIPSCODE;
 		}
+
+		$chatSubmitMsg = esc_attr__( 'Submit', 'ppv-live-webcams' );
 
 		$htmlCode = <<<HTMLCODE
 <div id="videochatContainer">
@@ -13542,7 +16374,7 @@ $loginCode
 
         <form id="submitForm" method="post" action="" class="ui form">
             <input id="chatText" name="chatText" class="rounded" maxlength="255" />
-            <input id="submit" type="submit" class="ui button" value="Submit" />
+            <input id="submit" type="submit" class="ui button" value="$chatSubmitMsg" />
         </form>
 
     </div>

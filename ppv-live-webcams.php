@@ -2,8 +2,8 @@
 /*
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
-Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://videowhisper.com/tickets_submit.php?topic=PPV-Live-Webcams'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 7.3.12
+Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
+Version: 7.5.17
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
@@ -21,6 +21,9 @@ require_once plugin_dir_path( __FILE__ ) . '/inc/requirements.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/h5videochat.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/shortcodes.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/streams.php';
+require_once plugin_dir_path( __FILE__ ) . '/inc/webcamapp.php';
+require_once plugin_dir_path( __FILE__ ) . '/inc/streaming-security.php';
+require_once plugin_dir_path( __FILE__ ) . '/inc/site-manager.php';
 
 use VideoWhisper\LiveWebcams;
 
@@ -33,8 +36,14 @@ if ( ! class_exists( 'VWliveWebcams' ) ) {
 		use VideoWhisper\LiveWebcams\H5Videochat;
 		use VideoWhisper\LiveWebcams\Shortcodes;
 		use VideoWhisper\LiveWebcams\Streams;
+		use VideoWhisper\LiveWebcams\WebcamApp;
+		use VideoWhisper\LiveWebcams\StreamingSecurity;
+		use VideoWhisper\LiveWebcams\SiteManagerAI;
 
-		public function __construct() {         }
+		public function __construct() {
+			self::streamingSecurityHooks();
+			self::site_manager_ai_hooks();
+		}
 
 
 		public function VWliveWebcams() {
@@ -61,6 +70,10 @@ if ( ! class_exists( 'VWliveWebcams' ) ) {
 			//admin filter users
 			add_action('restrict_manage_users', array( 'VWliveWebcams', 'restrict_manage_users' ) );
 			add_filter('pre_get_users', array( 'VWliveWebcams', 'pre_get_users' ) );
+			add_filter( 'manage_users_columns', array( 'VWliveWebcams', 'manage_users_columns' ) );
+			add_filter( 'manage_users_sortable_columns', array( 'VWliveWebcams', 'manage_users_sortable_columns' ) );
+			add_filter( 'manage_users_custom_column', array( 'VWliveWebcams', 'manage_users_custom_column' ), 10, 3 );
+			add_action( 'pre_user_query', array( 'VWliveWebcams', 'pre_user_query' ) );
 
 			add_action( 'user_edit_form_tag', array( 'VWliveWebcams', 'user_edit_form_tag' ) );
 
@@ -314,7 +327,7 @@ if ( ! class_exists( 'VWliveWebcams' ) ) {
 				else echo '<a class="ui button fluid" href="' . esc_url( add_query_arg('messages','1', get_permalink( $options['p_videowhisper_webcams_performer'] ) ) ) . '"><i class="mail icon"></i> ' . __('My Video Messages', 'ppv-live-webcams') . '</a>';
 
 			}
-			else echo 'Error: Selected webcam room was not found!';
+			else echo esc_html__( 'Error: Selected webcam room was not found!', 'ppv-live-webcams' );
 			
 	
 		}
@@ -491,15 +504,10 @@ if ( ! class_exists( 'VWliveWebcams' ) ) {
 			// notify admin about requirements
 			if ( current_user_can( 'administrator' ) ) {
 				self::requirements_plugins_loaded();
-			}
+		}
 
-			// admin users
-			add_filter( 'manage_users_columns', array( 'VWliveWebcams', 'manage_users_columns' ) );
-			add_action( 'manage_users_custom_column', array( 'VWliveWebcams', 'manage_users_custom_column' ), 10, 3 );
-			add_filter( 'manage_users_sortable_columns', array( 'VWliveWebcams', 'manage_users_sortable_columns' ) );
-			add_action( 'pre_user_query', array( 'VWliveWebcams', 'pre_user_query' ) );
-
-			add_action( 'after_setup_theme', array( $this, 'after_setup_theme' ), 10, 2 ); // login before output
+		// setup webcam app
+		self::webcamAppSetup();
 
 			// !shortcode definitions
 			add_shortcode( 'videowhisper_sms_number', array( $this, 'videowhisper_sms_number' ) );
@@ -530,6 +538,8 @@ if ( ! class_exists( 'VWliveWebcams' ) ) {
 			add_shortcode( 'videowhisper_cam_random', array( 'VWliveWebcams', 'videowhisper_cam_random' ) );
 			add_shortcode( 'videowhisper_match', array( 'VWliveWebcams', 'videowhisper_match' ) );
 			add_shortcode( 'videowhisper_match_form', array( 'VWliveWebcams', 'videowhisper_match_form' ) );
+			add_shortcode( 'videowhisper_enqueue', array( 'VWliveWebcams', 'videowhisper_enqueue' ) );
+			add_shortcode( 'videowhisper_onboarding', array( 'VWliveWebcams', 'videowhisper_onboarding' ) );
 
 			add_shortcode( 'videowhisper_cam_app', array( 'VWliveWebcams', 'videowhisper_cam_app' ) );
 
@@ -596,6 +606,8 @@ if ( ! class_exists( 'VWliveWebcams' ) ) {
 
 			add_action( 'wp_ajax_vmls_playlist', array( $this, 'vmls_playlist' ) );
 			add_action( 'wp_ajax_nopriv_vmls_playlist', array( $this, 'vmls_playlist' ) );
+
+			add_action( 'wp_ajax_vmls_vws_remote_save', array( 'VWliveWebcams', 'vmls_vws_remote_save' ) );
 
 			// sql fast session processing tables
 			// check db
@@ -813,15 +825,29 @@ KEY `ptime` (`ptime`)
 			}
 	
 			$options = self::getOptions();
-			$register_page = ( $options['p_videowhisper_register_client'] ?? false ) ? get_permalink( $options['p_videowhisper_register_client'] ) : $url;
+			$register_page = $url;
+			if ( $options['p_videowhisper_register_client'] ?? false ) {
+				$custom_register_page = get_permalink( $options['p_videowhisper_register_client'] );
+				if ( is_string( $custom_register_page ) && '' !== $custom_register_page ) {
+					$register_page = $custom_register_page;
+				}
+			}
 			return $register_page;
 		}
 
 		static function login_url($login_url, $redirect, $force_reauth)
 		{
 			$options = self::getOptions();
-			$login_page = ( $options['p_videowhisper_login'] ?? false ) ? get_permalink( $options['p_videowhisper_login'] ) : $login_url;
-			if ($redirect ?? false) $login_page = add_query_arg( 'redirect_to', $redirect, $login_page );
+			$login_page = $login_url;
+			if ( $options['p_videowhisper_login'] ?? false ) {
+				$custom_login_page = get_permalink( $options['p_videowhisper_login'] );
+				if ( is_string( $custom_login_page ) && '' !== $custom_login_page ) {
+					$login_page = $custom_login_page;
+				}
+			}
+			if ( $redirect ?? false ) {
+				$login_page = add_query_arg( 'redirect_to', $redirect, $login_page );
+			}
 			return $login_page;
 		}
 
@@ -854,13 +880,15 @@ KEY `ptime` (`ptime`)
 			$postTemplate = get_post_meta( $post->ID, 'videowhisper_template', true );
 			?>
 
-<h4>Videochat Template</h4>
+<h4><?php esc_html_e( 'Videochat Template', 'ppv-live-webcams' ); ?></h4>
 <select name="videowhisper_template" id="videowhisper_template">
-  <option value="" <?php echo ! $postTemplate ? 'selected' : ''; ?>>Default</option>
-  <option value="+app" <?php echo $postTemplate == '+app' ? 'selected' : ''; ?>>Full Page (App)</option>
-  <option value="+plugin" <?php echo $postTemplate == '+plugin' ? 'selected' : ''; ?>>Minimal with Theme Header & Footer</option>
+  <option value="" <?php echo ! $postTemplate ? 'selected' : ''; ?>><?php esc_html_e( 'Default', 'ppv-live-webcams' ); ?></option>
+  <option value="+app" <?php echo $postTemplate == '+app' ? 'selected' : ''; ?>><?php esc_html_e( 'Full Page (App)', 'ppv-live-webcams' ); ?></option>
+  <option value="+plugin" <?php echo $postTemplate == '+plugin' ? 'selected' : ''; ?>><?php esc_html_e( 'Minimal with Theme Header & Footer', 'ppv-live-webcams' ); ?></option>
 </select> <?php echo esc_html( $postTemplate ); ?>
-	<br>Use content Update button to save changes. Full page app template is recommended for <A href="admin.php?page=live-webcams&tab=app">HTML5 Videochat App</a>.
+	<br><?php
+	/* translators: %s: link to the HTML5 Videochat App settings */
+	echo wp_kses_post( sprintf( __( 'Use content Update button to save changes. Full page app template is recommended for %s.', 'ppv-live-webcams' ), '<a href="admin.php?page=live-webcams&tab=app">' . esc_html__( 'HTML5 Videochat App', 'ppv-live-webcams' ) . '</a>' ) ); ?>
 			<?php
 		}
 
@@ -904,7 +932,7 @@ KEY `ptime` (`ptime`)
 
 
 		// ! Webcam Post Type
-		function webcam_post() {
+		static function webcam_post() {
 			$options = self::getOptions();
 
 			// only if missing
@@ -1105,7 +1133,7 @@ KEY `ptime` (`ptime`)
 									
 										if ( !self::isPerformer( $current_user->ID, $postID ) ) return $addCode . '<div class="ui ' . $options['interfaceClass'] . ' message">' . __('This content is not available in your location!', 'ppv-live-webcams') . '</div>' . ' (' . count( $matches ) . ')';
 										
-										else $addCode .= '<div class="ui ' . $options['interfaceClass'] . ' message">This content is restricted for your location but you can access as performer.</div>';
+										else $addCode .= '<div class="ui ' . $options['interfaceClass'] . ' message">' . esc_html__( 'This content is restricted for your location but you can access as performer.', 'ppv-live-webcams' ) . '</div>';
 								}
 							}
 						}
@@ -1272,15 +1300,15 @@ KEY `ptime` (`ptime`)
 		}
 
 		static function columns_head_webcam( $defaults ) {
-			$defaults['featured_image']        = 'Snapshot';
-			$defaults['edate']                 = 'Last Online';
-			$defaults['vw_costPerMinute']      = 'Custom CPM';
-			$defaults['vw_costPerMinuteGroup'] = 'Custom Group CPM';
-			$defaults['vw_earningRatio']       = 'Custom Earning Ratio';
-			$defaults['customRoomLink']        = 'Custom Link';
+			$defaults['featured_image']        = __( 'Snapshot', 'ppv-live-webcams' );
+			$defaults['edate']                 = __( 'Last Online', 'ppv-live-webcams' );
+			$defaults['vw_costPerMinute']      = __( 'Custom CPM', 'ppv-live-webcams' );
+			$defaults['vw_costPerMinuteGroup'] = __( 'Custom Group CPM', 'ppv-live-webcams' );
+			$defaults['vw_earningRatio']       = __( 'Custom Earning Ratio', 'ppv-live-webcams' );
+			$defaults['customRoomLink']        = __( 'Custom Link', 'ppv-live-webcams' );
 
-			$defaults['vw_featured'] = 'Featured';
-			$defaults['vwSuspended'] = 'Suspended';
+			$defaults['vw_featured'] = __( 'Featured', 'ppv-live-webcams' );
+			$defaults['vwSuspended'] = __( 'Suspended', 'ppv-live-webcams' );
 
 			return $defaults;
 		}
@@ -1305,7 +1333,8 @@ KEY `ptime` (`ptime`)
 				$options = get_option( 'VWliveWebcamsOptions' );
 
 				global $wpdb;
-				$postName = sanitize_file_name( $wpdb->get_var( $wpdb->prepare( "SELECT post_title FROM $wpdb->posts WHERE ID = %d and post_type=%s LIMIT 1", $post_id, sanitize_text_field( $options['custom_post'] ) ) ) );
+				$post_title = $wpdb->get_var( $wpdb->prepare( "SELECT post_title FROM $wpdb->posts WHERE ID = %d and post_type=%s LIMIT 1", $post_id, sanitize_text_field( $options['custom_post'] ) ) );
+				$postName = $post_title ? sanitize_file_name( $post_title ) : '';
 
 				if ( $postName ) {
 					$options       = get_option( 'VWliveWebcamsOptions' );
@@ -1325,8 +1354,8 @@ KEY `ptime` (`ptime`)
 				if ( $edate ) {
 					echo ' ' . esc_html( self::format_age( time() - $edate ) ) ;
 
-					echo '<br><a class="button secondary" href="admin.php?page=live-webcams-reports&roomid=' . intval($post_id) . '">Reports</a>';
-					echo '<br><a class="button secondary" href="admin.php?page=live-webcams-setup&roomid=' . intval($post_id) . '">Setup</a>';
+					echo '<br><a class="button secondary" href="admin.php?page=live-webcams-reports&roomid=' . intval($post_id) . '">' . esc_html__( 'Reports', 'ppv-live-webcams' ) . '</a>';
+					echo '<br><a class="button secondary" href="admin.php?page=live-webcams-setup&roomid=' . intval($post_id) . '">' . esc_html__( 'Setup', 'ppv-live-webcams' ) . '</a>';
 
 				}
 			}
@@ -1396,38 +1425,38 @@ KEY `ptime` (`ptime`)
 			switch ( $column_name ) {
 				case 'vwSuspended':
 					?>
-				<span class="title">Suspended</span><input name="vwSuspended" value="<?php echo time()?>"/>
-				<BR>Set 0 to remove suspension or suspension time.
+				<span class="title"><?php esc_html_e( 'Suspended', 'ppv-live-webcams' ); ?></span><input name="vwSuspended" value="<?php echo time()?>"/>
+				<BR><?php esc_html_e( 'Set 0 to remove suspension or suspension time.', 'ppv-live-webcams' ); ?>
 					<?php
 					break;
 				case 'vw_costPerMinute':
 					?>
-				<span class="title">New Custom CPM</span><input name="vw_costPerMinute" />
-				<BR>Custom cost per minute for private shows. Ex: 0.5
+				<span class="title"><?php esc_html_e( 'New Custom CPM', 'ppv-live-webcams' ); ?></span><input name="vw_costPerMinute" />
+				<BR><?php esc_html_e( 'Custom cost per minute for private shows. Ex: 0.5', 'ppv-live-webcams' ); ?>
 					<?php
 					break;
 				case 'vw_costPerMinuteGroup':
 					?>
-				<span class="title">New Custom Group CPM</span><input name="vw_costPerMinuteGroup" />
-				<BR>Custom cost per minute for group shows. Replaces paid group CPM. Ex: 0.5
+				<span class="title"><?php esc_html_e( 'New Custom Group CPM', 'ppv-live-webcams' ); ?></span><input name="vw_costPerMinuteGroup" />
+				<BR><?php esc_html_e( 'Custom cost per minute for group shows. Replaces paid group CPM. Ex: 0.5', 'ppv-live-webcams' ); ?>
 					<?php
 					break;
 				case 'vw_earningRatio':
 					?>
-				<span class="title">New Custom Earning Ratio</span><input name="vw_earningRatio"/>
-				<BR>Fraction earned by performer. Ex: 0.80 Min: 0 Max: 1
+				<span class="title"><?php esc_html_e( 'New Custom Earning Ratio', 'ppv-live-webcams' ); ?></span><input name="vw_earningRatio"/>
+				<BR><?php esc_html_e( 'Fraction earned by performer. Ex: 0.80 Min: 0 Max: 1', 'ppv-live-webcams' ); ?>
 					<?php
 					break;
 				case 'vw_featured':
 					?>
-				<span class="title">New Featured Level</span><input name="vw_featured"/>
-				<BR>Higher featured show first in listings. Ex: 1 Default: 0 (not featured)
+				<span class="title"><?php esc_html_e( 'New Featured Level', 'ppv-live-webcams' ); ?></span><input name="vw_featured"/>
+				<BR><?php esc_html_e( 'Higher featured show first in listings. Ex: 1 Default: 0 (not featured)', 'ppv-live-webcams' ); ?>
 					<?php
 					break;
 				case 'customRoomLink':
 					?>
-				<span class="title">New Custom Room Link</span><input name="customRoomLink"/>
-				<BR>Define a custom link for room Enter button in listings.
+				<span class="title"><?php esc_html_e( 'New Custom Room Link', 'ppv-live-webcams' ); ?></span><input name="customRoomLink"/>
+				<BR><?php esc_html_e( 'Define a custom link for room Enter button in listings.', 'ppv-live-webcams' ); ?>
 					<?php
 					break;
 
@@ -1794,6 +1823,33 @@ KEY `ptime` (`ptime`)
 		}
 
 
+		/**
+		 * Whether a client has the subscription tier configured for a room.
+		 *
+		 * A qualifying subscription waives group per-minute billing. Keep this
+		 * check in one place so live estimates and final settlement agree.
+		 */
+		static function roomSubscriptionAccess( $userID, $roomID ) {
+			$userID = absint( $userID );
+			$roomID = absint( $roomID );
+
+			if ( ! $userID || ! $roomID ) {
+				return false;
+			}
+
+			$contentTier = absint( get_post_meta( $roomID, 'vw_subscription_tier', true ) );
+			$authorID    = absint( get_post_field( 'post_author', $roomID ) );
+
+			if ( ! $contentTier || ! $authorID ) {
+				return false;
+			}
+
+			$clientTier = absint( get_user_meta( $userID, 'vw_client_subscription_' . $authorID, true ) );
+
+			return $clientTier >= $contentTier;
+		}
+
+
 		// ! user sessions vw_vmls_sessions
 		static function sessionValid( $sessionID, $userID ) {
 			// returns true if session is valid
@@ -1821,7 +1877,7 @@ KEY `ptime` (`ptime`)
 			$session = $wpdb->get_row( $sqlS );
 
 			if ( ! $session ) {
-				return 'Broadcaster session missing or closed.';
+				return __( 'Broadcaster session missing or closed.', 'ppv-live-webcams' );
 			}
 
 			$ztime = time();
@@ -1894,7 +1950,7 @@ KEY `ptime` (`ptime`)
 				// free call?
 				$freeCall = 0;
 				if ( $session->meta ) {
-					$userMeta = unserialize( $session->meta );
+					$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 				}
 				if ( ! is_array( $userMeta ) ) {
 					$userMeta = array();
@@ -1915,7 +1971,7 @@ KEY `ptime` (`ptime`)
 
 				if ( ! $pSession ) { //create
 					if ( $end ) {
-						$disconnect = 'No session found to end!';
+						$disconnect = __( 'No session found to end!', 'ppv-live-webcams' );
 					}
 
 					if ($call) return; //calls need to be setup externally, not on access
@@ -1954,7 +2010,8 @@ KEY `ptime` (`ptime`)
 				//balance check
 				if ( $cost > 0 ) {
 					if ( $cost + $ppvMinInShow > $balance ) {
-						$disconnect = 'Not enough funds left for performer to continue session. Minimum extra required: ' . $ppvMinInShow . " Session Cost:$cost Balance:$balance";
+						/* translators: 1: minimum extra balance required, 2: session cost, 3: balance */
+						$disconnect = sprintf( __( 'Not enough funds left for performer to continue session. Minimum extra required: %1$s Session Cost: %2$s Balance: %3$s', 'ppv-live-webcams' ), $ppvMinInShow, $cost, $balance );
 					}
 				}
 				
@@ -1975,12 +2032,12 @@ KEY `ptime` (`ptime`)
 				// client
  
 				// retrieve or create session //OR ( `call`='2' AND cid='0' )
-				$sqlS     = $wpdb->prepare("SELECT * FROM $table_private WHERE rid=%d AND cid=%d AND pid=%d AND (status=0 $sqlEndC) ORDER BY status ASC, id DESC", $post->ID, $session->uid, $privateUID);
+				$sqlS     = $wpdb->prepare("SELECT * FROM $table_private WHERE rid=%d AND pid=%d AND ( cid=%d OR ( call=1 AND cid=0 ) ) AND (status=0 $sqlEndC) ORDER BY status ASC, id DESC", $post->ID, $privateUID, $session->uid);
 				$pSession = $wpdb->get_row( $sqlS );
 
 				if ( ! $pSession ) {
 					if ( $end ) {
-						$disconnect = 'No session found to end!';
+						$disconnect = __( 'No session found to end!', 'ppv-live-webcams' );
 					}
 
 					if ($call) return; //calls need to be setup by performer
@@ -2009,7 +2066,7 @@ KEY `ptime` (`ptime`)
 					$sdate = $ztime; // first time = start time
 				}
 
-				$sql = $wpdb->prepare("UPDATE `$table_private` SET cid = %d, csdate = %d, cedate = %d $sqlEnd WHERE id = %d", $session->uid, $sdate, $ztime, $pSession->id);
+				$sql = $wpdb->prepare("UPDATE `$table_private` SET client = %s, cid = %d, csdate = %d, cedate = %d $sqlEnd WHERE id = %d", $session->username, $session->uid, $sdate, $ztime, $pSession->id);
 				$wpdb->query( $sql );
 
 				// info
@@ -2464,7 +2521,7 @@ KEY `ptime` (`ptime`)
 
 					// get $userMeta
 					if ( $session->meta ) {
-						$userMeta = unserialize( $session->meta );
+						$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 					}
 					if ( ! is_array( $userMeta ) ) {
 						$userMeta = array();
@@ -2581,7 +2638,7 @@ KEY `ptime` (`ptime`)
 
 		// ! AJAX HTML Chat
 		function vmls_htmlchat_callback() {
-			$options = get_option( 'VWliveWebcamsOptions' );
+			$options = self::getOptions();
 			// output clean
 			ob_clean();
 
@@ -2591,7 +2648,7 @@ KEY `ptime` (`ptime`)
 			$table_sessions = $wpdb->prefix . 'vw_vmls_sessions';
 			$table_chatlog  = $wpdb->prefix . 'vw_vmls_chatlog';
 
-			$room   = sanitize_file_name( $_GET['room'] );
+			$room   = sanitize_file_name( wp_unslash( $_GET['room'] ?? '' ) );
 			$postID = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_title = %s and post_type=%s LIMIT 0,1", $room, $options['custom_post'] ) );
 			if ( ! $postID ) {
 				throw new Exception( 'HTML Chat: Room not found: ' . esc_html( $room) );
@@ -2646,22 +2703,31 @@ KEY `ptime` (`ptime`)
 
 				case 'sendTip':
 					$error = '';
-					if ( ! isset( $current_user ) ) {
-						$error = 'Login is required to access balance and tip!';
+					if ( ! isset( $current_user ) || ! $current_user->ID ) {
+						$error = __( 'Login is required to access balance and tip!', 'ppv-live-webcams' );
+					}
+					if ( ! $error && ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_REQUEST['nonce'] ?? '' ) ), 'vmls_htmlchat_tip_' . $postID ) ) {
+						$error = __( 'Invalid request.', 'ppv-live-webcams' );
+					}
+					if ( ! $error && self::isModerator( $current_user->ID, $options ) ) {
+						$error = __( 'Moderators can not tip!', 'ppv-live-webcams' );
+					}
+					if ( ! $error && ! self::rolesUser( $options['rolesDonate'], $current_user ) ) {
+						$error = __( 'Your role is not allowed to donate!', 'ppv-live-webcams' );
 					}
 
-					if ( $options['tipCooldown'] ?? false ) {
+					if ( ! $error && ( $options['tipCooldown'] ?? false ) ) {
 						$lastTip = intval( get_user_meta( $current_user->ID, 'vwTipLast', true ) );
 						if ( $lastTip + $options['tipCooldown'] > time() ) {
-							$error = 'Already sent tip recently!';
+							$error = __( 'Already sent tip recently!', 'ppv-live-webcams' );
 						}
 					}
 
-					$message = sanitize_text_field( $_POST['label'] );
-					$amount  = intval( $_POST['amount'] );
-					$note    = sanitize_text_field( $_POST['note'] );
-					$sound   = sanitize_text_field( $_POST['sound'] );
-					$image   = sanitize_text_field( $_POST['image'] );
+					$message = sanitize_text_field( wp_unslash( $_POST['label'] ?? '' ) );
+					$amount  = intval( $_POST['amount'] ?? 0 );
+					$note    = sanitize_text_field( wp_unslash( $_POST['note'] ?? '' ) );
+					$sound   = sanitize_text_field( wp_unslash( $_POST['sound'] ?? '' ) );
+					$image   = sanitize_text_field( wp_unslash( $_POST['image'] ?? '' ) );
 
 					$meta          = array();
 					$meta['sound'] = $sound;
@@ -2669,7 +2735,10 @@ KEY `ptime` (`ptime`)
 					$metaS         = serialize( $meta );
 
 					if ( ! $message ) {
-						$error = 'No message!';
+						$error = __( 'No message!', 'ppv-live-webcams' );
+					}
+					if ( $amount <= 0 ) {
+						$error = __( 'Invalid tip amount!', 'ppv-live-webcams' );
 					}
 
 					if ( $error ) {
@@ -2750,7 +2819,7 @@ KEY `ptime` (`ptime`)
 
 						if ( $amount > $balance ) {
 							$response['success'] = 0;
-							$response['error']   = 'Tip amount greater than balance!';
+							$response['error']   = __( 'Tip amount greater than balance!', 'ppv-live-webcams' );
 							$response['balance'] = $balance;
 						} else {
 
@@ -2758,13 +2827,13 @@ KEY `ptime` (`ptime`)
 
 							// client cost
 							$paid = number_format( $amount, 2, '.', '' );
-							self::transaction( 'ppv_tip', $current_user->ID, - $paid, 'Tip for <a href="' . self::roomURL( $room ) . '">' . $room . '</a>. (' . $label . ')', $ztime );
+							self::transaction( 'ppv_tip', $current_user->ID, - $paid, sprintf( /* translators: 1: link to room, 2: tip message */ __( 'Tip for %1$s. (%2$s)', 'ppv-live-webcams' ), '<a href="' . self::roomURL( $room ) . '">' . $room . '</a>', $message ), $ztime );
 							$response['paid'] = $paid;
 
 							// performer earning
 							$post     = get_post( $postID );
 							$received = number_format( $amount * $options['tipRatio'], 2, '.', '' );
-							self::transaction( 'ppv_tip_earning', $post->post_author, $received, 'Tip from ' . $username . ' (' . $label . ')', $ztime );
+							self::transaction( 'ppv_tip_earning', $post->post_author, $received, sprintf( /* translators: 1: user name, 2: tip message */ __( 'Tip from %1$s (%2$s)', 'ppv-live-webcams' ), $username, $message ), $ztime );
 
 							// save last tip time
 							update_user_meta( $current_user->ID, 'vwTipLast', time() );
@@ -2810,7 +2879,7 @@ KEY `ptime` (`ptime`)
 					// $response = Chat::submitChat();
 
 					if ( ! isset( $current_user ) ) {
-						throw new Exception( 'You are not logged in!' );
+						throw new Exception( __( 'You are not logged in!', 'ppv-live-webcams' ) );
 					}
 
 					$message = sanitize_text_field( $_POST['chatText'] );
@@ -2951,7 +3020,7 @@ KEY `ptime` (`ptime`)
 								$chat = array();
 
 								if ( $chatRow->meta ) {
-									$meta = unserialize( $chatRow->meta );
+									$meta = unserialize( $chatRow->meta, array( 'allowed_classes' => false ) );
 
 									if ( $meta['sound'] ) {
 										$chat['sound'] = $meta['sound'];
@@ -3066,7 +3135,7 @@ KEY `ptime` (`ptime`)
 				return false;
 			}
 
-			return unserialize( file_get_contents( $path ) );
+			return unserialize( file_get_contents( $path ), array( 'allowed_classes' => false ) );
 		}
 
 
@@ -3225,7 +3294,8 @@ HTMLCODE;
 							foreach ( $item['Videos'] as $video ) {
 								if ( ! file_exists( self::stream2path( $video['Video'] ) ) ) {
 									if ( $verbose ) {
-										echo '<br>Video missing for ' . esc_html( $stream ) . ' - Stream: ' . esc_html( $video['Video'] ) . ' Path: ' . esc_html( self::stream2path( $video['Video'] ) );
+										/* translators: 1: stream name, 2: video stream, 3: video path */
+										echo '<br>' . sprintf( esc_html__( 'Video missing for %1$s - Stream: %2$s Path: %3$s', 'ppv-live-webcams' ), esc_html( $stream ), esc_html( $video['Video'] ), esc_html( self::stream2path( $video['Video'] ) ) );
 									}
 								} else {
 									$vids++;
@@ -3236,7 +3306,8 @@ HTMLCODE;
 
 					if ( ! $vids ) {
 						if ( $verbose ) {
-							echo '<br>No videos found for ' . esc_html( $stream ) . ' : playlist will not be added.';
+							/* translators: %s: stream name */
+							echo '<br>' . sprintf( esc_html__( 'No videos found for %s : playlist will not be added.', 'ppv-live-webcams' ), esc_html( $stream ) );
 						}
 					}
 				}
@@ -3250,13 +3321,13 @@ HTMLCODE;
 			$postID = (int) $_GET['webcam'];
 
 			if ( ! $postID ) {
-				echo 'No webcam post ID provided!';
+				echo esc_html__( 'No webcam post ID provided!', 'ppv-live-webcams' );
 				die;
 			}
 
 			$channel = get_post( $postID );
 			if ( ! $channel ) {
-				echo 'Webcam post not found!';
+				echo esc_html__( 'Webcam post not found!', 'ppv-live-webcams' );
 				die;
 			}
 
@@ -3264,7 +3335,7 @@ HTMLCODE;
 
 			// requires owner of performer
 			if ( ! self::isAuthor( $postID ) ) {
-				echo 'Access to playlist not permitted (different room owner)!';
+				echo esc_html__( 'Access to playlist not permitted (different room owner)!', 'ppv-live-webcams' );
 				die;
 			}
 
@@ -3372,7 +3443,8 @@ HTMLCODE;
 						$jTableResult['Result']  = 'OK';
 					} else {
 						$jTableResult['Result']  = 'ERROR';
-						$jTableResult['Message'] = "Schedule $ItemId not found!";
+						/* translators: %s: schedule ID */
+						$jTableResult['Message'] = sprintf( __( 'Schedule %s not found!', 'ppv-live-webcams' ), $ItemId );
 					}
 
 					print json_encode( $jTableResult );
@@ -3442,7 +3514,8 @@ HTMLCODE;
 						$jTableResult['Record'] = $item;
 					} else {
 						$jTableResult['Result']  = 'ERROR';
-						$jTableResult['Message'] = "Schedule $ItemId not found!";
+						/* translators: %s: schedule ID */
+						$jTableResult['Message'] = sprintf( __( 'Schedule %s not found!', 'ppv-live-webcams' ), $ItemId );
 					}
 
 					// Return result to jTable
@@ -3472,7 +3545,8 @@ HTMLCODE;
 						$jTableResult['Remaining'] = $playlist[ $ItemId ]['Videos'];
 					} else {
 						$jTableResult['Result']  = 'ERROR';
-						$jTableResult['Message'] = "Schedule $ItemId not found!";
+						/* translators: %s: schedule ID */
+						$jTableResult['Message'] = sprintf( __( 'Schedule %s not found!', 'ppv-live-webcams' ), $ItemId );
 					}
 
 					// Return result to jTable
@@ -3554,7 +3628,8 @@ HTMLCODE;
 						$jTableResult['Options'] = $rows;
 					} else {
 						$jTableResult['Result']  = 'ERROR';
-						$jTableResult['Message'] = "No video posts (type:$custom_post_video) found for current user. Add some videos first!";
+						/* translators: %s: video post type */
+						$jTableResult['Message'] = sprintf( __( 'No video posts (type:%s) found for current user. Add some videos first!', 'ppv-live-webcams' ), $custom_post_video );
 					}
 
 					// Return result to jTable
@@ -3649,7 +3724,7 @@ HTMLCODE;
 					break;
 
 				default:
-					echo 'Action not supported!';
+					echo esc_html__( 'Action not supported!', 'ppv-live-webcams' );
 			}
 
 			die;
@@ -3744,8 +3819,12 @@ HTMLCODE;
 
 
 		static function getCurrentURL() {
-			$currentURL = home_url( add_query_arg( null, null ) );
-			return $currentURL;
+			$request_uri = wp_unslash( $_SERVER['REQUEST_URI'] ?? '' );
+			if ( ! $request_uri ) {
+				return home_url( '/' );
+			}
+
+			return home_url( $request_uri );
 		}
 
 
@@ -3755,20 +3834,7 @@ HTMLCODE;
 		 * in how different ISPs handle IP addresses in headers between hops.
 		 */
 		static function get_ip_address() {
-			$ip_keys = array( 'HTTP_CLIENT_IP', 'HTTP_X_FORWARDED_FOR', 'HTTP_X_FORWARDED', 'HTTP_X_CLUSTER_CLIENT_IP', 'HTTP_FORWARDED_FOR', 'HTTP_FORWARDED', 'REMOTE_ADDR' );
-			foreach ( $ip_keys as $key ) {
-				if ( array_key_exists( $key, $_SERVER ) === true ) {
-					foreach ( explode( ',', $_SERVER[ $key ] ) as $ip ) {
-						// trim for safety measures
-						$ip = trim( $ip );
-						// attempt to validate IP
-						if ( self::validate_ip( $ip ) ) {
-							return $ip;
-						}
-					}
-				}
-			}
-
+			// Use REMOTE_ADDR only - proxy headers like X-Forwarded-For are spoofable and must not be trusted for security checks
 			return isset( $_SERVER['REMOTE_ADDR'] ) ? $_SERVER['REMOTE_ADDR'] : false;
 		}
 
@@ -4412,8 +4478,8 @@ HTMLCODE;
 				$goals = array(
 					0 => array(
 						'ix'          => 0,
-						'name'        => 'Goal',
-						'description' => 'Default. No custom goals setup.',
+						'name'        => __( 'Goal', 'ppv-live-webcams' ),
+						'description' => __( 'Default. No custom goals setup.', 'ppv-live-webcams' ),
 						'amount'      => 100,
 						'current'     => 0,
 						'cumulated'   => 0,
@@ -4644,8 +4710,10 @@ HTMLCODE;
 			$balances = self::walletBalances( $userID, '', $options );
 
 			if ( $balances[ $source ] > 0 ) {
-				self::walletTransaction( $destination, $balances[ $source ], $userID, "Wallet balance transfer from $source to $destination.", 'wallet_transfer' );
-				self::walletTransaction( $source, - $balances[ $source ], $userID, "Wallet balance transfer from $source to $destination.", 'wallet_transfer' );
+				/* translators: 1: source wallet, 2: destination wallet */
+				$transferNote = sprintf( __( 'Wallet balance transfer from %1$s to %2$s.', 'ppv-live-webcams' ), $source, $destination );
+				self::walletTransaction( $destination, $balances[ $source ], $userID, $transferNote, 'wallet_transfer' );
+				self::walletTransaction( $source, - $balances[ $source ], $userID, $transferNote, 'wallet_transfer' );
 			}
 
 		}
@@ -4741,8 +4809,35 @@ HTMLCODE;
 			// entry = explanation ex. PPV client payment in room.
 			// utils: ref_id (int|string|array) , data (int|string|array|object)
 
-			if ( $amount == 0 ) {
+			$amount = floatval( $amount );
+			if ( 0.0 === $amount ) {
 				return; // nothing
+			}
+
+			// Each wallet reference has one valid direction. Reject unknown references
+			// and inverted amounts here so callers cannot turn a debit into a credit.
+			$debit_refs = array(
+				'ppv_tip',
+				'ppv_vote',
+				'ppm_group',
+				'ppm_private',
+				'ppm_private_performer',
+				'paid_message',
+				'collect_performer',
+				'payout',
+			);
+			$credit_refs = array(
+				'ppv_tip_earning',
+				'ppv_tip_earn',
+				'ppv_tip_share',
+				'ppv_vote_earn',
+				'ppm_group_earn',
+				'ppm_private_earn',
+				'paid_message_earn',
+				'collect_studio',
+			);
+			if ( ( in_array( $ref, $debit_refs, true ) && $amount >= 0 ) || ( in_array( $ref, $credit_refs, true ) && $amount <= 0 ) || ( ! in_array( $ref, $debit_refs, true ) && ! in_array( $ref, $credit_refs, true ) ) ) {
+				return;
 			}
 
 			if ( ! $options ) {
@@ -4955,7 +5050,7 @@ HTMLCODE;
 			}
 
 			$CPM = get_post_meta( $postID, 'vw_costPerMinute' . $type, true );
-			if ( $CPM == '' ) {
+			if ( '' === (string) $CPM || floatval( $CPM ) <= 0 ) {
 				$CPM = $options[ 'ppvPPM' . $type ];
 			}
 
@@ -5031,7 +5126,7 @@ HTMLCODE;
 		    if ( self::isModerator($session->uid, $options) ) return 0;
 		    
 
-			$roomOptions  = unserialize( $session->roptions );
+			$roomOptions  = unserialize( $session->roptions, array( 'allowed_classes' => false ) );
 			$clientCPM    = $roomOptions['cpm'] ?? 0;
 			$sessionStart = $roomOptions['sessionStart'] ?? 0;
 
@@ -5050,14 +5145,15 @@ HTMLCODE;
 			$start = max( $session->sdate, $session->rsdate ); // when last entered
 
 			$totalDuration = $end - $start;
-			$duration      = $totalDuration - $options['ppvGraceTime'];
+			$duration      = $totalDuration - $options['groupGraceTime'];
 			if ( $duration < 0 ) {
 				return; // graced - nothing to bill
 			}
 
 			$timeStamp = date( 'M j G:i', $start ) . ' ' . ceil( $duration / 60 ) . 'm';
 
-			$charge = number_format( $duration * $clientCPM / 60, 2, '.', '' );
+			$subscriptionAccess = self::roomSubscriptionAccess( $session->uid, $session->rid );
+			$charge             = $subscriptionAccess ? 0 : number_format( $duration * $clientCPM / 60, 2, '.', '' );
 
 			if ( ! $complete ) {
 				return $charge;
@@ -5072,7 +5168,7 @@ HTMLCODE;
 			$divider = 1;
 			$share   = 0;
 
-			if ( $checkin ) {
+			if ( $checkin && ! $subscriptionAccess ) {
 
 				if ( ! is_array( $checkin ) ) {
 					$checkin = array( $checkin );
@@ -5088,14 +5184,16 @@ HTMLCODE;
 
 			// update session meta with billing info
 			if ( $session->meta ) {
-				$sessionMeta = unserialize( $session->meta );
+				$sessionMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 			}
 			if ( ! is_array( $sessionMeta ) ) {
 				$sessionMeta = array();
 			}
 
 			$sessionMeta['b_clientCPM']      = $clientCPM;
-			$sessionMeta['b_ppvGrace']       = $options['ppvGraceTime'];
+			$sessionMeta['b_ppvGrace']       = $options['groupGraceTime']; // Legacy key retained for billing-history compatibility.
+			$sessionMeta['b_groupGrace']     = $options['groupGraceTime'];
+			$sessionMeta['b_subscriptionAccess'] = $subscriptionAccess ? 1 : 0;
 			$sessionMeta['b_ppvDuration']    = $duration;
 			$sessionMeta['b_clientCost']     = $charge;
 			$sessionMeta['b_performerRatio'] = $performerRatio;
@@ -5118,12 +5216,12 @@ HTMLCODE;
 			// transactions after marking session as billed
 			
 		    // client cost
-			if ( $clientCPM > 0 ) {
+			if ( $charge > 0 ) {
 				self::transaction( 'ppm_group', $session->uid, - $charge,  __( 'PPM group', 'ppv-live-webcams' ) . ' ' . $roomOptions['groupMode'] . ' ' . $roomOptions['userMode'] . ' ' . __( 'session in', 'ppv-live-webcams' ) . ' <a href="' . self::roomURL( $session->room ) . '">' . $session->room . '</a> #' . $session->id .' ' . $timeStamp, $session->id );
 			}
 
 			// checkin perfomer payments (current performer always checked in)
-			if ( $checkin ) {
+			if ( $checkin && ! $subscriptionAccess ) {
 				foreach ( $checkin as $performerID ) {
 					self::transaction( 'ppm_group_earn', $performerID, $share * $performerRatio, __( 'Earning from PPM group', 'ppv-live-webcams' ) . ' ' . $roomOptions['groupMode'] . ' ' . $roomOptions['userMode'] . __( ' session with ', 'ppv-live-webcams' ) . $session->username . ' #' . $session->id .' ' . $timeStamp, $session->id );
 				}
@@ -5156,7 +5254,7 @@ HTMLCODE;
 
 			// get session meta
 			if ( $session->meta ) {
-				$sessionMeta = unserialize( $session->meta );
+				$sessionMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 			}
 			if ( ! is_array( $sessionMeta ) ) {
 				$sessionMeta = array();
@@ -5240,7 +5338,7 @@ HTMLCODE;
 			
 			// client cost
 			if ( $clientCPM > 0 ) {
-				self::transaction( 'ppm_private', $session->cid, - $charge, 'PPM private session #' . $session->id . ' with <a href="' . self::roomURL( $session->room ) . '">' . $session->performer . '</a>  #' . $session->id .' ' . $timeStamp, $session->id );
+				self::transaction( 'ppm_private', $session->cid, - $charge, sprintf( /* translators: 1: session ID, 2: link to performer room, 3: session ID, 4: time stamp */ __( 'PPM private session #%1$s with %2$s  #%3$s %4$s', 'ppv-live-webcams' ), $session->id, '<a href="' . self::roomURL( $session->room ) . '">' . $session->performer . '</a>', $session->id, $timeStamp ), $session->id );
 			}
 
 			// performer earning
@@ -5263,7 +5361,7 @@ HTMLCODE;
 
 			// free call
 			if ( $session->meta ) {
-				$sessionMeta = unserialize( $session->meta );
+				$sessionMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 			}
 			if ( ! is_array( $sessionMeta ) ) {
 				$sessionMeta = array();
@@ -5324,22 +5422,8 @@ HTMLCODE;
 				return 0; // grace
 			}
 
-			//subscription?
-			if ($session->rid)
-			{
-			$content_tier = get_post_meta( $session->rid, 'vw_subscription_tier', true ); 
-			
-			if ($content_tier) // room can be accessed with subscription
-			{
-				$author_id = get_post_field ('post_author', $session->rid);
-				if ($author_id) 
-				{
-					$client_tier = intval( get_user_meta( $session->uid, 'vw_client_subscription_' . $author_id, true ) ); //client subscription tier
-					
-					if ($client_tier >= $content_tier) return 0; //free group session for this client, as subscribed to required or higher tier
-				}
-			}
-			
+			if ( self::roomSubscriptionAccess( $session->uid, $session->rid ) ) {
+				return 0; // Qualifying subscribers are not charged group PPM.
 			}
 
 			return number_format( $duration * $clientCPM / 60, 2, '.', '' );
@@ -5656,12 +5740,12 @@ HTMLCODE;
 			$username = sanitize_file_name( $username );
 
 			if ( $username ) {
-				$options = get_option( 'VWliveWebcamsOptions' );
-				$webKey  = sanitize_text_field( $options['webKey'] );
+				$options = self::getOptions();
 				$ztime   = time();
 
-				$ztime = time();
-				$info  = 'VideoWhisper=1&login=1&webKey=' . urlencode( $webKey ) . '&start=' . $ztime . '&ip=' . urlencode( $ip ) . '&canKick=' . $canKick . '&debug=' . urlencode( $debug );
+				// This file is consumed by the streaming service. It must not disclose
+				// the site-wide web key to callers that can guess a session identifier.
+				$info  = 'VideoWhisper=1&login=1&start=' . $ztime . '&ip=' . urlencode( $ip ) . '&canKick=' . $canKick . '&debug=' . urlencode( $debug );
 
 				$dir = $options['uploadsPath'];
 				if ( ! file_exists( $dir ) ) {
@@ -5677,7 +5761,11 @@ HTMLCODE;
 				$dfile = fopen( $dir . "/$username", 'w' );
 				fputs( $dfile, $info );
 				fclose( $dfile );
+
+				return $info;
 			}
+
+			return '';
 
 		}
 
@@ -5698,157 +5786,77 @@ HTMLCODE;
 				// ! rtmp_logout
 				case 'rtmp_logout':
 
-					if ($options['rtmpServer'] != 'wowza' ) break; //only used for specific rtmp server type
-
-					// rtmp server notifies client disconnect here
-					$session = sanitize_file_name(  $_GET['s'] ?? '' ); //sanitize_file_name to prevent directory traversal
-					
-					if ( ! $session ) {
-						exit;
+					if ( $options['rtmpServer'] !== 'wowza' ) {
+						break;
 					}
 
-					$dir     = sanitize_text_field( $options['uploadsPath'] );
-
-					echo 'logout=';
-					$filename1 = $dir . "/_sessions/$session";
-
-					if ( file_exists( $filename1 ) ) {
-						echo esc_attr( unlink( $filename1 ) ); // remove session file if exists
-					}
-					?>
-				
-					<?php
+					// The legacy logout callback has no credential. Do not allow it to
+					// delete a session file selected by an unauthenticated request.
+					echo 'logout=1';
 					break;
 
 				// ! rtmp_login
 				case 'rtmp_login':
-					 
-					if ($options['rtmpServer'] != 'wowza' ) break; //only used for specific rtmp server type
 
-					// when external app connects to streaming server, it will call this to confirm and then accept/reject
-					// rtmp server should check login like rtmp_login.php?s=$session&p[]=$username&p[]=$room&p[]=$key&p[]=$broadcaster&p[]=$broadcasterID&p[]=$IP
-					// p[] = params sent with rtmp address (key, channel)
-
-					$session = sanitize_file_name( $_GET['s'] ?? '' ); //sanitize_file_name to prevent directory traversal
-					if ( ! $session ) {
-						exit;
+					if ( $options['rtmpServer'] !== 'wowza' ) {
+						break;
 					}
 
-					$p = isset( $_GET['p'] ) ? (array) $_GET['p'] : array();
-					if ( count( $p ) ) {
-						$username  = sanitize_text_field( $p[0] ); // or sessionID
-						$room      = sanitize_file_name( urldecode( $p[1] ) ); // room, webcam listing post name
-						$key       = sanitize_text_field($p[2]);
-						$performer = $broadcaster = ( $p[3] === 'true' || $p[3] === '1' || intval($p[3]) > 0 ); // performer
-						$userID    = $broadcasterID = intval( $p[4] ); // userID
+					// The streaming server passes username, room, key, broadcaster,
+					// user ID, and optionally its source IP in p[].
+					$session = sanitize_file_name( $_GET['s'] ?? '' );
+					$p       = isset( $_GET['p'] ) ? (array) $_GET['p'] : array();
+					if ( ! $session || count( $p ) < 5 ) {
+						echo 'VideoWhisper=1&login=0';
+						break;
 					}
 
-					$ip = '';
-					if ( count( $p ) >= 5 ) {
-						$ip = sanitize_text_field( $p[5] ); // ip detected from streaming server
-					}
-//Ex: admin-ajax.php?action=vmls&task=rtmp_login&s=1986206356&p[]=1986206356&p[]=PPVCamDemo&p[]=45a083b15f27b287470b99576afffd77&p[]=true&p[]=1&p[]=81.196.145.91
-
-
-					$postID = 0;
-					$ztime  = time();
+					$username    = sanitize_text_field( wp_unslash( $p[0] ) );
+					$room        = sanitize_file_name( urldecode( wp_unslash( $p[1] ) ) );
+					$key         = sanitize_text_field( wp_unslash( $p[2] ) );
+					$broadcaster = ( $p[3] === 'true' || $p[3] === '1' || intval( $p[3] ) > 0 );
+					$userID      = intval( $p[4] );
+					$ip          = count( $p ) >= 6 ? sanitize_text_field( wp_unslash( $p[5] ) ) : '';
+					$ztime       = time();
 
 					$wpdb->flush();
-					$postID = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_title = %s and post_type = %s LIMIT 0,1", $room, $options['custom_post'] ) );
+					$postID = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_title = %s AND post_type = %s LIMIT 1", $room, $options['custom_post'] ) );
+					$verified = false;
+					$response = '';
 
-					// verify if performer when trying to access as performer user (prevent hijacking)
-					$invalid = 0;
-					// only invalidate if trying to access as performer username as clients can broadcast in 2w
-					if ( $broadcaster && $username == get_post_meta( $postID, 'performer' ) ) {
-						if ( ! self::isPerformer( $userID, $postID ) ) {
-							$invalid = 1;
-						}
-					}
+					if ( $postID && $room && $key ) {
+						if ( $broadcaster && self::isPerformer( $userID, $postID ) ) {
+							$valid_key = md5( 'vw' . $options['webKey'] . $userID . $postID );
+							if ( hash_equals( $valid_key, $key ) ) {
+								$verified = true;
+								$response = self::webSessionSave( $session, 1, 'rtmp_login_broadcaster', $ip );
 
-
-					// verify
-					$verified = 0;
-					
-					// rtmp key login for external apps: only for external apps is validated based on secret key, local app sessions should be already validated
-					if ( ! $invalid ) {
-						if ( $performer ) {
-							$validKey = md5( 'vw' . $options['webKey'] . $userID . $postID );
-
-							if ( $key == $validKey ) {
-								$verified = 1;
-
-								self::webSessionSave( $session, 1, 'rtmp_login_broadcaster', $ip );
-
-								// detect transcoding to not alter source info
-								$transcoding   = 0;
-								$stream_webrtc = $room . '_webrtc';
-								$stream_hls    = 'i_' . $room;
-								if ( $username == $stream_hls || $username == $stream_webrtc ) {
-									$transcoding = 1;
-								}
-
-								if ( $postID && ! $transcoding ) {
+								$transcoding = in_array( $username, array( $room . '_webrtc', 'i_' . $room ), true );
+								if ( ! $transcoding ) {
 									update_post_meta( $postID, 'stream-protocol', 'rtmp' );
 									update_post_meta( $postID, 'stream-type', 'external' );
 									update_post_meta( $postID, 'stream-updated', $ztime );
 								}
 							}
-						} else
-						  {
-							$validKeyView = md5( 'vw' . $options['webKey'] . $postID );
-							if ( $key == $validKeyView ) {
-								$verified = 1;
-
-								self::webSessionSave( $session, 0, 'rtmp_login_viewer', $ip );
+						} elseif ( ! $broadcaster ) {
+							$valid_key = md5( 'vw' . $options['webKey'] . $postID );
+							if ( hash_equals( $valid_key, $key ) ) {
+								$verified = true;
+								$response = self::webSessionSave( $session, 0, 'rtmp_login_viewer', $ip );
 							}
 						}
 					}
 
-					// after previously validaded session (above or by local apps login), returning result that was saved above
-
-					// validate web login to streaming server
-					$dir       = sanitize_text_field( $options['uploadsPath'] );
-					$filename1 = $dir . "/_sessions/$session";
-					if ( file_exists( $filename1 ) ) {
-						echo esc_url_raw( implode( '', file( $filename1 ) ) );
+					// A request must validate on every call. Existing session files are never
+					// returned and cannot be used to reveal credentials or alter settings.
+					if ( $verified && $response ) {
+						echo $response; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- fixed protocol response assembled above.
 						if ( $broadcaster ) {
-							echo '&role=' . esc_attr(trim( $broadcaster ));
+							echo '&role=1';
 						}
 					} else {
-						// VideoWhisper=1&login=0&nsf=1&v=0&i=1&s=1482012032&p=5540&u=1
-						echo 'VideoWhisper=1&login=0&nsf=no-session-file&v=' . esc_html( $verified ) . '&i=' . esc_html( $invalid ) .  '&s=' . esc_html( $session ) . '&p=' . esc_html( $postID ) . '&u=' . esc_html( $userID ) ;
-						
-						
+						echo 'VideoWhisper=1&login=0';
 					}
-
-					// also update RTMP server IP in settings after authentication
-					if ( $verified ) {
-
-						if ( in_array( $options['webStatus'], array( 'auto', 'enabled' ) ) ) {
-							$ip = self::get_ip_address();
-
-							if ( ! strstr( $options['rtmp_restrict_ip'], $ip ) ) {
-								$options['rtmp_restrict_ip'] .= ( $options['rtmp_restrict_ip'] ? ',' : '' ) . $ip;
-								$updateOptions                = 1;
-								echo '&rtmp_restrict_ip=' . esc_html( $options['rtmp_restrict_ip'] );
-							}
-						}
-
-						// also enable webStatus if on auto (now secure with IP restriction enabled)
-						if ( $options['webStatus'] == 'auto' ) {
-							$options['webStatus'] = 'enabled';
-							$updateOptions        = 1;
-							echo '&webStatus=' . esc_attr( $options['webStatus'] );
-						}
-
-						if ( $updateOptions ) {
-							update_option( 'VWliveWebcamsOptions', $options );
-						}
-					}
-
-					?>
-				
-					<?php
 					break;
 
 				// ! rtmp_status : call from rtmp server, session control for rtmp, webrtc streams
@@ -5899,14 +5907,10 @@ HTMLCODE;
 					$controlSessions = array();
 
 					// ! RTP (WebRTC) sessions
-					$rtpsessiondata = sanitize_text_field( stripslashes( $_POST['rtpsessions'] ) );
+					$rtpsessiondata = sanitize_text_field( stripslashes( $_POST['rtpsessions'] ?? '' ) );
 					file_put_contents( $options['uploadsPath'] . '/sessionsRTP', $rtpsessiondata );
 
-					if ( version_compare( phpversion(), '7.0', '<' ) ) {
-						$rtpsessions = unserialize( $rtpsessiondata );  // request is from trusted server
-					} else {
-						$rtpsessions = unserialize( $rtpsessiondata, array() );
-					}
+					$rtpsessions = unserialize( $rtpsessiondata, array( 'allowed_classes' => false ) );
 
 					$webrtc_test = 0;
 					if ( is_array( $rtpsessions ) ) {
@@ -5925,7 +5929,7 @@ HTMLCODE;
 								// active session start
 
 								if ( ! $options['webrtc'] ) {
-									$disconnect = 'WebRTC is disabled.';
+									$disconnect = __( 'WebRTC is disabled.', 'ppv-live-webcams' );
 								}
 
 								$stream = sanitize_file_name( $rtpsession['streamName'] );
@@ -5954,7 +5958,7 @@ HTMLCODE;
 									$post   = get_post( $channel_id );
 
 								} else {
-									$disconnect = 'No channel ID.';
+									$disconnect = __( 'No channel ID.', 'ppv-live-webcams' );
 								}
 
 								$transcoding = intval( $streamQuery['transcoding'] ); // just a transcoding
@@ -5982,11 +5986,11 @@ HTMLCODE;
 
 									$keyBroadcast = md5( 'vw' . $options['webKey'] . $userID . $channel_id );
 									if ( $streamQuery['key'] != $keyBroadcast ) {
-										$disconnect = 'WebRTC broadcast key mismatch.';
+										$disconnect = __( 'WebRTC broadcast key mismatch.', 'ppv-live-webcams' );
 									}
 
 									if ( ! $post ) {
-										$disconnect = 'Channel post not found.';
+										$disconnect = __( 'Channel post not found.', 'ppv-live-webcams' );
 									}
 									// elseif (!VWliveWebcams::isPerformer($userID,$postID)) $disconnect = 'Only channel performers can broadcast.';
 
@@ -5994,7 +5998,8 @@ HTMLCODE;
 
 									if ( $options['bannedNames'] ) {
 										if ( $ban = self::containsAny( $r, $options['bannedNames'] ) ) {
-																		$disconnect = "Room banned ($ban)!";
+																		/* translators: %s: banned word found in the room name */
+																		$disconnect = sprintf( __( 'Room banned (%s)!', 'ppv-live-webcams' ), $ban );
 										}
 									}
 
@@ -6091,14 +6096,10 @@ HTMLCODE;
 					fputs( $dfile, "\r\nControl RTP Sessions: " . "\r\n" . $controlSessionsS );
 
 					// users - RTMP clients
-					$userdata = sanitize_text_field( stripslashes( $_POST['users'] ) );
+					$userdata = sanitize_text_field( stripslashes( $_POST['users'] ?? '' ) );
 					file_put_contents( $options['uploadsPath'] . '/sessionsUsers', $userdata );
 
-					if ( version_compare( phpversion(), '7.0', '<' ) ) {
-						$users = unserialize( $userdata );  // request is from trusted server
-					} else {
-						$users = unserialize( $userdata, array() );
-					}
+					$users = unserialize( $userdata, array( 'allowed_classes' => false ) );
 
 					$rtmp_test = 0;
 
@@ -6115,7 +6116,8 @@ HTMLCODE;
 
 							if ( $options['bannedNames'] ) {
 								if ( $ban = self::containsAny( $s, $options['bannedNames'] ) ) {
-														$disconnect = "Name banned ($s,$ban)!";
+														/* translators: 1: user name, 2: banned word */
+														$disconnect = sprintf( __( 'Name banned (%1$s,%2$s)!', 'ppv-live-webcams' ), $s, $ban );
 								}
 							}
 
@@ -6129,7 +6131,7 @@ HTMLCODE;
 								if ( $options['ffmpegTimeout'] ) {
 									if ( $user['runSeconds'] ) {
 										if ( $user['runSeconds'] > $options['ffmpegTimeout'] ) {
-																			$disconnect = 'FFMPEG timeout.';
+																			$disconnect = __( 'FFMPEG timeout.', 'ppv-live-webcams' );
 										}
 									}
 								}
@@ -6159,7 +6161,7 @@ HTMLCODE;
 										$table_sessions = $wpdb->prefix . 'vw_vmls_sessions';
 
 										if ( $session->meta ) {
-											$userMeta = unserialize( $session->meta );
+											$userMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
 										}
 										if ( ! is_array( $userMeta ) ) {
 											$userMeta = array();
@@ -6179,7 +6181,8 @@ HTMLCODE;
 
 										if ( $options['bannedNames'] ) {
 											if ( $ban = self::containsAny( $r, $options['bannedNames'] ) ) {
-												$disconnect = "Room name banned ($ban)!";
+												/* translators: %s: banned word found in the room name */
+												$disconnect = sprintf( __( 'Room name banned (%s)!', 'ppv-live-webcams' ), $ban );
 											}
 										}
 
@@ -6327,11 +6330,23 @@ HTMLCODE;
 
 			global $wpdb;
 
-			$postID = $wpdb->get_var( $wpdb->prepare( "SELECT ID FROM $wpdb->posts WHERE post_title = %s and post_type = %s LIMIT 0,1", sanitize_file_name( $room ), sanitize_text_field( $options['custom_post'] ) ) );
+			$room_slug  = sanitize_title_with_dashes( $room );
+			$room_title = sanitize_text_field( $room );
+
+			$postID = $wpdb->get_var(
+				$wpdb->prepare(
+					"SELECT ID FROM $wpdb->posts WHERE post_type = %s AND (post_name = %s OR post_title = %s) LIMIT 0,1",
+					sanitize_text_field( $options['custom_post'] ),
+					$room_slug,
+					$room_title
+				)
+			);
 
 			if ( $postID ) {
 				return get_post_permalink( $postID );
 			}
+
+			return '';
 		}
 
 	static function path2url( $file, $Protocol = 'https://' ) {
@@ -6642,40 +6657,14 @@ Assigns existing user to studio (as performer): assigns performer role to user i
 
 
 		function adminLive() {
+			$options = get_option( 'VWliveWebcamsOptions' );
 			?>
 <div class="wrap">
 <div id="icon-options-general" class="icon32"><br></div>
 <h2>Live Admin for VideoWhisper PPV Live Webcams - Paid Videochat</h2>
 </div>
-
-Flash was discontinued.
+<p>This section shows RTMP streaming information. External RTMP encoders like OBS can publish to the RTMP server. Select the RTMP side app to connect to from <a href="admin.php?page=live-webcams&tab=server">server settings</a>.</p>
 			<?php
-			$swfurl  = plugin_dir_url( __FILE__ ) . 'videowhisper/videowhisperAdmin.swf?ssl=1';
-			$swfurl .= '&prefix=' . urlencode( admin_url() . 'admin-ajax.php?action=vmls&task=' );
-			$swfurl .= '&extension=' . urlencode( '_none_' );
-			$swfurl .= '&ws_res=' . urlencode( plugin_dir_url( __FILE__ ) . 'videowhisper/' );
-			$swfurl  = esc_url_raw( $swfurl );
-
-			$bgcolor = '#333333';
-			/*
-			echo <<<HTMLCODE
-			<div id="videowhisper_container" style="width:100%; height:800px">
-			<object id="videowhisper_admin" width="100%" height="100%" type="application/x-shockwave-flash" data="$swfurl">
-			<param name="movie" value="$swfurl"></param><param bgcolor="$bgcolor"><param name="scale" value="noscale" /> </param><param name="salign" value="lt"></param><param name="allowFullScreen"
-			value="true"></param><param name="allowscriptaccess" value="always"></param>
-			</object>
-			</div>
-			<br style="clear:both">
-			HTMLCODE;
-			*/
-			?>
-This Flash based tool allows monitoring all RTMP connected users from Flash apps or external RTMP encoders like OBS, identifying their usage, IP, spying on the publishing webcam/microphone streams.
-Select rtmp side app to connect to from <a href="admin.php?page=live-webcams&tab=server
-">server settings</a>.
-<br>To work with session control, application will join first created room to generate access keys.
-			<?php
-
-			$options = get_option( 'VWliveWebcamsOptions' );
 
 			// get first room to use for session control
 			$args = array(
@@ -6691,9 +6680,9 @@ Select rtmp side app to connect to from <a href="admin.php?page=live-webcams&tab
 			if ( count( $postslist ) > 0 ) {
 				foreach ( $postslist as $item ) {
 					$keyView     = md5( 'vw' . $options['webKey'] . $item->ID );
-					$rtmp_server = sanitize_text_field( $options['rtmp_server_admin'] ) . '?' . urlencode( $username ) . '&' . urlencode( $item->post_title ) . '&' . $keyView . '&0&videowhisper';
+					$rtmp_server = sanitize_text_field( $options['rtmp_server_admin'] ) . '?' . urlencode( $item->post_title ) . '&' . $keyView . '&0&videowhisper';
 
-					echo 'Using room #' . esc_html( $item->ID ) . ' (' . esc_html( $item->post_title ) . ') with address keys ' . esc_html( $rtmp_server ) . ' to access RTMP streaming app.';
+					echo '<p>' . esc_html__( 'RTMP access using room', 'ppv-live-webcams' ) . ' #' . esc_html( $item->ID ) . ' (' . esc_html( $item->post_title ) . '): ' . esc_html( $rtmp_server ) . '</p>';
 				}
 			}
 
@@ -6766,7 +6755,7 @@ Select rtmp side app to connect to from <a href="admin.php?page=live-webcams&tab
 								break;
 						}
 						echo '<td>' . esc_html( $session->status ) . '<BR>' . esc_html( $statusLabel ) . '</td>';
-						echo '<td>' . esc_html( print_r( unserialize( $session->meta ) , true ) ) . '</td>';
+						echo '<td>' . esc_html( print_r( unserialize( $session->meta, array( 'allowed_classes' => false ) ) , true ) ) . '</td>';
 
 						echo '</tr>';
 					}
@@ -6823,8 +6812,8 @@ Select rtmp side app to connect to from <a href="admin.php?page=live-webcams&tab
 						}
 						echo '<td>' . esc_html( $session->status ) . '<BR>' . esc_html( $statusLabel ) . '</td>';
 						echo '<td>' . esc_html( $session->type ) . '</td>';
-						echo '<td>' . esc_html( print_r( unserialize( $session->roptions ) , true ) ) . '</td>';
-						echo '<td>' . esc_html( print_r( unserialize( $session->meta ) , true ) ) . '</td>';
+						echo '<td>' . esc_html( print_r( unserialize( $session->roptions, array( 'allowed_classes' => false ) ) , true ) ) . '</td>';
+						echo '<td>' . esc_html( print_r( unserialize( $session->meta, array( 'allowed_classes' => false ) ) , true ) ) . '</td>';
 
 						echo '</tr>';
 					}
@@ -6869,6 +6858,9 @@ if ( isset( $liveWebcams ) ) {
 	add_action( 'user_register', array( &$liveWebcams, 'user_register' ) );
 
 	add_filter( 'wp_authenticate_user', array( &$liveWebcams, 'wp_authenticate_user' ), 10, 2 );
+
+	// login/logout before output
+	add_action( 'after_setup_theme', array( 'VWliveWebcams', 'after_setup_theme' ) );
 
 	// login
 	add_action( 'login_enqueue_scripts', array( 'VWliveWebcams', 'login_logo' ) );

@@ -3,6 +3,12 @@
 //vars
 'use strict';
 
+// Translated labels are provided by PHP (wp_localize_script) as vwrtcPublishI18n; English fallbacks are used when missing.
+function vwrtcPublishText(key, fallback) {
+	var labels = (typeof vwrtcPublishI18n !== 'undefined' && vwrtcPublishI18n) ? vwrtcPublishI18n : {};
+	return (typeof labels[key] === 'string' && labels[key] !== '') ? labels[key] : fallback;
+}
+
 var audioSelect = null;
 var videoSelect = null;
 var selectors = null;
@@ -205,7 +211,7 @@ function gotDevices(deviceInfos) {
  if (!videoValid || !audioValid)
  {
 	      console.log('gotDevices: deviceID changed videoValid:' +  videoValid +' videoSelected: ' + videoSelected + ' audioValid:' + audioValid);
-		  jQuery("#sdpDataTag").html('Media DeviceID changed: Please select again!' );
+		  jQuery("#sdpDataTag").html(vwrtcPublishText('deviceChanged', 'Media DeviceID changed: Please select again!'));
  }
 
  console.log('gotDevices: verified videoSource: ' + videoSource + ' changed videoValid: '+videoValid);
@@ -233,7 +239,7 @@ function gotStream(stream) {
 function handleError(error) {
   console.log('navigator.getUserMedia select error: ', error);
   
-  jQuery("#sdpDataTag").html('getUserMedia Error: ' + error.toString());
+  jQuery("#sdpDataTag").html(vwrtcPublishText('getUserMediaError', 'getUserMedia Error: %s').replace('%s', error.toString()));
 }
 
 function selectorStart() 
@@ -277,7 +283,7 @@ function selectorStart()
     }
     else
     {
-        alert('Your browser does not support getUserMedia API');
+        alert(vwrtcPublishText('noGetUserMedia', 'Your browser does not support getUserMedia API'));
     }
 
 	console.log("selectorStart videoSource: " + videoSource + "  newAPI: "+newAPI);
@@ -471,7 +477,7 @@ function iceStateCallback1() {
 	{
 		console.log("wsConnection.onerror: "+JSON.stringify(evt));
 
-		jQuery("#sdpDataTag").html('WebSocket connection failed: '+wsURL);
+		jQuery("#sdpDataTag").html(vwrtcPublishText('websocketFailed', 'WebSocket connection failed: %s').replace('%s', wsURL));
 		stopPublisher();
 	}
 }
