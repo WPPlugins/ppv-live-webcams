@@ -47,6 +47,39 @@ trait H5Videochat {
 		return add_query_arg( 'action', 'vmls_app', home_url( '/wp-admin/admin-ajax.php' ) );
 	}
 
+	/** Establish an independent, browser-held proof before page output starts. */
+	static function h5v_guest_cookie_init() {
+		if ( is_user_logged_in() || is_admin() || wp_doing_ajax() || ( defined( 'REST_REQUEST' ) && REST_REQUEST ) ) {
+			return;
+		}
+		$name = 'vwppv_guest_' . COOKIEHASH;
+		$value = isset( $_COOKIE[ $name ] ) && is_string( $_COOKIE[ $name ] ) ? wp_unslash( $_COOKIE[ $name ] ) : '';
+		if ( preg_match( '/^[a-f0-9]{64}$/D', $value ) ) {
+			return;
+		}
+		if ( headers_sent() ) {
+			return;
+		}
+		try {
+			$value = bin2hex( random_bytes( 32 ) );
+		} catch ( \Exception $exception ) {
+			return;
+		}
+		nocache_headers();
+		if ( setcookie( $name, $value, array( 'expires' => 0, 'path' => '/', 'secure' => is_ssl(), 'httponly' => true, 'samesite' => 'Lax' ) ) ) {
+			$_COOKIE[ $name ] = $value;
+		}
+	}
+
+	/** Check the browser secret against the digest attached to this session. */
+	static function h5v_guest_owner_valid( $session ) {
+		$name = 'vwppv_guest_' . COOKIEHASH;
+		$proof = isset( $_COOKIE[ $name ] ) && is_string( $_COOKIE[ $name ] ) ? wp_unslash( $_COOKIE[ $name ] ) : '';
+		$meta = ! empty( $session->meta ) ? unserialize( $session->meta, array( 'allowed_classes' => false ) ) : array();
+		$stored = is_array( $meta ) ? ( $meta['h5v_guest_owner'] ?? '' ) : '';
+		return is_string( $stored ) && preg_match( '/^[a-f0-9]{64}$/D', $proof ) && hash_equals( $stored, hash( 'sha256', $proof ) );
+	}
+
 	/**
 	 * Create or retrieve the unguessable credential for one application session.
 	 *
@@ -57,6 +90,8 @@ trait H5Videochat {
 		if ( ! is_object( $session ) || empty( $session->id ) ) {
 			return '';
 		}
+		if ( ! empty( $session->uid ) && (int) $session->uid !== (int) get_current_user_id() ) return '';
+		if ( empty( $session->uid ) && ! self::h5v_guest_owner_valid( $session ) ) return '';
 
 		$meta = ! empty( $session->meta ) ? unserialize( $session->meta, array( 'allowed_classes' => false ) ) : array();
 		if ( ! is_array( $meta ) ) {
@@ -76,7 +111,7 @@ trait H5Videochat {
 
 		$meta['h5v_app_session_key'] = $key;
 		global $wpdb;
-		$wpdb->update(
+		$updated = $wpdb->update(
 			$wpdb->prefix . 'vw_vmls_sessions',
 			array( 'meta' => serialize( $meta ) ),
 			array( 'id' => (int) $session->id ),
@@ -84,7 +119,7 @@ trait H5Videochat {
 			array( '%d' )
 		);
 
-		return $key;
+		return false === $updated ? '' : $key;
 	}
 
 	/**
@@ -108,6 +143,7 @@ trait H5Videochat {
 		if ( ! $session ) {
 			return false;
 		}
+		if ( ! (int) $session->uid && ( get_current_user_id() || ! self::h5v_guest_owner_valid( $session ) ) ) return false;
 
 		$meta       = ! empty( $session->meta ) ? unserialize( $session->meta, array( 'allowed_classes' => false ) ) : array();
 		$stored_key = is_array( $meta ) && isset( $meta['h5v_app_session_key'] ) ? $meta['h5v_app_session_key'] : '';
@@ -3877,6 +3913,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		$no = 0;
 		if ( $wpdb->num_rows > 0 ) {
 			foreach ( $sqlRows as $sqlRow ) {
+				$userMeta = array();
 				if ( $sqlRow->meta ) {
 					$userMeta = unserialize( $sqlRow->meta, array( 'allowed_classes' => false ) );
 				}
@@ -3958,7 +3995,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$item['flag'] = self::language2flag( $language );	
 
 				// include updated user meta
-				$item['meta'] = $userMeta;
+				$item['meta'] = array_intersect_key( $userMeta, array_flip( array( 'connected', 'connectedUpdate', 'external', 'externalUpdate', 'externalTimeout' ) ) );
 
 				$item['order'] = ++$no;
 
@@ -4179,7 +4216,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 			// update online for viewer
 			if ( ! $session->broadcaster ) {
-				if ( $disconnect = self::updateOnlineViewer( sanitize_file_name( $session->username ), $roomName, $postID, 11, '', $options, $userID ) ) {
+				if ( $disconnect = self::updateOnlineViewer( sanitize_file_name( $session->username ), $roomName, $postID, 11, '', $options, $userID, 1, '', 0, array(), $sessionID ) ) {
 					switch ( $disconnect ) {
 						case __( 'Free chat daily visitor time limit reached: Register and login for more chat time today!', 'ppv-live-webcams' ):
 						case __( 'Only registered and logged in users can access paid sessions.', 'ppv-live-webcams' ):
@@ -4408,6 +4445,9 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		}
 
 		if ( $task == 'login' ) {
+			if ( (int) $session->rid !== $roomID ) {
+				self::appFail( __( 'Invalid session. Reload the page and try again.', 'ppv-live-webcams' ) );
+			}
 			// retrieve wp info
 			$user = get_userdata( $userID );
 			if ( ! $user ) {
@@ -4432,6 +4472,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				}
 			}
 
+			// The authenticated row owns the socket identity, not the username cookie.
+			$userName = sanitize_file_name( $session->username );
 			// set/get room performer details
 			if ( $isPerformer ) {
 				update_post_meta( $postID, 'performer', $userName );

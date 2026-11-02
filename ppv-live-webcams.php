@@ -3,13 +3,14 @@
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
 Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 7.5.17
+Version: 7.5.18
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
 Text Domain: ppv-live-webcams
 Domain Path: /languages/
-Requires PHP: 7.4
+Requires PHP: 8.2
+Requires at least: 6.9
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 */ 
@@ -2171,7 +2172,9 @@ KEY `ptime` (`ptime`)
 			}
 
 			// detect userID if not provided
-			if ( ! $userID || $userID == '-1' ) {
+			if ( 11 === (int) $type ) {
+				$userID = get_current_user_id();
+			} elseif ( ! $userID || $userID == '-1' ) {
 					$user = get_user_by( $options['userName'], $username );
 				if ( $user ) {
 					$userID = $user->ID;
@@ -2291,7 +2294,7 @@ KEY `ptime` (`ptime`)
 
 
 		// ! Watcher Online Status for App, AJAX chat, session control
-		static function updateOnlineViewer( $username, $room, $postID = 0, $type = 2, $current_user = '', $options = '', $userID = 0, $strict = 1, $ip = '', $returnSession = 0, $userMeta = [] ) {
+		static function updateOnlineViewer( $username, $room, $postID = 0, $type = 2, $current_user = '', $options = '', $userID = 0, $strict = 1, $ip = '', $returnSession = 0, $userMeta = [], $app_session_id = 0 ) {
 			 // this should only be called for viewer (client) not performer!
 			// $type: 1 = flash full, 2 = html5 chat, 3 = flash video, 4 = html5 video, 5 = voyeur flash, 6 = voyeur html5
 			// 7=webrtc performer, 8=webrtc viewer
@@ -2324,6 +2327,13 @@ KEY `ptime` (`ptime`)
 				}
 			} else {
 				$uid = $userID;
+			}
+			if ( 11 === (int) $type && ! $uid ) {
+				if ( ! is_array( $userMeta ) ) $userMeta = array();
+				$name = 'vwppv_guest_' . COOKIEHASH;
+				$proof = isset( $_COOKIE[ $name ] ) && is_string( $_COOKIE[ $name ] ) ? wp_unslash( $_COOKIE[ $name ] ) : '';
+				if ( ! preg_match( '/^[a-f0-9]{64}$/D', $proof ) ) return false;
+				$userMeta['h5v_guest_owner'] = hash( 'sha256', $proof );
 			}
 
 			global $wpdb;
@@ -2462,14 +2472,22 @@ KEY `ptime` (`ptime`)
 					// create or update session
 					// status: 0 current, 1 closed, 2 billed
 
-					if ( $uid ) {
-						$cfind = "uid = '$uid'";
+					$identity_field = $uid ? 'uid' : 'session';
+					$identity_value = $uid ? (string) (int) $uid : $s;
+					$sqlS = $wpdb->prepare(
+						'SELECT * FROM %i WHERE %i=%s AND status=0 AND room=%s AND (%d=0 OR type=%d) AND rmode=%d ORDER BY edate DESC, id DESC LIMIT 1',
+						$table_sessions, $identity_field, $identity_value, $room, (int) (bool) $strict, (int) $type, (int) $rmode
+					);
+					if ( $app_session_id ) {
+						$session = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `$table_sessions` WHERE id=%d AND uid=%d AND rid=%d AND status=0 LIMIT 1", $app_session_id, $uid, $postID ) );
+						if ( ! $session ) return __( 'Invalid session. Reload the page and try again.', 'ppv-live-webcams' );
 					} else {
-						$cfind = "session='$s'";
+						$session = $wpdb->get_row( $sqlS );
 					}
-
-					$sqlS    = "SELECT * FROM `$table_sessions` WHERE $cfind AND status='0' AND room='$room' $cnd AND rmode='$rmode' ORDER BY edate DESC, id DESC LIMIT 1";
-					$session = $wpdb->get_row( $sqlS );
+					if ( 11 === (int) $type && ! $uid && $session && ! self::h5v_guest_owner_valid( $session ) ) {
+						if ( $app_session_id ) return __( 'Invalid session. Reload the page and try again.', 'ppv-live-webcams' );
+						$session = null;
+					}
 
 					if ( ! $ip ) {
 						$clientIP = self::get_ip_address(); // detect ip if not provided ($ip required on session control)
@@ -2503,8 +2521,9 @@ KEY `ptime` (`ptime`)
 							$s, $u, $uid, $r, $postID, $roptions, $rsdate, $redate, $rmode, $ztime, $ztime, $type, $clientIP, $userMetaS
 						);
 						$wpdb->query( $sql );
-
-						$session = $wpdb->get_row( $sqlS );
+						$inserted_id = (int) $wpdb->insert_id;
+						if ( ! $inserted_id ) return false;
+						$session = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `$table_sessions` WHERE id = %d", $inserted_id ) );
 					} else {
 						$id = $session->id;
 
@@ -6844,6 +6863,7 @@ if ( isset( $liveWebcams ) ) {
 	register_activation_hook( __FILE__, array( &$liveWebcams, 'activation' ) );
 
 	add_action( 'init', array( &$liveWebcams, 'init' ) );
+	add_action( 'init', array( &$liveWebcams, 'h5v_guest_cookie_init' ), 1 );
 
 	add_action( 'plugins_loaded', array( &$liveWebcams, 'plugins_loaded' ) );
 

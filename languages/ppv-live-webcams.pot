@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 7.5.17\n"
+"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 7.5.18\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ppv-live-webcams\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-10-27T20:54:06+00:00\n"
+"POT-Creation-Date: 2026-11-02T14:54:26+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ppv-live-webcams\n"
@@ -40,9 +40,9 @@ msgid "https://videowhisper.com/"
 msgstr ""
 
 #: inc/buddypress.php:20
-#: inc/h5videochat.php:4198
+#: inc/h5videochat.php:4235
 #: inc/options.php:13599
-#: ppv-live-webcams.php:946
+#: ppv-live-webcams.php:947
 msgid "Webcams"
 msgstr ""
 
@@ -89,128 +89,128 @@ msgstr ""
 msgid "Webcams room was not setup, yet. Group administrator can set it up from Manage - Webcams."
 msgstr ""
 
-#: inc/h5videochat.php:221
+#: inc/h5videochat.php:257
 msgid "You are a performer. If you want to participate in random matches, go live from your performer dashboard to open a booth."
 msgstr ""
 
-#: inc/h5videochat.php:221
+#: inc/h5videochat.php:257
 #: inc/options.php:13602
 #: inc/options.php:15965
-#: ppv-live-webcams.php:309
+#: ppv-live-webcams.php:310
 msgid "Performer Dashboard"
 msgstr ""
 
 #. translators: 1: current balance amount, 2: currency
-#: inc/h5videochat.php:235
+#: inc/h5videochat.php:271
 #, php-format
 msgid "Your current balance: %1$s %2$s"
 msgstr ""
 
 #. translators: %s: minimum balance required to enter the call
-#: inc/h5videochat.php:237
+#: inc/h5videochat.php:273
 #, php-format
 msgid "Not enough funds to enter a matchmaking call. Minimum required: %s"
 msgstr ""
 
-#: inc/h5videochat.php:260
+#: inc/h5videochat.php:296
 msgid "Found active booth. Resuming"
 msgstr ""
 
-#: inc/h5videochat.php:268
+#: inc/h5videochat.php:304
 msgid "Could not create session!"
 msgstr ""
 
-#: inc/h5videochat.php:282
+#: inc/h5videochat.php:318
 msgid "Retrying in 15 seconds."
 msgstr ""
 
-#: inc/h5videochat.php:282
+#: inc/h5videochat.php:318
 msgid "Retry Now"
 msgstr ""
 
-#: inc/h5videochat.php:288
+#: inc/h5videochat.php:324
 msgid "No random call match found with current criteria!"
 msgstr ""
 
 #. translators: 1: booth ID, 2: room name, 3: user name, 4: session ID
-#: inc/h5videochat.php:730
+#: inc/h5videochat.php:766
 #, php-format
 msgid "Welcome to match booth #%1$d of \"%2$s\", %3$s S#%4$d!"
 msgstr ""
 
-#: inc/h5videochat.php:734
-#: inc/h5videochat.php:2525
+#: inc/h5videochat.php:770
+#: inc/h5videochat.php:2561
 msgid "You are room provider."
 msgstr ""
 
 #. translators: %s: chat type (Audio chat)
 #. translators: %s: chat type (Text chat)
-#: inc/h5videochat.php:739
-#: inc/h5videochat.php:743
-#: inc/h5videochat.php:2530
-#: inc/h5videochat.php:2534
+#: inc/h5videochat.php:775
+#: inc/h5videochat.php:779
+#: inc/h5videochat.php:2566
+#: inc/h5videochat.php:2570
 #, php-format
 msgid "Chat Type: %s"
 msgstr ""
 
 #. translators: %s: chat type (Audio chat)
-#: inc/h5videochat.php:739
-#: inc/h5videochat.php:2530
+#: inc/h5videochat.php:775
+#: inc/h5videochat.php:2566
 msgid "Audio chat"
 msgstr ""
 
 #. translators: %s: chat type (Text chat)
-#: inc/h5videochat.php:743
-#: inc/h5videochat.php:2534
+#: inc/h5videochat.php:779
+#: inc/h5videochat.php:2570
 msgid "Text chat"
 msgstr ""
 
-#: inc/h5videochat.php:749
-#: inc/h5videochat.php:2540
+#: inc/h5videochat.php:785
+#: inc/h5videochat.php:2576
 msgid "This is a paid private session:"
 msgstr ""
 
-#: inc/h5videochat.php:750
-#: inc/h5videochat.php:2541
+#: inc/h5videochat.php:786
+#: inc/h5videochat.php:2577
 msgid "Cost"
 msgstr ""
 
-#: inc/h5videochat.php:755
-#: inc/h5videochat.php:2546
-#: inc/h5videochat.php:2970
+#: inc/h5videochat.php:791
+#: inc/h5videochat.php:2582
+#: inc/h5videochat.php:3006
 msgid "You get"
 msgstr ""
 
 #. translators: %d: grace time in seconds
-#: inc/h5videochat.php:760
-#: inc/h5videochat.php:2551
+#: inc/h5videochat.php:796
+#: inc/h5videochat.php:2587
 #, php-format
 msgid "Charging starts after a grace time: %d second."
 msgid_plural "Charging starts after a grace time: %d seconds."
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/h5videochat.php:766
+#: inc/h5videochat.php:802
 msgid "Waiting for a client to match."
 msgstr ""
 
-#: inc/h5videochat.php:790
+#: inc/h5videochat.php:826
 msgid "Other stream is no longer available."
 msgstr ""
 
-#: inc/h5videochat.php:862
+#: inc/h5videochat.php:898
 msgid "Next Match"
 msgstr ""
 
-#: inc/h5videochat.php:886
+#: inc/h5videochat.php:922
 msgid "Login is required to access your own videochat room!"
 msgstr ""
 
 #. translators: 1: group cost per minute, 2: currency
-#: inc/h5videochat.php:886
-#: inc/h5videochat.php:1134
-#: inc/h5videochat.php:1211
-#: inc/h5videochat.php:1218
+#: inc/h5videochat.php:922
+#: inc/h5videochat.php:1170
+#: inc/h5videochat.php:1247
+#: inc/h5videochat.php:1254
 #: inc/options.php:13608
 #: inc/shortcodes.php:49
 #: inc/shortcodes.php:1903
@@ -222,16 +222,16 @@ msgstr ""
 #: inc/shortcodes.php:14516
 #: inc/shortcodes.php:15849
 #: inc/shortcodes.php:16005
-#: ppv-live-webcams.php:1211
+#: ppv-live-webcams.php:1212
 msgid "Login"
 msgstr ""
 
 #. translators: 1: group cost per minute, 2: currency
-#: inc/h5videochat.php:886
-#: inc/h5videochat.php:1134
-#: inc/h5videochat.php:1211
-#: inc/h5videochat.php:1218
-#: inc/h5videochat.php:4186
+#: inc/h5videochat.php:922
+#: inc/h5videochat.php:1170
+#: inc/h5videochat.php:1247
+#: inc/h5videochat.php:1254
+#: inc/h5videochat.php:4223
 #: inc/options.php:13610
 #: inc/options.php:13611
 #: inc/options.php:13612
@@ -242,694 +242,694 @@ msgstr ""
 #: inc/shortcodes.php:9874
 #: inc/shortcodes.php:15849
 #: inc/shortcodes.php:16005
-#: ppv-live-webcams.php:1211
+#: ppv-live-webcams.php:1212
 msgid "Register"
 msgstr ""
 
-#: inc/h5videochat.php:894
+#: inc/h5videochat.php:930
 #: inc/shortcodes.php:4034
 #: inc/shortcodes.php:4868
 msgid "Your account is not currently enabled. Update your account records and wait for site admins to approve your account."
 msgstr ""
 
-#: inc/h5videochat.php:900
+#: inc/h5videochat.php:936
 #: inc/shortcodes.php:4874
 msgid "Studio disabled your account: dashboard access is forbidden. Contact studio or site administrator!"
 msgstr ""
 
-#: inc/h5videochat.php:931
+#: inc/h5videochat.php:967
 #: inc/shortcodes.php:5144
 msgid "Error: Could not setup a webcam post!"
 msgstr ""
 
-#: inc/h5videochat.php:950
+#: inc/h5videochat.php:986
 msgid "No random cam room found with current criteria!"
 msgstr ""
 
 #. translators: %d: room post ID
-#: inc/h5videochat.php:1046
+#: inc/h5videochat.php:1082
 #, php-format
 msgid "VideoWhisper HTML5 App Error: Room not found! (#%d)"
 msgstr ""
 
-#: inc/h5videochat.php:1134
+#: inc/h5videochat.php:1170
 #: inc/shortcodes.php:16005
 msgid "Login is required to access private calls."
 msgstr ""
 
-#: inc/h5videochat.php:1138
+#: inc/h5videochat.php:1174
 #: inc/shortcodes.php:16009
 msgid "This private call was closed."
 msgstr ""
 
-#: inc/h5videochat.php:1141
+#: inc/h5videochat.php:1177
 #: inc/shortcodes.php:16013
 msgid "Private call is only available to performer and client, as setup."
 msgstr ""
 
-#: inc/h5videochat.php:1151
+#: inc/h5videochat.php:1187
 #: inc/shortcodes.php:15992
 msgid "This private call does not exist."
 msgstr ""
 
-#: inc/h5videochat.php:1157
+#: inc/h5videochat.php:1193
 msgid "This room can only be used for locked calls, with call link."
 msgstr ""
 
-#: inc/h5videochat.php:1181
-#: inc/h5videochat.php:4195
-#: inc/h5videochat.php:4738
-#: ppv-live-webcams.php:2554
+#: inc/h5videochat.php:1217
+#: inc/h5videochat.php:4232
+#: inc/h5videochat.php:4780
+#: ppv-live-webcams.php:2573
 msgid "You are banned from accessing this room!"
 msgstr ""
 
-#: inc/h5videochat.php:1188
+#: inc/h5videochat.php:1224
 msgid "This room is currently suspended."
 msgstr ""
 
-#: inc/h5videochat.php:1197
+#: inc/h5videochat.php:1233
 msgid "Your role can not access other rooms."
 msgstr ""
 
-#: inc/h5videochat.php:1211
-#: inc/h5videochat.php:1218
+#: inc/h5videochat.php:1247
+#: inc/h5videochat.php:1254
 msgid "Login is required to access."
 msgstr ""
 
-#: inc/h5videochat.php:1221
+#: inc/h5videochat.php:1257
 msgid "You are not in the allowed client list configured from backend settings."
 msgstr ""
 
-#: inc/h5videochat.php:1229
+#: inc/h5videochat.php:1265
 msgid "This room is restricted by access list. You are not in room access list."
 msgstr ""
 
 #. translators: %d: session ID
-#: inc/h5videochat.php:1247
+#: inc/h5videochat.php:1283
 #, php-format
 msgid "Specified session is no longer valid. Disable cache or troubleshoot database. (%d)"
 msgstr ""
 
-#: inc/h5videochat.php:1259
+#: inc/h5videochat.php:1295
 msgid "Error: Session could not be created:"
 msgstr ""
 
-#: inc/h5videochat.php:1313
+#: inc/h5videochat.php:1349
 msgid "Group chat is disabled. This room can only be used for instant or locked calls (with call link)."
 msgstr ""
 
-#: inc/h5videochat.php:1322
+#: inc/h5videochat.php:1358
 msgid "Unable to create a secure application session. Please reload the page."
 msgstr ""
 
-#: inc/h5videochat.php:1384
+#: inc/h5videochat.php:1420
 msgid "Warning: Possible duplicate JS files in application folder! Only latest versions should be deployed."
 msgstr ""
 
 #. translators: 1: link to HTML5 Videochat, 2: link to contact HTML5 Videochat developers
-#: inc/h5videochat.php:1395
+#: inc/h5videochat.php:1431
 #, php-format
 msgid "You need to enable JavaScript to run this app. For more details see %1$s or %2$s."
 msgstr ""
 
 #. translators: 1: link to HTML5 Videochat, 2: link to contact HTML5 Videochat developers
-#: inc/h5videochat.php:1395
+#: inc/h5videochat.php:1431
 msgid "contact HTML5 Videochat developers"
 msgstr ""
 
-#: inc/h5videochat.php:1529
+#: inc/h5videochat.php:1565
 msgid "Open in Full Page"
 msgstr ""
 
 #. translators: 1: link to VideoWhisper Live Video Site Builder, 2: link to HTML5 Videochat
-#: inc/h5videochat.php:1536
+#: inc/h5videochat.php:1572
 #, php-format
 msgid "Powered by %1$s / %2$s."
 msgstr ""
 
-#: inc/h5videochat.php:1700
+#: inc/h5videochat.php:1736
 msgid "ago"
 msgstr ""
 
-#: inc/h5videochat.php:1729
+#: inc/h5videochat.php:1765
 #: inc/shortcodes.php:2341
 msgid "Send"
 msgstr ""
 
-#: inc/h5videochat.php:1730
+#: inc/h5videochat.php:1766
 msgid "Type your message"
 msgstr ""
 
-#: inc/h5videochat.php:1732
-#: inc/h5videochat.php:4191
+#: inc/h5videochat.php:1768
+#: inc/h5videochat.php:4228
 #: inc/shortcodes.php:8742
-#: ppv-live-webcams.php:1205
+#: ppv-live-webcams.php:1206
 msgid "Wallet"
 msgstr ""
 
-#: inc/h5videochat.php:1733
+#: inc/h5videochat.php:1769
 #: inc/shortcodes.php:4292
 msgid "Balance"
 msgstr ""
 
-#: inc/h5videochat.php:1734
+#: inc/h5videochat.php:1770
 msgid "Pending Balance"
 msgstr ""
 
-#: inc/h5videochat.php:1735
+#: inc/h5videochat.php:1771
 msgid "Session Time"
 msgstr ""
 
-#: inc/h5videochat.php:1736
+#: inc/h5videochat.php:1772
 msgid "Session Cost"
 msgstr ""
 
-#: inc/h5videochat.php:1738
+#: inc/h5videochat.php:1774
 msgid "Record"
 msgstr ""
 
-#: inc/h5videochat.php:1739
+#: inc/h5videochat.php:1775
 #: inc/shortcodes.php:473
 msgid "Start"
 msgstr ""
 
-#: inc/h5videochat.php:1740
+#: inc/h5videochat.php:1776
 msgid "Stop"
 msgstr ""
 
-#: inc/h5videochat.php:1741
+#: inc/h5videochat.php:1777
 msgid "Discard"
 msgstr ""
 
-#: inc/h5videochat.php:1742
+#: inc/h5videochat.php:1778
 msgid "Download"
 msgstr ""
 
-#: inc/h5videochat.php:1743
-#: inc/h5videochat.php:1795
+#: inc/h5videochat.php:1779
+#: inc/h5videochat.php:1831
 msgid "Uploading. Please wait..."
 msgstr ""
 
-#: inc/h5videochat.php:1745
+#: inc/h5videochat.php:1781
 msgid "Chat"
 msgstr ""
 
-#: inc/h5videochat.php:1746
+#: inc/h5videochat.php:1782
 msgid "Camera"
 msgstr ""
 
-#: inc/h5videochat.php:1747
+#: inc/h5videochat.php:1783
 msgid "Users"
 msgstr ""
 
-#: inc/h5videochat.php:1748
+#: inc/h5videochat.php:1784
 msgid "Options"
 msgstr ""
 
-#: inc/h5videochat.php:1749
+#: inc/h5videochat.php:1785
 msgid "Files"
 msgstr ""
 
-#: inc/h5videochat.php:1750
+#: inc/h5videochat.php:1786
 msgid "Presentation"
 msgstr ""
 
-#: inc/h5videochat.php:1752
+#: inc/h5videochat.php:1788
 msgid "Tap for Sound"
 msgstr ""
 
-#: inc/h5videochat.php:1753
+#: inc/h5videochat.php:1789
 msgid "Enable Audio"
 msgstr ""
 
-#: inc/h5videochat.php:1754
+#: inc/h5videochat.php:1790
 msgid "Mute"
 msgstr ""
 
-#: inc/h5videochat.php:1755
+#: inc/h5videochat.php:1791
 #: inc/shortcodes.php:13861
 msgid "Reload"
 msgstr ""
 
-#: inc/h5videochat.php:1756
+#: inc/h5videochat.php:1792
 msgid "Ignore"
 msgstr ""
 
-#: inc/h5videochat.php:1758
+#: inc/h5videochat.php:1794
 msgid "Packet Loss: Download Connection Issue"
 msgstr ""
 
-#: inc/h5videochat.php:1759
+#: inc/h5videochat.php:1795
 msgid "Packet Loss: Upload Connection Issue"
 msgstr ""
 
-#: inc/h5videochat.php:1761
+#: inc/h5videochat.php:1797
 msgid "Broadcast"
 msgstr ""
 
-#: inc/h5videochat.php:1762
+#: inc/h5videochat.php:1798
 msgid "Stop Broadcast"
 msgstr ""
 
-#: inc/h5videochat.php:1763
+#: inc/h5videochat.php:1799
 msgid "Make a selection to start!"
 msgstr ""
 
-#: inc/h5videochat.php:1765
+#: inc/h5videochat.php:1801
 msgid "Gift"
 msgstr ""
 
-#: inc/h5videochat.php:1766
-#: inc/h5videochat.php:2212
+#: inc/h5videochat.php:1802
+#: inc/h5videochat.php:2248
 msgid "Gifts"
 msgstr ""
 
-#: inc/h5videochat.php:1768
+#: inc/h5videochat.php:1804
 msgid "Lights On"
 msgstr ""
 
-#: inc/h5videochat.php:1769
-#: inc/h5videochat.php:2268
+#: inc/h5videochat.php:1805
+#: inc/h5videochat.php:2304
 msgid "Dark Mode"
 msgstr ""
 
-#: inc/h5videochat.php:1770
-#: inc/h5videochat.php:2275
+#: inc/h5videochat.php:1806
+#: inc/h5videochat.php:2311
 msgid "Picture in Picture"
 msgstr ""
 
-#: inc/h5videochat.php:1772
+#: inc/h5videochat.php:1808
 msgid "Enter Fullscreen"
 msgstr ""
 
-#: inc/h5videochat.php:1773
+#: inc/h5videochat.php:1809
 msgid "Exit Fullscreen"
 msgstr ""
 
-#: inc/h5videochat.php:1775
+#: inc/h5videochat.php:1811
 msgid "Site Menu"
 msgstr ""
 
-#: inc/h5videochat.php:1777
+#: inc/h5videochat.php:1813
 msgid "Request Private"
 msgstr ""
 
-#: inc/h5videochat.php:1778
+#: inc/h5videochat.php:1814
 msgid "Private"
 msgstr ""
 
-#: inc/h5videochat.php:1779
+#: inc/h5videochat.php:1815
 msgid "Request Private Session"
 msgstr ""
 
-#: inc/h5videochat.php:1780
+#: inc/h5videochat.php:1816
 msgid "Performer Disabled Private Requests"
 msgstr ""
 
-#: inc/h5videochat.php:1781
+#: inc/h5videochat.php:1817
 msgid "Performer is Busy in Private"
 msgstr ""
 
-#: inc/h5videochat.php:1782
+#: inc/h5videochat.php:1818
 msgid "Performer is Not Online"
 msgstr ""
 
-#: inc/h5videochat.php:1783
+#: inc/h5videochat.php:1819
 msgid "Nevermind"
 msgstr ""
 
-#: inc/h5videochat.php:1784
+#: inc/h5videochat.php:1820
 msgid "Accept"
 msgstr ""
 
-#: inc/h5videochat.php:1785
+#: inc/h5videochat.php:1821
 msgid "Decline"
 msgstr ""
 
-#: inc/h5videochat.php:1786
+#: inc/h5videochat.php:1822
 msgid "Close Private"
 msgstr ""
 
-#: inc/h5videochat.php:1788
+#: inc/h5videochat.php:1824
 #: inc/shortcodes.php:14736
 msgid "Next"
 msgstr ""
 
-#: inc/h5videochat.php:1789
+#: inc/h5videochat.php:1825
 msgid "Next: Random Videochat Room"
 msgstr ""
 
-#: inc/h5videochat.php:1791
+#: inc/h5videochat.php:1827
 #: inc/shortcodes.php:13852
 msgid "Name"
 msgstr ""
 
-#: inc/h5videochat.php:1792
+#: inc/h5videochat.php:1828
 msgid "Size"
 msgstr ""
 
-#: inc/h5videochat.php:1793
+#: inc/h5videochat.php:1829
 msgid "Age"
 msgstr ""
 
-#: inc/h5videochat.php:1794
+#: inc/h5videochat.php:1830
 msgid "Upload: Drag and drop files here, or click to select files"
 msgstr ""
 
-#: inc/h5videochat.php:1796
+#: inc/h5videochat.php:1832
 #: inc/shortcodes.php:5128
 #: inc/shortcodes.php:9582
 #: inc/shortcodes.php:14522
 msgid "Open"
 msgstr ""
 
-#: inc/h5videochat.php:1797
+#: inc/h5videochat.php:1833
 #: inc/options.php:12198
 #: inc/shortcodes.php:10243
 msgid "Delete"
 msgstr ""
 
-#: inc/h5videochat.php:1799
+#: inc/h5videochat.php:1835
 msgid "Media Displayed"
 msgstr ""
 
-#: inc/h5videochat.php:1800
+#: inc/h5videochat.php:1836
 #: inc/options.php:7246
 #: inc/shortcodes.php:1401
 #: inc/shortcodes.php:7181
 msgid "Remove"
 msgstr ""
 
-#: inc/h5videochat.php:1801
+#: inc/h5videochat.php:1837
 #: inc/shortcodes.php:6335
 #: inc/shortcodes.php:6403
 #: inc/shortcodes.php:8493
-#: ppv-live-webcams.php:885
+#: ppv-live-webcams.php:886
 msgid "Default"
 msgstr ""
 
-#: inc/h5videochat.php:1802
+#: inc/h5videochat.php:1838
 msgid "Empty"
 msgstr ""
 
-#: inc/h5videochat.php:1804
+#: inc/h5videochat.php:1840
 #: inc/shortcodes.php:6758
 #: inc/shortcodes.php:14632
 #: inc/shortcodes.php:15404
 msgid "Profile"
 msgstr ""
 
-#: inc/h5videochat.php:1805
+#: inc/h5videochat.php:1841
 #: inc/shortcodes.php:6575
 #: inc/shortcodes.php:7815
 #: inc/shortcodes.php:7955
 msgid "Show"
 msgstr ""
 
-#: inc/h5videochat.php:1807
+#: inc/h5videochat.php:1843
 msgid "Private Call"
 msgstr ""
 
-#: inc/h5videochat.php:1808
-#: inc/h5videochat.php:3357
+#: inc/h5videochat.php:1844
+#: inc/h5videochat.php:3393
 msgid "Exit"
 msgstr ""
 
-#: inc/h5videochat.php:1810
-#: inc/h5videochat.php:2173
+#: inc/h5videochat.php:1846
+#: inc/h5videochat.php:2209
 #: inc/shortcodes.php:1519
 msgid "External Broadcast"
 msgstr ""
 
-#: inc/h5videochat.php:1811
+#: inc/h5videochat.php:1847
 #: inc/shortcodes.php:13307
-#: ppv-live-webcams.php:293
+#: ppv-live-webcams.php:294
 msgid "Not Available"
 msgstr ""
 
-#: inc/h5videochat.php:1812
+#: inc/h5videochat.php:1848
 msgid "Streaming"
 msgstr ""
 
-#: inc/h5videochat.php:1813
+#: inc/h5videochat.php:1849
 #: inc/shortcodes.php:9581
 #: inc/shortcodes.php:10248
 msgid "Closed"
 msgstr ""
 
-#: inc/h5videochat.php:1814
+#: inc/h5videochat.php:1850
 msgid "Use after ending external broadcast, to faster restore web based webcam interface."
 msgstr ""
 
-#: inc/h5videochat.php:1816
+#: inc/h5videochat.php:1852
 #: inc/shortcodes.php:1440
 #: inc/shortcodes.php:1506
 #: inc/shortcodes.php:7187
 msgid "Add"
 msgstr ""
 
-#: inc/h5videochat.php:1817
+#: inc/h5videochat.php:1853
 msgid "Complete"
 msgstr ""
 
-#: inc/h5videochat.php:1880
+#: inc/h5videochat.php:1916
 msgid "New"
 msgstr ""
 
-#: inc/h5videochat.php:1954
+#: inc/h5videochat.php:1990
 msgid "Chat Language"
 msgstr ""
 
-#: inc/h5videochat.php:1955
+#: inc/h5videochat.php:1991
 msgid "Language you will be writing in chat and would prefer to read."
 msgstr ""
 
-#: inc/h5videochat.php:2003
+#: inc/h5videochat.php:2039
 msgid "Disable Call Requests"
 msgstr ""
 
-#: inc/h5videochat.php:2004
+#: inc/h5videochat.php:2040
 msgid "Disable users from sending private call requests to room owner."
 msgstr ""
 
-#: inc/h5videochat.php:2010
+#: inc/h5videochat.php:2046
 msgid "Not Public"
 msgstr ""
 
-#: inc/h5videochat.php:2011
+#: inc/h5videochat.php:2047
 msgid "Hide room from public listings. Can be accessed by room link."
 msgstr ""
 
-#: inc/h5videochat.php:2018
+#: inc/h5videochat.php:2054
 #: inc/shortcodes.php:6147
 msgid "Calls Only"
 msgstr ""
 
-#: inc/h5videochat.php:2019
+#: inc/h5videochat.php:2055
 msgid "Call Only mode: can only be used for calls."
 msgstr ""
 
-#: inc/h5videochat.php:2026
+#: inc/h5videochat.php:2062
 msgid "Random Calls"
 msgstr ""
 
-#: inc/h5videochat.php:2027
+#: inc/h5videochat.php:2063
 msgid "Random 2 way calls mode."
 msgstr ""
 
-#: inc/h5videochat.php:2034
+#: inc/h5videochat.php:2070
 msgid "Group Chat Disabled"
 msgstr ""
 
-#: inc/h5videochat.php:2035
+#: inc/h5videochat.php:2071
 msgid "Use room only for instant or locked calls."
 msgstr ""
 
-#: inc/h5videochat.php:2042
-#: inc/h5videochat.php:2290
+#: inc/h5videochat.php:2078
+#: inc/h5videochat.php:2326
 #: inc/shortcodes.php:6358
 msgid "Audio Only"
 msgstr ""
 
-#: inc/h5videochat.php:2043
+#: inc/h5videochat.php:2079
 msgid "Audio only room mode: Only microphone, no webcam video, for all participants. Applies both to group and private calls. Disables video calls."
 msgstr ""
 
-#: inc/h5videochat.php:2050
+#: inc/h5videochat.php:2086
 #: inc/shortcodes.php:6380
 msgid "Text Only"
 msgstr ""
 
-#: inc/h5videochat.php:2051
+#: inc/h5videochat.php:2087
 msgid "Text only room mode: Only text, for all participants. Applies both to group and private calls. Disables video and audio calls."
 msgstr ""
 
-#: inc/h5videochat.php:2058
+#: inc/h5videochat.php:2094
 msgid "Conference Mode"
 msgstr ""
 
-#: inc/h5videochat.php:2059
+#: inc/h5videochat.php:2095
 msgid "Enable owner to show multiple users streams at same time in split view. All users can publish webcam."
 msgstr ""
 
-#: inc/h5videochat.php:2066
+#: inc/h5videochat.php:2102
 msgid "Conference Auto Display"
 msgstr ""
 
-#: inc/h5videochat.php:2067
+#: inc/h5videochat.php:2103
 msgid "Display users automatically in available conference slots when they start their camera, in conference mode."
 msgstr ""
 
-#: inc/h5videochat.php:2083
+#: inc/h5videochat.php:2119
 msgid "Display Slots"
 msgstr ""
 
-#: inc/h5videochat.php:2084
+#: inc/h5videochat.php:2120
 msgid "Split display to show multiple media items, in conference mode."
 msgstr ""
 
-#: inc/h5videochat.php:2122
+#: inc/h5videochat.php:2158
 msgid "Collaboration Mode"
 msgstr ""
 
-#: inc/h5videochat.php:2123
+#: inc/h5videochat.php:2159
 msgid "Enable collaboration mode with multiple media, files, presentation."
 msgstr ""
 
-#: inc/h5videochat.php:2132
+#: inc/h5videochat.php:2168
 msgid "Party Mode in Random Chat"
 msgstr ""
 
-#: inc/h5videochat.php:2133
+#: inc/h5videochat.php:2169
 msgid "In party mode, all users that join your room are added to party squad. Entire party moves to different room with Next button, in random chat. "
 msgstr ""
 
-#: inc/h5videochat.php:2141
+#: inc/h5videochat.php:2177
 msgid "Party Reserved"
 msgstr ""
 
-#: inc/h5videochat.php:2142
+#: inc/h5videochat.php:2178
 msgid "Number of reserved party video slots, needs to be available in other room, to travel."
 msgstr ""
 
-#: inc/h5videochat.php:2148
+#: inc/h5videochat.php:2184
 #: inc/shortcodes.php:6428
 msgid "None"
 msgstr ""
 
-#: inc/h5videochat.php:2174
+#: inc/h5videochat.php:2210
 msgid "Broadcast with external RTMP encoder: Show a broadcast tab with settings to configure an external RTMP encoder."
 msgstr ""
 
-#: inc/h5videochat.php:2185
+#: inc/h5videochat.php:2221
 #: inc/shortcodes.php:7264
 msgid "Record Perfomer"
 msgstr ""
 
-#: inc/h5videochat.php:2186
+#: inc/h5videochat.php:2222
 #: inc/shortcodes.php:7264
 msgid "Record performer stream."
 msgstr ""
 
-#: inc/h5videochat.php:2193
+#: inc/h5videochat.php:2229
 #: inc/shortcodes.php:7265
 msgid "Record Private"
 msgstr ""
 
-#: inc/h5videochat.php:2194
+#: inc/h5videochat.php:2230
 #: inc/shortcodes.php:7265
 msgid "Record in private calls."
 msgstr ""
 
-#: inc/h5videochat.php:2201
+#: inc/h5videochat.php:2237
 #: inc/shortcodes.php:7267
 msgid "Record All"
 msgstr ""
 
-#: inc/h5videochat.php:2202
+#: inc/h5videochat.php:2238
 #: inc/shortcodes.php:7267
 msgid "Record streams from all users."
 msgstr ""
 
-#: inc/h5videochat.php:2213
+#: inc/h5videochat.php:2249
 msgid "Enable Gifts button in Actions bar. Gifts apply to current room goal when enabled. Disable to hide current room goal from text chat."
 msgstr ""
 
-#: inc/h5videochat.php:2221
+#: inc/h5videochat.php:2257
 msgid "Goals Panel"
 msgstr ""
 
-#: inc/h5videochat.php:2222
+#: inc/h5videochat.php:2258
 msgid "Show goals panel for participants to see all goals. Users can donate to any Independent goal."
 msgstr ""
 
-#: inc/h5videochat.php:2230
+#: inc/h5videochat.php:2266
 msgid "Goals Sort"
 msgstr ""
 
-#: inc/h5videochat.php:2231
+#: inc/h5videochat.php:2267
 msgid "Sort goals by current donations, descending."
 msgstr ""
 
-#: inc/h5videochat.php:2240
+#: inc/h5videochat.php:2276
 msgid "Messages Closed"
 msgstr ""
 
-#: inc/h5videochat.php:2241
+#: inc/h5videochat.php:2277
 msgid "Close paid questions/messages."
 msgstr ""
 
-#: inc/h5videochat.php:2248
+#: inc/h5videochat.php:2284
 msgid "Room Preferences"
 msgstr ""
 
-#: inc/h5videochat.php:2261
+#: inc/h5videochat.php:2297
 msgid "Sound Effects"
 msgstr ""
 
-#: inc/h5videochat.php:2262
+#: inc/h5videochat.php:2298
 msgid "Sound effects (on actions)."
 msgstr ""
 
-#: inc/h5videochat.php:2269
+#: inc/h5videochat.php:2305
 msgid "Dark interface mode."
 msgstr ""
 
-#: inc/h5videochat.php:2276
+#: inc/h5videochat.php:2312
 msgid "Picture in picture mode with camera over video."
 msgstr ""
 
-#: inc/h5videochat.php:2282
+#: inc/h5videochat.php:2318
 msgid "Minimalist"
 msgstr ""
 
-#: inc/h5videochat.php:2283
+#: inc/h5videochat.php:2319
 msgid "Show less buttons, features and interface elements."
 msgstr ""
 
-#: inc/h5videochat.php:2291
+#: inc/h5videochat.php:2327
 msgid "Audio only user mode: Publish only microphone, no webcam video. Applies both to group and private calls."
 msgstr ""
 
-#: inc/h5videochat.php:2297
+#: inc/h5videochat.php:2333
 msgid "Reveal Mode"
 msgstr ""
 
-#: inc/h5videochat.php:2298
+#: inc/h5videochat.php:2334
 msgid "Webcam reveal mode: hide webcam in private calls and use a Reveal button to enable on request."
 msgstr ""
 
-#: inc/h5videochat.php:2311
+#: inc/h5videochat.php:2347
 msgid "Reveal Warmup"
 msgstr ""
 
-#: inc/h5videochat.php:2312
+#: inc/h5videochat.php:2348
 msgid "Time in seconds required before revealing webcam is possible."
 msgstr ""
 
 #. translators: %d: number of seconds
-#: inc/h5videochat.php:2319
-#: inc/h5videochat.php:2324
+#: inc/h5videochat.php:2355
+#: inc/h5videochat.php:2360
 #, php-format
 msgid "%d second"
 msgid_plural "%d seconds"
@@ -937,488 +937,491 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of minutes
-#: inc/h5videochat.php:2329
-#: inc/h5videochat.php:2334
-#: inc/h5videochat.php:2339
-#: inc/h5videochat.php:2344
-#: inc/h5videochat.php:2349
+#: inc/h5videochat.php:2365
+#: inc/h5videochat.php:2370
+#: inc/h5videochat.php:2375
+#: inc/h5videochat.php:2380
+#: inc/h5videochat.php:2385
 #, php-format
 msgid "%d minute"
 msgid_plural "%d minutes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/h5videochat.php:2356
+#: inc/h5videochat.php:2392
 msgid "User Preferences"
 msgstr ""
 
-#: inc/h5videochat.php:2489
+#: inc/h5videochat.php:2525
 msgid "Error: No private session found!"
 msgstr ""
 
 #. translators: 1: booth ID, 2: room name, 3: user name
-#: inc/h5videochat.php:2521
+#: inc/h5videochat.php:2557
 #, php-format
 msgid "Welcome to a private booth #%1$d of \"%2$s\", %3$s!"
 msgstr ""
 
-#: inc/h5videochat.php:2621
-#: inc/h5videochat.php:3134
+#: inc/h5videochat.php:2657
+#: inc/h5videochat.php:3170
 #: inc/streams.php:1321
 #: inc/streams.php:1383
 #: inc/streams.php:1409
-#: ppv-live-webcams.php:6389
+#: ppv-live-webcams.php:6408
 msgid "LIVE"
 msgstr ""
 
-#: inc/h5videochat.php:2764
+#: inc/h5videochat.php:2800
 #: inc/shortcodes.php:13272
 #: inc/shortcodes.php:13522
 msgid "All"
 msgstr ""
 
 #. translators: 1: room ID, 2: room name, 3: user name
-#: inc/h5videochat.php:2888
+#: inc/h5videochat.php:2924
 #, php-format
 msgid "Welcome to public room #%1$d \"%2$s\", %3$s!"
 msgstr ""
 
-#: inc/h5videochat.php:2895
+#: inc/h5videochat.php:2931
 msgid "You are room performer."
 msgstr ""
 
-#: inc/h5videochat.php:2900
+#: inc/h5videochat.php:2936
 msgid "This is a private room (not listed)."
 msgstr ""
 
-#: inc/h5videochat.php:2905
+#: inc/h5videochat.php:2941
 msgid "This room can only be used for predefined locked calls. Participants need a private call link."
 msgstr ""
 
-#: inc/h5videochat.php:2910
+#: inc/h5videochat.php:2946
 msgid "Group chat is disabled. Participants can only access this room for instant or locked calls."
 msgstr ""
 
-#: inc/h5videochat.php:2966
+#: inc/h5videochat.php:3002
 msgid "This is a paid room:"
 msgstr ""
 
-#: inc/h5videochat.php:2967
+#: inc/h5videochat.php:3003
 msgid "Group Mode"
 msgstr ""
 
-#: inc/h5videochat.php:2968
+#: inc/h5videochat.php:3004
 msgid "Group session cost"
 msgstr ""
 
 #. translators: %d: grace time in seconds
-#: inc/h5videochat.php:2974
-#: inc/h5videochat.php:3076
+#: inc/h5videochat.php:3010
+#: inc/h5videochat.php:3112
 #, php-format
 msgid "Charging starts after a grace time: %d second, if performer is online."
 msgid_plural "Charging starts after a grace time: %d seconds, if performer is online."
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/h5videochat.php:2976
+#: inc/h5videochat.php:3012
 msgid "All participants pay during this session: Private calls are not available."
 msgstr ""
 
-#: inc/h5videochat.php:3020
+#: inc/h5videochat.php:3056
 msgid "You are in Voyeur mode: hidden from user list. Participants will not be aware of your presence unless you write in text chat."
 msgstr ""
 
-#: inc/h5videochat.php:3022
+#: inc/h5videochat.php:3058
 msgid "Voyeur cost"
 msgstr ""
 
-#: inc/h5videochat.php:3027
+#: inc/h5videochat.php:3063
 msgid "You are a moderator. You will not show in user list or generate client charges. You can NOT request private calls."
 msgstr ""
 
-#: inc/h5videochat.php:3031
+#: inc/h5videochat.php:3067
 msgid "Your are not logged in: Please register and login to access more advanced features!"
 msgstr ""
 
-#: inc/h5videochat.php:3035
+#: inc/h5videochat.php:3071
 msgid "Registered users can request private calls during free presale chat and you can accept:"
 msgstr ""
 
-#: inc/h5videochat.php:3037
+#: inc/h5videochat.php:3073
 msgid "Private show cost per minute, for client:"
 msgstr ""
 
 #. translators: %d: grace time in seconds
-#: inc/h5videochat.php:3041
+#: inc/h5videochat.php:3077
 #, php-format
 msgid "Charging starts after a grace time: %d second"
 msgid_plural "Charging starts after a grace time: %d seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: inc/h5videochat.php:3044
+#: inc/h5videochat.php:3080
 msgid "Private call earning per minute, for performer:"
 msgstr ""
 
-#: inc/h5videochat.php:3053
+#: inc/h5videochat.php:3089
 msgid "Warning: This is your room but you are not accessing as performer. Your currently selected webcam:"
 msgstr ""
 
-#: inc/h5videochat.php:3066
+#: inc/h5videochat.php:3102
 msgid "You do not have enough credits to request a private show."
 msgstr ""
 
-#: inc/h5videochat.php:3069
+#: inc/h5videochat.php:3105
 msgid "You can request private session from room performer when available:"
 msgstr ""
 
-#: inc/h5videochat.php:3072
+#: inc/h5videochat.php:3108
 msgid "Private show cost per minute:"
 msgstr ""
 
-#: inc/h5videochat.php:3092
+#: inc/h5videochat.php:3128
 msgid "This room is in party mode and all users join the party squad. Entire party can be moved to other rooms by host, using Next button."
 msgstr ""
 
-#: inc/h5videochat.php:3104
+#: inc/h5videochat.php:3140
 msgid "You are in a party"
 msgstr ""
 
-#: inc/h5videochat.php:3106
+#: inc/h5videochat.php:3142
 msgid "You are a party host. You can move party with Next and manage party users."
 msgstr ""
 
-#: inc/h5videochat.php:3162
+#: inc/h5videochat.php:3198
 msgid "Room is in collaboration mode, with a Files panel."
 msgstr ""
 
-#: inc/h5videochat.php:3234
+#: inc/h5videochat.php:3270
 msgid ""
 "WebRTC broadcasting may not be supported or provide good quality on certain devices, browser versions, connections or network conditions. \n"
 " - Use best network available if you have the option: 5GHz on WiFi instead of 2.4 GHz, LTE/4G on mobile instead of 3G, wired instead of wireless.\n"
 " - For increased streaming quality and reliability, you can broadcast directly to streaming server with an application like OBS for desktop or GoCoder for mobile. Advanced desktop encoders also enable advanced compositions, screen sharing, effects and transitions. See Broadcast tab next to Cam tab."
 msgstr ""
 
-#: inc/h5videochat.php:3259
+#: inc/h5videochat.php:3295
 msgid "Lovense integration is enabled. Use Lovense Browser or Extension to use features."
 msgstr ""
 
-#: inc/h5videochat.php:3285
+#: inc/h5videochat.php:3321
 msgid "Room owner accepts questions."
 msgstr ""
 
-#: inc/h5videochat.php:3286
+#: inc/h5videochat.php:3322
 msgid "When you send a question, you pay this amount:"
 msgstr ""
 
-#: inc/h5videochat.php:3290
+#: inc/h5videochat.php:3326
 msgid "Room owner can click to select a paid question and write replies."
 msgstr ""
 
-#: inc/h5videochat.php:3369
+#: inc/h5videochat.php:3405
 msgid "Current gifts goal"
 msgstr ""
 
-#: inc/h5videochat.php:3370
+#: inc/h5videochat.php:3406
 msgid "Goal description"
 msgstr ""
 
-#: inc/h5videochat.php:3371
+#: inc/h5videochat.php:3407
 msgid "Goal started"
 msgstr ""
 
-#: inc/h5videochat.php:3372
+#: inc/h5videochat.php:3408
 msgid "Cumulated gifts (including previous goals)"
 msgstr ""
 
-#: inc/h5videochat.php:3411
-#: ppv-live-webcams.php:4481
+#: inc/h5videochat.php:3447
+#: ppv-live-webcams.php:4500
 msgid "Goal"
 msgstr ""
 
-#: inc/h5videochat.php:3412
-#: ppv-live-webcams.php:4482
+#: inc/h5videochat.php:3448
+#: ppv-live-webcams.php:4501
 msgid "Default. No custom goals setup."
 msgstr ""
 
-#: inc/h5videochat.php:3464
+#: inc/h5videochat.php:3500
 #: inc/shortcodes.php:1523
 msgid "Download OBS"
 msgstr ""
 
-#: inc/h5videochat.php:3465
+#: inc/h5videochat.php:3501
 #: inc/shortcodes.php:1523
 msgid "OBS Studio is free desktop application for live streaming from Linux, Mac and Windows. Includes advanced composition features, screen sharing, scenes, transitions, filters, media input options."
 msgstr ""
 
-#: inc/h5videochat.php:3473
+#: inc/h5videochat.php:3509
 msgid "Stream URL"
 msgstr ""
 
-#: inc/h5videochat.php:3474
+#: inc/h5videochat.php:3510
 #: inc/shortcodes.php:1553
 msgid "RTMP Address / OBS Stream URL: full streaming address. Contains: server, port if different than default 1935, application and control parameters, key. For OBS Settings: Stream > Server."
 msgstr ""
 
-#: inc/h5videochat.php:3480
+#: inc/h5videochat.php:3516
 #: inc/shortcodes.php:1555
 msgid "Stream Key"
 msgstr ""
 
-#: inc/h5videochat.php:3481
+#: inc/h5videochat.php:3517
 msgid "Stream Name / OBS Stream Key: name of stream. For OBS Settings: Stream > Stream Key."
 msgstr ""
 
-#: inc/h5videochat.php:3512
-#: inc/h5videochat.php:3535
+#: inc/h5videochat.php:3548
+#: inc/h5videochat.php:3571
 #: inc/shortcodes.php:1566
 msgid "Maximum Video Bitrate"
 msgstr ""
 
-#: inc/h5videochat.php:3513
-#: inc/h5videochat.php:3536
+#: inc/h5videochat.php:3549
+#: inc/h5videochat.php:3572
 msgid "Use this value or lower for video bitrate, depending on resolution. A static background and less motion requires less bitrate than movies, sports, games. For OBS Settings: Output > Streaming > Video Bitrate. Warning: Trying to broadcast higher bitrate than allowed by streaming server will result in disconnects/failures."
 msgstr ""
 
-#: inc/h5videochat.php:3521
-#: inc/h5videochat.php:3544
+#: inc/h5videochat.php:3557
+#: inc/h5videochat.php:3580
 #: inc/shortcodes.php:1568
 msgid "Maximum Audio Bitrate"
 msgstr ""
 
-#: inc/h5videochat.php:3522
-#: inc/h5videochat.php:3545
+#: inc/h5videochat.php:3558
+#: inc/h5videochat.php:3581
 #: inc/shortcodes.php:1568
 msgid "Use this value or lower for audio bitrate. If you want to use higher Audio Bitrate, lower Video Bitrate to compensate for higher audio. For OBS Settings: Output > Streaming > Audio Bitrate. Warning: Trying to broadcast higher bitrate than allowed by streaming server will result in disconnects/failures."
 msgstr ""
 
-#: inc/h5videochat.php:3553
+#: inc/h5videochat.php:3589
 #: inc/shortcodes.php:1574
 msgid "Larix Broadcaster for iOS"
 msgstr ""
 
-#: inc/h5videochat.php:3554
+#: inc/h5videochat.php:3590
 msgid "Larix Broadcaster free iOS app uses full power of mobile devices cameras to stream live content.."
 msgstr ""
 
-#: inc/h5videochat.php:3563
+#: inc/h5videochat.php:3599
 #: inc/shortcodes.php:1576
 msgid "Larix Broadcaster for Android"
 msgstr ""
 
-#: inc/h5videochat.php:3564
+#: inc/h5videochat.php:3600
 #: inc/shortcodes.php:1574
 msgid "Larix Broadcaster free iOS app uses full power of mobile devices cameras to stream live content."
 msgstr ""
 
-#: inc/h5videochat.php:3573
+#: inc/h5videochat.php:3609
 msgid "RTMP URL"
 msgstr ""
 
-#: inc/h5videochat.php:3574
+#: inc/h5videochat.php:3610
 msgid "Full RTMP URL / Larix URL: full streaming address. Contains: server, port if different than default 1935, application and control parameters, key, stream name. For Larix Broadcaster: Connections > URL."
 msgstr ""
 
-#: inc/h5videochat.php:3604
+#: inc/h5videochat.php:3640
 msgid "Download Lovense"
 msgstr ""
 
-#: inc/h5videochat.php:3605
+#: inc/h5videochat.php:3641
 msgid "If you have a Lovense toy, download the Lovense browser or extension to integrate with site."
 msgstr ""
 
-#: inc/h5videochat.php:3613
+#: inc/h5videochat.php:3649
 msgid "RTMP Encoder: OBS / Larix Broadcaster Settings"
 msgstr ""
 
-#: inc/h5videochat.php:3614
+#: inc/h5videochat.php:3650
 msgid "Use these settings to broadcast with a RTMP encoder app like OBS, iOS/Android Larix Broadcaster, xSplit, Zoom Meetings Webinars."
 msgstr ""
 
-#: inc/h5videochat.php:3620
+#: inc/h5videochat.php:3656
 msgid "Broadcast with external apps for advanced compositions, scenes, effects, higher streaming quality and reliability compared to browser based interface and protocols. External broadcasts have higher latency and improved capacity, reliability specific to HLS delivery method. New broadcasts show in about 10 seconds and unavailability updates after 1 minute."
 msgstr ""
 
-#: inc/h5videochat.php:3723
+#: inc/h5videochat.php:3759
 msgid "Request Failed"
 msgstr ""
 
-#: inc/h5videochat.php:4095
-#: inc/h5videochat.php:4135
-#: inc/h5videochat.php:4453
+#: inc/h5videochat.php:4132
+#: inc/h5videochat.php:4172
+#: inc/h5videochat.php:4449
+#: inc/h5videochat.php:4495
+#: ppv-live-webcams.php:2483
+#: ppv-live-webcams.php:2488
 msgid "Invalid session. Reload the page and try again."
 msgstr ""
 
-#: inc/h5videochat.php:4163
+#: inc/h5videochat.php:4200
 msgid "Invalid Session. Occurs if browser tab gets paused in background or room type changes and new terms apply. Reload to start a new session!"
 msgstr ""
 
-#: inc/h5videochat.php:4169
+#: inc/h5videochat.php:4206
 msgid "Session room mismatch. Reload to start a new session!"
 msgstr ""
 
-#: inc/h5videochat.php:4184
+#: inc/h5videochat.php:4221
 #: inc/shortcodes.php:15883
-#: ppv-live-webcams.php:2610
+#: ppv-live-webcams.php:2629
 msgid "Free chat daily visitor time limit reached: Register and login for more chat time today!"
 msgstr ""
 
-#: inc/h5videochat.php:4185
-#: ppv-live-webcams.php:2577
+#: inc/h5videochat.php:4222
+#: ppv-live-webcams.php:2596
 msgid "Only registered and logged in users can access paid sessions."
 msgstr ""
 
-#: inc/h5videochat.php:4190
-#: ppv-live-webcams.php:2572
+#: inc/h5videochat.php:4227
+#: ppv-live-webcams.php:2591
 msgid "Not enough funds left for client to continue group chat session."
 msgstr ""
 
-#: inc/h5videochat.php:4196
+#: inc/h5videochat.php:4233
 msgid "Free chat daily time limit reached: You can only access paid group rooms today!"
 msgstr ""
 
 #. translators: %s: disconnect reason
-#: inc/h5videochat.php:4203
+#: inc/h5videochat.php:4240
 #, php-format
 msgid "Viewer disconnected: %s"
 msgstr ""
 
-#: inc/h5videochat.php:4259
+#: inc/h5videochat.php:4296
 msgid "No other open booth was available."
 msgstr ""
 
-#: inc/h5videochat.php:4274
+#: inc/h5videochat.php:4311
 msgid "Booth was closed. Could not create new client session. Try reloading!"
 msgstr ""
 
-#: inc/h5videochat.php:4290
+#: inc/h5videochat.php:4327
 msgid "Booth was closed: matched with a new performer."
 msgstr ""
 
-#: inc/h5videochat.php:4295
+#: inc/h5videochat.php:4332
 msgid "Booth was closed and no available match was found, yet. No booth to display. Reload to try finding a new match."
 msgstr ""
 
 #. translators: 1: user name, 2: session ID
-#: inc/h5videochat.php:4352
+#: inc/h5videochat.php:4389
 #, php-format
 msgid "User Matched: %1$s S#%2$d"
 msgstr ""
 
 #. translators: %s: user name
-#: inc/h5videochat.php:4369
+#: inc/h5videochat.php:4406
 #, php-format
 msgid "User Nexted: %s Moved to new booth."
 msgstr ""
 
 #. translators: %s: user name
-#: inc/h5videochat.php:4370
+#: inc/h5videochat.php:4407
 #, php-format
 msgid "User Nexted: %s Use Next button."
 msgstr ""
 
 #. translators: %s: user name
-#: inc/h5videochat.php:4396
+#: inc/h5videochat.php:4433
 #, php-format
 msgid "User Left: %s Moved to new booth."
 msgstr ""
 
 #. translators: %s: user name
-#: inc/h5videochat.php:4397
+#: inc/h5videochat.php:4434
 #, php-format
 msgid "User Left: %s Use Next button."
 msgstr ""
 
 #. translators: %s: balance amount
-#: inc/h5videochat.php:4503
+#: inc/h5videochat.php:4545
 #, php-format
 msgid "Error: Negative balance (%s). Can be a result of enabling cache for user requests. Contact site administrator to review activity and adjust balance."
 msgstr ""
 
 #. translators: %d: booth ID
-#: inc/h5videochat.php:4549
+#: inc/h5videochat.php:4591
 #, php-format
 msgid "Logged into booth P#%d"
 msgstr ""
 
-#: inc/h5videochat.php:4552
+#: inc/h5videochat.php:4594
 msgid "Logged into new booth."
 msgstr ""
 
-#: inc/h5videochat.php:4555
+#: inc/h5videochat.php:4597
 msgid "Login into booth not possible (closed). Reload to find a new match."
 msgstr ""
 
-#: inc/h5videochat.php:4798
+#: inc/h5videochat.php:4840
 msgid "Disconnected from private:"
 msgstr ""
 
-#: inc/h5videochat.php:4825
-#: inc/h5videochat.php:4869
-#: inc/h5videochat.php:4990
-#: inc/h5videochat.php:5223
-#: inc/h5videochat.php:5286
-#: inc/h5videochat.php:5349
-#: inc/h5videochat.php:5402
-#: inc/h5videochat.php:5431
-#: inc/h5videochat.php:5488
-#: inc/h5videochat.php:5525
-#: inc/h5videochat.php:6112
-#: inc/h5videochat.php:6162
-#: inc/h5videochat.php:6189
-#: inc/h5videochat.php:6225
+#: inc/h5videochat.php:4867
+#: inc/h5videochat.php:4911
+#: inc/h5videochat.php:5032
+#: inc/h5videochat.php:5265
+#: inc/h5videochat.php:5328
+#: inc/h5videochat.php:5391
+#: inc/h5videochat.php:5444
+#: inc/h5videochat.php:5473
+#: inc/h5videochat.php:5530
+#: inc/h5videochat.php:5567
+#: inc/h5videochat.php:6154
+#: inc/h5videochat.php:6204
+#: inc/h5videochat.php:6231
+#: inc/h5videochat.php:6267
 msgid "Denied visitor."
 msgstr ""
 
-#: inc/h5videochat.php:4830
-#: inc/h5videochat.php:5354
-#: inc/h5videochat.php:5407
-#: inc/h5videochat.php:5436
+#: inc/h5videochat.php:4872
+#: inc/h5videochat.php:5396
+#: inc/h5videochat.php:5449
+#: inc/h5videochat.php:5478
 msgid "Only performer can moderate presentation."
 msgstr ""
 
-#: inc/h5videochat.php:4874
+#: inc/h5videochat.php:4916
 msgid "Only performer can set group mode for room."
 msgstr ""
 
-#: inc/h5videochat.php:4879
-#: inc/h5videochat.php:5000
-#: inc/h5videochat.php:5367
-#: inc/h5videochat.php:5447
-#: inc/h5videochat.php:5500
-#: inc/h5videochat.php:5536
+#: inc/h5videochat.php:4921
+#: inc/h5videochat.php:5042
+#: inc/h5videochat.php:5409
+#: inc/h5videochat.php:5489
+#: inc/h5videochat.php:5542
+#: inc/h5videochat.php:5578
 msgid "No room."
 msgstr ""
 
-#: inc/h5videochat.php:4888
+#: inc/h5videochat.php:4930
 msgid "Same mode."
 msgstr ""
 
-#: inc/h5videochat.php:4960
+#: inc/h5videochat.php:5002
 msgid "Room mode changed:"
 msgstr ""
 
-#: inc/h5videochat.php:4995
+#: inc/h5videochat.php:5037
 msgid "Only performer can set default room stream."
 msgstr ""
 
-#: inc/h5videochat.php:5032
+#: inc/h5videochat.php:5074
 msgid "No room for recording."
 msgstr ""
 
-#: inc/h5videochat.php:5052
-#: inc/h5videochat.php:5544
-#: inc/h5videochat.php:5875
-#: inc/h5videochat.php:6855
+#: inc/h5videochat.php:5094
+#: inc/h5videochat.php:5586
+#: inc/h5videochat.php:5917
+#: inc/h5videochat.php:6897
 msgid "Invalid room storage path."
 msgstr ""
 
-#: inc/h5videochat.php:5076
+#: inc/h5videochat.php:5118
 msgid "Bad uploader!"
 msgstr ""
 
-#: inc/h5videochat.php:5089
-#: inc/h5videochat.php:5572
+#: inc/h5videochat.php:5131
+#: inc/h5videochat.php:5614
 #: inc/shortcodes.php:2936
 #: inc/shortcodes.php:2940
 #: inc/shortcodes.php:3905
@@ -1429,300 +1432,300 @@ msgstr ""
 msgid "Error uploading"
 msgstr ""
 
-#: inc/h5videochat.php:5104
+#: inc/h5videochat.php:5146
 msgid "Recording upload failed!"
 msgstr ""
 
-#: inc/h5videochat.php:5165
+#: inc/h5videochat.php:5207
 msgid "Preference not supported!"
 msgstr ""
 
-#: inc/h5videochat.php:5179
+#: inc/h5videochat.php:5221
 msgid "Only room owner can edit room options."
 msgstr ""
 
-#: inc/h5videochat.php:5228
-#: inc/h5videochat.php:5291
+#: inc/h5videochat.php:5270
+#: inc/h5videochat.php:5333
 msgid "Only performer can moderate."
 msgstr ""
 
 #. translators: 1: user ID, 2: user name
-#: inc/h5videochat.php:5240
+#: inc/h5videochat.php:5282
 #, php-format
 msgid "Participant not found to kick: #%1$s %2$s"
 msgstr ""
 
 #. translators: 1: IP address, 2: user ID, 3: user name
-#: inc/h5videochat.php:5251
+#: inc/h5videochat.php:5293
 #, php-format
 msgid "Can not block own IP %1$s for #%2$s (%3$s)!"
 msgstr ""
 
 #. translators: 1: own user ID, 2: target user ID, 3: user name
-#: inc/h5videochat.php:5256
+#: inc/h5videochat.php:5298
 #, php-format
 msgid "Can not block own ID %1$s for #%2$s (%3$s)!"
 msgstr ""
 
 #. translators: 1: user ID, 2: user name
-#: inc/h5videochat.php:5280
+#: inc/h5videochat.php:5322
 #, php-format
 msgid "Kicked for 15 minutes: #%1$s (%2$s)"
 msgstr ""
 
 #. translators: 1: user ID, 2: user name
-#: inc/h5videochat.php:5303
+#: inc/h5videochat.php:5345
 #, php-format
 msgid "Participant not found to ban: #%1$s (%2$s)"
 msgstr ""
 
 #. translators: 1: IP address, 2: user ID, 3: user name
-#: inc/h5videochat.php:5314
+#: inc/h5videochat.php:5356
 #, php-format
 msgid "Can not block own IP %1$s for #%2$s (%3$s)"
 msgstr ""
 
 #. translators: 1: own user ID, 2: target user ID, 3: user name
-#: inc/h5videochat.php:5319
+#: inc/h5videochat.php:5361
 #, php-format
 msgid "Can not block own ID %1$s for #%2$s (%3$s)"
 msgstr ""
 
 #. translators: 1: user ID, 2: user name
-#: inc/h5videochat.php:5343
+#: inc/h5videochat.php:5385
 #, php-format
 msgid "Banned for 7 days: #%1$s (%2$s)"
 msgstr ""
 
-#: inc/h5videochat.php:5387
+#: inc/h5videochat.php:5429
 msgid "User not found to display:"
 msgstr ""
 
-#: inc/h5videochat.php:5391
+#: inc/h5videochat.php:5433
 msgid "User is visitor. User needs to login to broadcast camera."
 msgstr ""
 
-#: inc/h5videochat.php:5450
-#: inc/h5videochat.php:5503
-#: inc/h5videochat.php:5558
+#: inc/h5videochat.php:5492
+#: inc/h5videochat.php:5545
+#: inc/h5videochat.php:5600
 msgid "Bad."
 msgstr ""
 
-#: inc/h5videochat.php:5455
-#: inc/h5videochat.php:5508
+#: inc/h5videochat.php:5497
+#: inc/h5videochat.php:5550
 msgid "Invalid file path."
 msgstr ""
 
-#: inc/h5videochat.php:5477
+#: inc/h5videochat.php:5519
 msgid "File not found to display:"
 msgstr ""
 
-#: inc/h5videochat.php:5493
+#: inc/h5videochat.php:5535
 msgid "Only performer can delete files."
 msgstr ""
 
-#: inc/h5videochat.php:5514
+#: inc/h5videochat.php:5556
 msgid "File not found:"
 msgstr ""
 
-#: inc/h5videochat.php:5530
+#: inc/h5videochat.php:5572
 msgid "Only performer or authorized users can upload files."
 msgstr ""
 
-#: inc/h5videochat.php:5575
+#: inc/h5videochat.php:5617
 msgid "New file upload."
 msgstr ""
 
-#: inc/h5videochat.php:5638
+#: inc/h5videochat.php:5680
 msgid "Returned to party start room."
 msgstr ""
 
 #. translators: %s: performer user name
-#: inc/h5videochat.php:5676
+#: inc/h5videochat.php:5718
 #, php-format
 msgid "Performer nexted: %s"
 msgstr ""
 
-#: inc/h5videochat.php:5689
+#: inc/h5videochat.php:5731
 msgid "Moved to a new booth, to match with a new client."
 msgstr ""
 
 #. translators: %s: client user name
-#: inc/h5videochat.php:5697
+#: inc/h5videochat.php:5739
 #, php-format
 msgid "Client nexted: %s"
 msgstr ""
 
-#: inc/h5videochat.php:5730
+#: inc/h5videochat.php:5772
 msgid "Could not create new client session!"
 msgstr ""
 
-#: inc/h5videochat.php:5747
+#: inc/h5videochat.php:5789
 msgid "Moved to a new booth, to match with a new performer."
 msgstr ""
 
-#: inc/h5videochat.php:5751
+#: inc/h5videochat.php:5793
 msgid "No performer match is available. Retry after some time."
 msgstr ""
 
-#: inc/h5videochat.php:5822
+#: inc/h5videochat.php:5864
 msgid "Your party moves with you."
 msgstr ""
 
-#: inc/h5videochat.php:5839
+#: inc/h5videochat.php:5881
 msgid "You can move a different room using Next button again."
 msgstr ""
 
-#: inc/h5videochat.php:5845
+#: inc/h5videochat.php:5887
 msgid "No next room found with current criteria!"
 msgstr ""
 
-#: inc/h5videochat.php:6115
-#: inc/h5videochat.php:6167
-#: inc/h5videochat.php:6192
-#: inc/h5videochat.php:6228
+#: inc/h5videochat.php:6157
+#: inc/h5videochat.php:6209
+#: inc/h5videochat.php:6234
+#: inc/h5videochat.php:6270
 msgid "Only performer"
 msgstr ""
 
-#: inc/h5videochat.php:6207
+#: inc/h5videochat.php:6249
 msgid "Performer marked goal as complete"
 msgstr ""
 
-#: inc/h5videochat.php:6218
-#: inc/h5videochat.php:6247
+#: inc/h5videochat.php:6260
+#: inc/h5videochat.php:6289
 msgid "Goal index not found:"
 msgstr ""
 
-#: inc/h5videochat.php:6271
+#: inc/h5videochat.php:6313
 msgid "Only users can vote!"
 msgstr ""
 
-#: inc/h5videochat.php:6273
+#: inc/h5videochat.php:6315
 msgid "Moderators can not vote!"
 msgstr ""
 
-#: inc/h5videochat.php:6284
+#: inc/h5videochat.php:6326
 msgid "You already voted!"
 msgstr ""
 
-#: inc/h5videochat.php:6317
+#: inc/h5videochat.php:6359
 msgid "Vote for"
 msgstr ""
 
-#: inc/h5videochat.php:6324
+#: inc/h5videochat.php:6366
 msgid "Vote from"
 msgstr ""
 
-#: inc/h5videochat.php:6335
+#: inc/h5videochat.php:6377
 msgid "Only users can tip!"
 msgstr ""
 
-#: inc/h5videochat.php:6338
-#: ppv-live-webcams.php:2713
+#: inc/h5videochat.php:6380
+#: ppv-live-webcams.php:2732
 msgid "Moderators can not tip!"
 msgstr ""
 
-#: inc/h5videochat.php:6340
-#: ppv-live-webcams.php:2716
+#: inc/h5videochat.php:6382
+#: ppv-live-webcams.php:2735
 msgid "Your role is not allowed to donate!"
 msgstr ""
 
-#: inc/h5videochat.php:6350
+#: inc/h5videochat.php:6392
 msgid "Cooldown Required: Already sent tip recently. Try again in few seconds!"
 msgstr ""
 
-#: inc/h5videochat.php:6377
+#: inc/h5videochat.php:6419
 msgid "Invalid tip amount."
 msgstr ""
 
-#: inc/h5videochat.php:6385
+#: inc/h5videochat.php:6427
 msgid "No tip message!"
 msgstr ""
 
 #. translators: 1: tip amount, 2: available balance
-#: inc/h5videochat.php:6406
+#: inc/h5videochat.php:6448
 #, php-format
 msgid "Tip amount (%1$s) greater than available balance (%2$s)! Not processed."
 msgstr ""
 
-#: inc/h5videochat.php:6413
+#: inc/h5videochat.php:6455
 msgid "Tip in"
 msgstr ""
 
-#: inc/h5videochat.php:6435
+#: inc/h5videochat.php:6477
 msgid "checked in"
 msgstr ""
 
-#: inc/h5videochat.php:6444
-#: inc/h5videochat.php:6458
+#: inc/h5videochat.php:6486
+#: inc/h5videochat.php:6500
 msgid "Tip from"
 msgstr ""
 
-#: inc/h5videochat.php:6492
+#: inc/h5videochat.php:6534
 msgid "Completed goal"
 msgstr ""
 
-#: inc/h5videochat.php:6492
+#: inc/h5videochat.php:6534
 msgid "Starting new goal"
 msgstr ""
 
-#: inc/h5videochat.php:6534
+#: inc/h5videochat.php:6576
 msgid "Closed private session."
 msgstr ""
 
-#: inc/h5videochat.php:6537
+#: inc/h5videochat.php:6579
 msgid "You closed private call."
 msgstr ""
 
-#: inc/h5videochat.php:6584
+#: inc/h5videochat.php:6626
 msgid "Action not found, to answer:"
 msgstr ""
 
-#: inc/h5videochat.php:6610
+#: inc/h5videochat.php:6652
 msgid "Accepted private session."
 msgstr ""
 
-#: inc/h5videochat.php:6613
+#: inc/h5videochat.php:6655
 msgid "Started private session."
 msgstr ""
 
-#: inc/h5videochat.php:6649
+#: inc/h5videochat.php:6691
 msgid "Request private session."
 msgstr ""
 
-#: inc/h5videochat.php:6668
+#: inc/h5videochat.php:6710
 #: inc/shortcodes.php:8742
 msgid "You need cost of message in balance to send it."
 msgstr ""
 
-#: inc/h5videochat.php:6676
+#: inc/h5videochat.php:6718
 msgid "You just sent a paid message. Try again after 10s."
 msgstr ""
 
-#: inc/h5videochat.php:6704
+#: inc/h5videochat.php:6746
 #: inc/shortcodes.php:8914
 msgid "Paid Message to"
 msgstr ""
 
-#: inc/h5videochat.php:6781
+#: inc/h5videochat.php:6823
 #: inc/shortcodes.php:9448
 msgid "Paid Message Earning from "
 msgstr ""
 
-#: inc/h5videochat.php:7078
-#: inc/h5videochat.php:7079
+#: inc/h5videochat.php:7120
+#: inc/h5videochat.php:7121
 msgid "Private call was closed."
 msgstr ""
 
-#: inc/h5videochat.php:7107
+#: inc/h5videochat.php:7149
 msgid "Following party to different room."
 msgstr ""
 
-#: inc/h5videochat.php:7133
+#: inc/h5videochat.php:7175
 msgid "Moved to different room with party."
 msgstr ""
 
-#: inc/h5videochat.php:7193
+#: inc/h5videochat.php:7235
 msgid "Error: Negative balance. Can be a result of enabling cache for user requests. Contact site administrator to review and fix balance."
 msgstr ""
 
@@ -1739,7 +1742,7 @@ msgstr ""
 #: inc/shortcodes.php:8494
 #: inc/webcamapp.php:953
 #: inc/webcamapp.php:960
-#: ppv-live-webcams.php:1385
+#: ppv-live-webcams.php:1386
 msgid "No"
 msgstr ""
 
@@ -2258,7 +2261,7 @@ msgstr ""
 #: inc/options.php:12190
 #: inc/shortcodes.php:8486
 #: inc/shortcodes.php:14475
-#: ppv-live-webcams.php:1310
+#: ppv-live-webcams.php:1311
 msgid "Featured"
 msgstr ""
 
@@ -2555,8 +2558,8 @@ msgid "Verification"
 msgstr ""
 
 #: inc/options.php:15535
-#: ppv-live-webcams.php:1311
-#: ppv-live-webcams.php:1428
+#: ppv-live-webcams.php:1312
+#: ppv-live-webcams.php:1429
 msgid "Suspended"
 msgstr ""
 
@@ -2564,7 +2567,7 @@ msgstr ""
 #: inc/shortcodes.php:8494
 #: inc/webcamapp.php:952
 #: inc/webcamapp.php:959
-#: ppv-live-webcams.php:1385
+#: ppv-live-webcams.php:1386
 msgid "Yes"
 msgstr ""
 
@@ -2576,7 +2579,7 @@ msgstr ""
 #: inc/options.php:15536
 #: inc/options.php:15537
 #: inc/options.php:15672
-#: ppv-live-webcams.php:6393
+#: ppv-live-webcams.php:6412
 msgid "Never"
 msgstr ""
 
@@ -3321,7 +3324,7 @@ msgstr ""
 
 #: inc/shortcodes.php:807
 #: inc/shortcodes.php:819
-#: ppv-live-webcams.php:6459
+#: ppv-live-webcams.php:6478
 msgid "Settings"
 msgstr ""
 
@@ -3378,7 +3381,7 @@ msgid "Set Performing Stream:"
 msgstr ""
 
 #: inc/shortcodes.php:1334
-#: ppv-live-webcams.php:2710
+#: ppv-live-webcams.php:2729
 msgid "Invalid request."
 msgstr ""
 
@@ -4057,9 +4060,9 @@ msgstr ""
 
 #: inc/shortcodes.php:4415
 #: inc/shortcodes.php:4417
-#: ppv-live-webcams.php:217
-#: ppv-live-webcams.php:274
-#: ppv-live-webcams.php:960
+#: ppv-live-webcams.php:218
+#: ppv-live-webcams.php:275
+#: ppv-live-webcams.php:961
 msgid "Rooms"
 msgstr ""
 
@@ -4472,7 +4475,7 @@ msgstr ""
 
 #: inc/shortcodes.php:6105
 #: inc/shortcodes.php:8564
-#: ppv-live-webcams.php:309
+#: ppv-live-webcams.php:310
 msgid "Go Live"
 msgstr ""
 
@@ -4587,7 +4590,7 @@ msgstr ""
 #: inc/shortcodes.php:6310
 #: inc/shortcodes.php:6698
 #: inc/shortcodes.php:8567
-#: ppv-live-webcams.php:1358
+#: ppv-live-webcams.php:1359
 msgid "Setup"
 msgstr ""
 
@@ -5062,7 +5065,7 @@ msgstr ""
 
 #: inc/shortcodes.php:8369
 #: inc/shortcodes.php:8370
-#: ppv-live-webcams.php:1357
+#: ppv-live-webcams.php:1358
 msgid "Reports"
 msgstr ""
 
@@ -5518,7 +5521,7 @@ msgid "Your role(s)"
 msgstr ""
 
 #: inc/shortcodes.php:9729
-#: ppv-live-webcams.php:4314
+#: ppv-live-webcams.php:4333
 msgid "Role"
 msgstr ""
 
@@ -6029,7 +6032,7 @@ msgid "Can't load application: Missing room name!"
 msgstr ""
 
 #: inc/shortcodes.php:15113
-#: ppv-live-webcams.php:3330
+#: ppv-live-webcams.php:3349
 msgid "Webcam post not found!"
 msgstr ""
 
@@ -6092,7 +6095,7 @@ msgid "Warning: WebRTC will play directly where possible, depending on settings 
 msgstr ""
 
 #: inc/shortcodes.php:15357
-#: ppv-live-webcams.php:323
+#: ppv-live-webcams.php:324
 msgid "Room Page"
 msgstr ""
 
@@ -6176,12 +6179,12 @@ msgid "Only registered and logged in users can access rooms in paid mode. Requir
 msgstr ""
 
 #: inc/shortcodes.php:15876
-#: ppv-live-webcams.php:2604
+#: ppv-live-webcams.php:2623
 msgid "Free chat daily time limit reached: You can only access paid group rooms today."
 msgstr ""
 
 #: inc/shortcodes.php:15877
-#: ppv-live-webcams.php:2605
+#: ppv-live-webcams.php:2624
 msgid "Free chat daily time limit reached. You get unlimited free chat time if you add a minimum balance."
 msgstr ""
 
@@ -6565,15 +6568,15 @@ msgid "Show setting names"
 msgstr ""
 
 #: inc/streams.php:152
-#: ppv-live-webcams.php:2534
-#: ppv-live-webcams.php:5997
-#: ppv-live-webcams.php:6180
+#: ppv-live-webcams.php:2553
+#: ppv-live-webcams.php:6016
+#: ppv-live-webcams.php:6199
 msgid "This room was suspended."
 msgstr ""
 
 #. translators: %s: banned word found in the room name
 #: inc/streams.php:157
-#: ppv-live-webcams.php:6185
+#: ppv-live-webcams.php:6204
 #, php-format
 msgid "Room name banned (%s)!"
 msgstr ""
@@ -7047,436 +7050,436 @@ msgstr ""
 msgid "Legacy alias [videowhisper_webcam_app] is only used when no other plugin already registered that shortcode."
 msgstr ""
 
-#: ppv-live-webcams.php:204
-#: ppv-live-webcams.php:270
+#: ppv-live-webcams.php:205
+#: ppv-live-webcams.php:271
 msgid "Connect"
 msgstr ""
 
-#: ppv-live-webcams.php:232
-#: ppv-live-webcams.php:278
+#: ppv-live-webcams.php:233
+#: ppv-live-webcams.php:279
 msgid "Video Questions"
 msgstr ""
 
-#: ppv-live-webcams.php:306
+#: ppv-live-webcams.php:307
 msgid "My Conversations"
 msgstr ""
 
-#: ppv-live-webcams.php:327
+#: ppv-live-webcams.php:328
 msgid "My Video Messages"
 msgstr ""
 
-#: ppv-live-webcams.php:330
+#: ppv-live-webcams.php:331
 msgid "Error: Selected webcam room was not found!"
 msgstr ""
 
-#: ppv-live-webcams.php:369
+#: ppv-live-webcams.php:370
 msgid "Login to send questions!"
 msgstr ""
 
-#: ppv-live-webcams.php:398
+#: ppv-live-webcams.php:399
 msgid "User does not have rooms with questions open."
 msgstr ""
 
-#: ppv-live-webcams.php:883
+#: ppv-live-webcams.php:884
 msgid "Videochat Template"
 msgstr ""
 
-#: ppv-live-webcams.php:886
+#: ppv-live-webcams.php:887
 msgid "Full Page (App)"
 msgstr ""
 
-#: ppv-live-webcams.php:887
+#: ppv-live-webcams.php:888
 msgid "Minimal with Theme Header & Footer"
 msgstr ""
 
 #. translators: %s: link to the HTML5 Videochat App settings
-#: ppv-live-webcams.php:891
+#: ppv-live-webcams.php:892
 #, php-format
 msgid "Use content Update button to save changes. Full page app template is recommended for %s."
 msgstr ""
 
 #. translators: %s: link to the HTML5 Videochat App settings
-#: ppv-live-webcams.php:891
+#: ppv-live-webcams.php:892
 msgid "HTML5 Videochat App"
 msgstr ""
 
-#: ppv-live-webcams.php:944
+#: ppv-live-webcams.php:945
 msgctxt "Post Type General Name"
 msgid "Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:945
+#: ppv-live-webcams.php:946
 msgctxt "Post Type Singular Name"
 msgid "Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:947
+#: ppv-live-webcams.php:948
 msgid "Parent Webcam:"
 msgstr ""
 
-#: ppv-live-webcams.php:948
+#: ppv-live-webcams.php:949
 msgid "All Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:949
+#: ppv-live-webcams.php:950
 msgid "View Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:950
+#: ppv-live-webcams.php:951
 msgid "Add New Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:951
+#: ppv-live-webcams.php:952
 msgid "New Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:952
+#: ppv-live-webcams.php:953
 msgid "Edit Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:953
+#: ppv-live-webcams.php:954
 msgid "Update Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:954
+#: ppv-live-webcams.php:955
 msgid "Search Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:955
+#: ppv-live-webcams.php:956
 msgid "No webcams found"
 msgstr ""
 
-#: ppv-live-webcams.php:956
+#: ppv-live-webcams.php:957
 msgid "No webcams found in Trash"
 msgstr ""
 
-#: ppv-live-webcams.php:959
+#: ppv-live-webcams.php:960
 msgid "New room created"
 msgstr ""
 
 #. translators: %1$s: user name, %2$s: room link
-#: ppv-live-webcams.php:962
+#: ppv-live-webcams.php:963
 #, php-format
 msgid "%1$s created a new <a href=\"%2$s\">room</a>"
 msgstr ""
 
 #. translators: %1$s: user name, %2$s: room link, %3$s: site name
-#: ppv-live-webcams.php:964
+#: ppv-live-webcams.php:965
 #, php-format
 msgid "%1$s created a new <a href=\"%2$s\">room</a>, on the site %3$s"
 msgstr ""
 
-#: ppv-live-webcams.php:973
+#: ppv-live-webcams.php:974
 msgid "webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:974
+#: ppv-live-webcams.php:975
 msgid "Live Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:1085
+#: ppv-live-webcams.php:1086
 msgid "Access Forbidden!"
 msgstr ""
 
-#: ppv-live-webcams.php:1134
+#: ppv-live-webcams.php:1135
 msgid "This content is not available in your location!"
 msgstr ""
 
-#: ppv-live-webcams.php:1136
+#: ppv-live-webcams.php:1137
 msgid "This content is restricted for your location but you can access as performer."
 msgstr ""
 
-#: ppv-live-webcams.php:1205
+#: ppv-live-webcams.php:1206
 msgid "This is a paid room. A minimum balance required to access."
 msgstr ""
 
-#: ppv-live-webcams.php:1211
+#: ppv-live-webcams.php:1212
 msgid "This is a paid room. Login is required to access a paid room."
 msgstr ""
 
-#: ppv-live-webcams.php:1303
+#: ppv-live-webcams.php:1304
 msgid "Snapshot"
 msgstr ""
 
-#: ppv-live-webcams.php:1304
+#: ppv-live-webcams.php:1305
 msgid "Last Online"
 msgstr ""
 
-#: ppv-live-webcams.php:1305
+#: ppv-live-webcams.php:1306
 msgid "Custom CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1306
+#: ppv-live-webcams.php:1307
 msgid "Custom Group CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1307
+#: ppv-live-webcams.php:1308
 msgid "Custom Earning Ratio"
 msgstr ""
 
-#: ppv-live-webcams.php:1308
+#: ppv-live-webcams.php:1309
 msgid "Custom Link"
 msgstr ""
 
-#: ppv-live-webcams.php:1429
+#: ppv-live-webcams.php:1430
 msgid "Set 0 to remove suspension or suspension time."
 msgstr ""
 
-#: ppv-live-webcams.php:1434
+#: ppv-live-webcams.php:1435
 msgid "New Custom CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1435
+#: ppv-live-webcams.php:1436
 msgid "Custom cost per minute for private shows. Ex: 0.5"
 msgstr ""
 
-#: ppv-live-webcams.php:1440
+#: ppv-live-webcams.php:1441
 msgid "New Custom Group CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1441
+#: ppv-live-webcams.php:1442
 msgid "Custom cost per minute for group shows. Replaces paid group CPM. Ex: 0.5"
 msgstr ""
 
-#: ppv-live-webcams.php:1446
+#: ppv-live-webcams.php:1447
 msgid "New Custom Earning Ratio"
 msgstr ""
 
-#: ppv-live-webcams.php:1447
+#: ppv-live-webcams.php:1448
 msgid "Fraction earned by performer. Ex: 0.80 Min: 0 Max: 1"
 msgstr ""
 
-#: ppv-live-webcams.php:1452
+#: ppv-live-webcams.php:1453
 msgid "New Featured Level"
 msgstr ""
 
-#: ppv-live-webcams.php:1453
+#: ppv-live-webcams.php:1454
 msgid "Higher featured show first in listings. Ex: 1 Default: 0 (not featured)"
 msgstr ""
 
-#: ppv-live-webcams.php:1458
+#: ppv-live-webcams.php:1459
 msgid "New Custom Room Link"
 msgstr ""
 
-#: ppv-live-webcams.php:1459
+#: ppv-live-webcams.php:1460
 msgid "Define a custom link for room Enter button in listings."
 msgstr ""
 
-#: ppv-live-webcams.php:1880
+#: ppv-live-webcams.php:1881
 msgid "Broadcaster session missing or closed."
 msgstr ""
 
-#: ppv-live-webcams.php:1974
-#: ppv-live-webcams.php:2040
+#: ppv-live-webcams.php:1975
+#: ppv-live-webcams.php:2041
 msgid "No session found to end!"
 msgstr ""
 
 #. translators: 1: minimum extra balance required, 2: session cost, 3: balance
-#: ppv-live-webcams.php:2014
+#: ppv-live-webcams.php:2015
 #, php-format
 msgid "Not enough funds left for performer to continue session. Minimum extra required: %1$s Session Cost: %2$s Balance: %3$s"
 msgstr ""
 
-#: ppv-live-webcams.php:2082
+#: ppv-live-webcams.php:2083
 msgid "Not enough funds left for client to continue session. Minimum required: "
 msgstr ""
 
-#: ppv-live-webcams.php:2106
+#: ppv-live-webcams.php:2107
 msgid "Session was already ended."
 msgstr ""
 
-#: ppv-live-webcams.php:2707
+#: ppv-live-webcams.php:2726
 msgid "Login is required to access balance and tip!"
 msgstr ""
 
-#: ppv-live-webcams.php:2722
+#: ppv-live-webcams.php:2741
 msgid "Already sent tip recently!"
 msgstr ""
 
-#: ppv-live-webcams.php:2738
+#: ppv-live-webcams.php:2757
 msgid "No message!"
 msgstr ""
 
-#: ppv-live-webcams.php:2741
+#: ppv-live-webcams.php:2760
 msgid "Invalid tip amount!"
 msgstr ""
 
-#: ppv-live-webcams.php:2822
+#: ppv-live-webcams.php:2841
 msgid "Tip amount greater than balance!"
 msgstr ""
 
 #. translators: 1: link to room, 2: tip message
-#: ppv-live-webcams.php:2830
+#: ppv-live-webcams.php:2849
 #, php-format
 msgid "Tip for %1$s. (%2$s)"
 msgstr ""
 
 #. translators: 1: user name, 2: tip message
-#: ppv-live-webcams.php:2836
+#: ppv-live-webcams.php:2855
 #, php-format
 msgid "Tip from %1$s (%2$s)"
 msgstr ""
 
-#: ppv-live-webcams.php:2882
+#: ppv-live-webcams.php:2901
 msgid "You are not logged in!"
 msgstr ""
 
 #. translators: 1: stream name, 2: video stream, 3: video path
-#: ppv-live-webcams.php:3298
+#: ppv-live-webcams.php:3317
 #, php-format
 msgid "Video missing for %1$s - Stream: %2$s Path: %3$s"
 msgstr ""
 
 #. translators: %s: stream name
-#: ppv-live-webcams.php:3310
+#: ppv-live-webcams.php:3329
 #, php-format
 msgid "No videos found for %s : playlist will not be added."
 msgstr ""
 
-#: ppv-live-webcams.php:3324
+#: ppv-live-webcams.php:3343
 msgid "No webcam post ID provided!"
 msgstr ""
 
-#: ppv-live-webcams.php:3338
+#: ppv-live-webcams.php:3357
 msgid "Access to playlist not permitted (different room owner)!"
 msgstr ""
 
 #. translators: %s: schedule ID
-#: ppv-live-webcams.php:3447
-#: ppv-live-webcams.php:3518
-#: ppv-live-webcams.php:3549
+#: ppv-live-webcams.php:3466
+#: ppv-live-webcams.php:3537
+#: ppv-live-webcams.php:3568
 #, php-format
 msgid "Schedule %s not found!"
 msgstr ""
 
 #. translators: %s: video post type
-#: ppv-live-webcams.php:3632
+#: ppv-live-webcams.php:3651
 #, php-format
 msgid "No video posts (type:%s) found for current user. Add some videos first!"
 msgstr ""
 
-#: ppv-live-webcams.php:3727
+#: ppv-live-webcams.php:3746
 msgid "Action not supported!"
 msgstr ""
 
-#: ppv-live-webcams.php:4033
+#: ppv-live-webcams.php:4052
 msgid "You Were Disconnected from Chat Room"
 msgstr ""
 
-#: ppv-live-webcams.php:4036
+#: ppv-live-webcams.php:4055
 msgid "You have been disconnected from server."
 msgstr ""
 
-#: ppv-live-webcams.php:4037
+#: ppv-live-webcams.php:4056
 msgid "Free daily time limit reached: Check paid rooms!"
 msgstr ""
 
-#: ppv-live-webcams.php:4038
+#: ppv-live-webcams.php:4057
 msgid "Free daily visitor time limit reached: Register for more!"
 msgstr ""
 
-#: ppv-live-webcams.php:4645
+#: ppv-live-webcams.php:4664
 msgid "Transfer to Active Balance"
 msgstr ""
 
-#: ppv-live-webcams.php:4645
-#: ppv-live-webcams.php:4649
+#: ppv-live-webcams.php:4664
+#: ppv-live-webcams.php:4668
 msgid "Transfer to"
 msgstr ""
 
-#: ppv-live-webcams.php:4649
+#: ppv-live-webcams.php:4668
 msgid "Transfer to Secondary Balance"
 msgstr ""
 
-#: ppv-live-webcams.php:4655
+#: ppv-live-webcams.php:4674
 msgid "Transferred to active balance."
 msgstr ""
 
-#: ppv-live-webcams.php:4661
+#: ppv-live-webcams.php:4680
 msgid "Transferred to secondary balance."
 msgstr ""
 
 #. translators: 1: source wallet, 2: destination wallet
-#: ppv-live-webcams.php:4714
+#: ppv-live-webcams.php:4733
 #, php-format
 msgid "Wallet balance transfer from %1$s to %2$s."
 msgstr ""
 
-#: ppv-live-webcams.php:5220
+#: ppv-live-webcams.php:5239
 msgid "PPM group"
 msgstr ""
 
-#: ppv-live-webcams.php:5220
+#: ppv-live-webcams.php:5239
 msgid "session in"
 msgstr ""
 
-#: ppv-live-webcams.php:5226
+#: ppv-live-webcams.php:5245
 msgid "Earning from PPM group"
 msgstr ""
 
-#: ppv-live-webcams.php:5226
+#: ppv-live-webcams.php:5245
 msgid " session with "
 msgstr ""
 
 #. translators: 1: session ID, 2: link to performer room, 3: session ID, 4: time stamp
-#: ppv-live-webcams.php:5341
+#: ppv-live-webcams.php:5360
 #, php-format
 msgid "PPM private session #%1$s with %2$s  #%3$s %4$s"
 msgstr ""
 
-#: ppv-live-webcams.php:5346
+#: ppv-live-webcams.php:5365
 msgid "Earning from PPM private session:"
 msgstr ""
 
-#: ppv-live-webcams.php:5351
+#: ppv-live-webcams.php:5370
 msgid "Performer cost for PPM private session:"
 msgstr ""
 
-#: ppv-live-webcams.php:5932
+#: ppv-live-webcams.php:5951
 msgid "WebRTC is disabled."
 msgstr ""
 
-#: ppv-live-webcams.php:5961
+#: ppv-live-webcams.php:5980
 msgid "No channel ID."
 msgstr ""
 
-#: ppv-live-webcams.php:5989
+#: ppv-live-webcams.php:6008
 msgid "WebRTC broadcast key mismatch."
 msgstr ""
 
-#: ppv-live-webcams.php:5993
+#: ppv-live-webcams.php:6012
 msgid "Channel post not found."
 msgstr ""
 
 #. translators: %s: banned word found in the room name
-#: ppv-live-webcams.php:6002
+#: ppv-live-webcams.php:6021
 #, php-format
 msgid "Room banned (%s)!"
 msgstr ""
 
 #. translators: 1: user name, 2: banned word
-#: ppv-live-webcams.php:6120
+#: ppv-live-webcams.php:6139
 #, php-format
 msgid "Name banned (%1$s,%2$s)!"
 msgstr ""
 
-#: ppv-live-webcams.php:6134
+#: ppv-live-webcams.php:6153
 msgid "FFMPEG timeout."
 msgstr ""
 
-#: ppv-live-webcams.php:6493
+#: ppv-live-webcams.php:6512
 msgid "User not found by email or login: "
 msgstr ""
 
-#: ppv-live-webcams.php:6501
+#: ppv-live-webcams.php:6520
 msgid "User not found by ID: "
 msgstr ""
 
-#: ppv-live-webcams.php:6524
+#: ppv-live-webcams.php:6543
 msgid "Studio not found: "
 msgstr ""
 
-#: ppv-live-webcams.php:6685
+#: ppv-live-webcams.php:6704
 msgid "RTMP access using room"
 msgstr ""
 

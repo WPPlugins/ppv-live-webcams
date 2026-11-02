@@ -8,13 +8,16 @@ Donate link: https://consult.videowhisper.com
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Tags: videochat, webcam, pay per minute, video call, pay per view
-Requires at least: 5.7
+Requires at least: 6.9
+Requires PHP: 8.2
 Tested up to: 7.1
 Stable tag: trunk
 
 Launch a PPV live webcam platform with real-time interaction and robust monetization for performers.
 
 == Description ==
+
+For guest visitors, the plugin sets an essential HttpOnly browser-session cookie on frontend visits to protect HTML5 videochat sessions. It expires when the browser session ends; starting or resuming a guest videochat requires cookies.
 
 Transform your WordPress site into a thriving pay-per-view (PPV) video chat service with the PPV Live Webcams plugin. This comprehensive solution allows performers from various sectors—be it education, counseling, or entertainment—to monetize their skills through live streaming, private consultations, and media sales. Designed for seamless operation across devices, this plugin integrates cutting-edge technologies like HTML5 WebRTC/HLS for an optimal user experience without the need for additional downloads.
 
@@ -227,6 +230,10 @@ The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), Germa
 **Translation disclaimer:** translations are provided as is. They were created with machine assistance and may contain inaccuracies, so please review them for accuracy before relying on them for your audience. Corrections and new languages are welcome through the support channels.
 
 == Changelog ==
+
+= 7.5.18 =
+* Security: protect guest videochat sessions with a browser-held session cookie, restrict participant metadata and bind room activity to the validated session. Existing guest sessions need to reload.
+* Platform: requires WordPress 6.9 or newer and PHP 8.2 or newer.
 
 = 7.5.17 =
 * Translations: make frontend, AJAX/REST, room, listing, dashboard, requirements and consent texts translatable (full sentences, numbered placeholders, plural-aware durations and counts) and refresh the outdated catalogs with translations in 11 languages: Romanian, Spanish, German, French, Brazilian Portuguese, Japanese, Italian, Dutch, Polish, Turkish and Arabic (machine-assisted; WordPress.org language packs take precedence).
