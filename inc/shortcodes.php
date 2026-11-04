@@ -10971,6 +10971,12 @@ HTMLCODE;
 	}
 
 
+	/** Encode a URL inside a single-quoted JavaScript string in an HTML attribute. */
+	private static function listing_js_url_fragment( $url ) {
+		$json = wp_json_encode( (string) $url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+		return esc_attr( substr( $json, 1, -1 ) );
+	}
+
 	static function videowhisper_webcams( $atts ) {
 		$options = get_option( 'VWliveWebcamsOptions' );
 		$raw_atts = is_array( $atts ) ? $atts : array();
@@ -11013,7 +11019,8 @@ HTMLCODE;
 		);
 		$atts = array_map('esc_attr', $atts);
 
-		$id = sanitize_text_field( $atts['id'] );
+		// This suffix is interpolated into JavaScript identifiers, not just HTML.
+		$id = preg_replace( '/[^A-Za-z0-9_]/', '', (string) $atts['id'] );
 		if ( ! $id ) {
 			$id = 1; // uniqid();
 		}
@@ -11037,14 +11044,21 @@ HTMLCODE;
 		self::enqueueUI();
 
 		// ajax url
-		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_cams&cfg=' . $listings_config_version . '&pp=' . $atts['perpage'] . '&pr=' . $atts['perrow'] . '&ob=' . $atts['order_by'] . '&cat=' . $atts['category_id'] . '&st=' . $atts['pstatus'] . '&lt=' . $atts['lovense'] . '&sc=' . $atts['select_category'] . '&sf=' . $atts['select_filters']  . '&so=' . $atts['select_order'] . '&ss=' . $atts['select_status'] . '&sp=' . $atts['select_page'] . '&sl=' . $atts['select_layout'] . '&sn=' . $atts['select_name'] . '&sg=' . $atts['select_tags'] . '&ic=' . intval( $atts['include_css'] ) . '&id=' . esc_attr( $id ) . '&tags=' . urlencode( $atts['tags'] ) . '&name=' . urlencode( $atts['name'] );
+		$ajaxurl = admin_url( 'admin-ajax.php' ) . '?' . http_build_query( array(
+			'action' => 'vmls_cams', 'cfg' => $listings_config_version, 'pp' => $atts['perpage'], 'pr' => $atts['perrow'],
+			'ob' => $atts['order_by'], 'cat' => $atts['category_id'], 'st' => $atts['pstatus'], 'lt' => $atts['lovense'],
+			'sc' => $atts['select_category'], 'sf' => $atts['select_filters'], 'so' => $atts['select_order'],
+			'ss' => $atts['select_status'], 'sp' => $atts['select_page'], 'sl' => $atts['select_layout'],
+			'sn' => $atts['select_name'], 'sg' => $atts['select_tags'], 'ic' => intval( $atts['include_css'] ),
+			'id' => $id, 'tags' => $atts['tags'], 'name' => $atts['name'],
+		), '', '&', PHP_QUERY_RFC3986 );
 
 		if ( $explicit_menu ) {
-			$ajaxurl .= '&menu=' . $atts['menu'];
+			$ajaxurl .= '&menu=' . rawurlencode( $atts['menu'] );
 		}
 
 		if ( $explicit_layout ) {
-			$ajaxurl .= '&layout=' . $atts['layout'];
+			$ajaxurl .= '&layout=' . rawurlencode( $atts['layout'] );
 		}
 
 		if ( $atts['studio_id'] ) {
@@ -11056,7 +11070,7 @@ HTMLCODE;
 		}
 
 		if ( $atts['ban'] ) {
-			$ajaxurl .= '&ban=' . $atts['ban'];
+			$ajaxurl .= '&ban=' . intval( $atts['ban'] );
 		}
 
 				// custom profile filters
@@ -11085,6 +11099,7 @@ HTMLCODE;
 				if ( ! empty( $saved_params['action'] ) ) {
 					$saved_params['cfg'] = $listings_config_version;
 					$saved_params['ic'] = intval( $atts['include_css'] );
+					$saved_params['id'] = $id;
 					if ( ! $explicit_menu ) {
 						unset( $saved_params['menu'] );
 					}
@@ -11112,10 +11127,11 @@ HTMLCODE;
 		$jsApplySkin      = wp_json_encode( __( 'Apply', 'ppv-live-webcams' ) );
 		$jsPreviewNotice  = wp_json_encode( __( 'This browser-local preview expires after 24 hours and returns to current site defaults.', 'ppv-live-webcams' ) );
 
+		$ajaxurl_json = wp_json_encode( $ajaxurl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 		$htmlCode .= <<<HTMLCODE
 <PRE style="display: none">
 <SCRIPT>
-var aurl$id = '$ajaxurl';
+var aurl$id = $ajaxurl_json;
 var \$j = jQuery.noConflict();
 var loader$id;
 
@@ -11319,7 +11335,7 @@ HTMLCODE;
 		$debugMode = $options['debugMode'];
 
 		// widget id, to avoid duplicate function names if using multiple on same page
-		$id = sanitize_file_name( $_GET['id'] ?? '' );
+		$id = isset( $_GET['id'] ) && is_string( $_GET['id'] ) ? preg_replace( '/[^A-Za-z0-9_]/', '', wp_unslash( $_GET['id'] ) ) : '';
 
 		// pagination
 		$perPage = intval( $_GET['pp'] ?? 0 );
@@ -11405,7 +11421,7 @@ HTMLCODE;
 		// thumbs dir
 		$dir = $options['uploadsPath'] . '/_thumbs';
 
-		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_cams&cfg=' . $listings_config_version . '&menu=' . $menu . '&pp=' . $perPage . '&pr=' . $perRow . '&ss=' . $selectStatus . '&sc=' . $selectCategory . '&so=' . $selectOrder . '&sn=' . $selectName . '&sg=' . $selectTags . '&sp=' . $selectPage . '&sl=' . $selectLayout . '&ic=' . $include_css . '&id=' . esc_attr( $id ) . '&tags=' . urlencode( $tags ) . '&name=' . urlencode( $name ) . '&sf=' . $selectFilters;
+		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_cams&cfg=' . $listings_config_version . '&menu=' . rawurlencode( $menu ) . '&pp=' . $perPage . '&pr=' . $perRow . '&ss=' . $selectStatus . '&sc=' . $selectCategory . '&so=' . $selectOrder . '&sn=' . $selectName . '&sg=' . $selectTags . '&sp=' . $selectPage . '&sl=' . $selectLayout . '&ic=' . $include_css . '&id=' . esc_attr( $id ) . '&tags=' . urlencode( $tags ) . '&name=' . urlencode( $name ) . '&sf=' . $selectFilters;
 
 		if ( $studio_id ) {
 			$ajaxurl .= '&studio_id=' . $studio_id;
@@ -11430,17 +11446,17 @@ if ($json)
 		$json_fields[] = 'vwf_' . $fieldName ;
 	}
 }
-		//$ajaxURLpag   = $ajaxurl . '&p=' . $page . '&layout=' . $layout. '&st=' . $pstatus;
-		$ajaxURLord   = $ajaxurl . '&cat=' . $category . '&layout=' . $layout . '&st=' . $pstatus . '&lt=' . $ptoy; //order by
-		$ajaxURLcat   = $ajaxurl . '&ob=' . $order_by . '&layout=' . $layout . '&st=' . $pstatus. '&lt=' . $ptoy; // category select
-		$ajaxURLstat = $ajaxurl . '&cat=' . $category . '&ob=' . $order_by . '&layout=' . $layout. '&lt=' . $ptoy; // status select
-		$ajaxURLtoy = $ajaxurl . '&cat=' . $category . '&ob=' . $order_by . '&layout=' . $layout . '&st=' . $pstatus; // status toy
+		//$ajaxURLpag   = $ajaxurl . '&p=' . $page . '&layout=' . rawurlencode( $layout ). '&st=' . rawurlencode( $pstatus );
+		$ajaxURLord   = $ajaxurl . '&cat=' . $category . '&layout=' . rawurlencode( $layout ) . '&st=' . rawurlencode( $pstatus ) . '&lt=' . rawurlencode( $ptoy ); //order by
+		$ajaxURLcat   = $ajaxurl . '&ob=' . rawurlencode( $order_by ) . '&layout=' . rawurlencode( $layout ) . '&st=' . rawurlencode( $pstatus ). '&lt=' . rawurlencode( $ptoy ); // category select
+		$ajaxURLstat = $ajaxurl . '&cat=' . $category . '&ob=' . rawurlencode( $order_by ) . '&layout=' . rawurlencode( $layout ). '&lt=' . rawurlencode( $ptoy ); // status select
+		$ajaxURLtoy = $ajaxurl . '&cat=' . $category . '&ob=' . rawurlencode( $order_by ) . '&layout=' . rawurlencode( $layout ) . '&st=' . rawurlencode( $pstatus ); // status toy
 
-		$ajaxURLlay = $ajaxurl . '&cat=' . $category . '&ob=' . $order_by . '&p=' . $page. '&st=' . $pstatus . '&lt=' . $ptoy; // layout select
+		$ajaxURLlay = $ajaxurl . '&cat=' . $category . '&ob=' . rawurlencode( $order_by ) . '&p=' . $page. '&st=' . rawurlencode( $pstatus ) . '&lt=' . rawurlencode( $ptoy ); // layout select
 
 
 
-		$ajaxURLall = $ajaxurl . '&cat=' . $category . '&ob=' . $order_by . '&layout=' . $layout . '&st=' . $pstatus. '&lt=' . $ptoy; // all persist: reload, page, search
+		$ajaxURLall = $ajaxurl . '&cat=' . $category . '&ob=' . rawurlencode( $order_by ) . '&layout=' . rawurlencode( $layout ) . '&st=' . rawurlencode( $pstatus ). '&lt=' . rawurlencode( $ptoy ); // all persist: reload, page, search
 
 		// $htmlCode .= '<div class="videowhisperListOptions">';
 
@@ -13243,11 +13259,11 @@ CSS;
   <div class="' . ( $category ? 'active' : '' ) . ' content">
   <div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' vertical menu small">
   ';
-				echo '  <a class="' . ( $category == 0 ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLcat ) . '&cat=0\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Loading category', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'All Categories', 'ppv-live-webcams' ) . '</a> ';
+				echo '  <a class="' . ( $category == 0 ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLcat ) . '&cat=0\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Loading category', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'All Categories', 'ppv-live-webcams' ) . '</a> ';
 
 				$categories = get_categories( array( 'taxonomy' => 'category' ) );
 				foreach ( $categories as $cat ) {
-					echo '  <a class="' . ( $category == $cat->term_id ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_html( $ajaxURLcat ) . '&cat=' . esc_attr( $cat->term_id ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Loading category', 'ppv-live-webcams' ) . '...</div>\')">' . esc_html( $cat->name ) . '</a> ';
+					echo '  <a class="' . ( $category == $cat->term_id ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLcat ) . '&cat=' . esc_attr( $cat->term_id ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Loading category', 'ppv-live-webcams' ) . '...</div>\')">' . esc_html( $cat->name ) . '</a> ';
 				}
 
 				echo '</div>
@@ -13269,19 +13285,19 @@ CSS;
   <div class="' . ( $pstatus != '' ? 'active' : '' ) . ' content">
   <div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' vertical menu small">
 
-  <a class="' . ( $pstatus == '' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'All', __( 'All', 'ppv-live-webcams' ), $options )) . '</a>
+  <a class="' . ( $pstatus == '' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'All', __( 'All', 'ppv-live-webcams' ), $options )) . '</a>
 
-  <a class="' . ( $pstatus == 'online' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=online\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Online', __( 'Online', 'ppv-live-webcams' ), $options )) . '</a>
-  <a class="' . ( $pstatus == 'public' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=public\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Available', __( 'Online, Available', 'ppv-live-webcams' ), $options )) . '</a>
+  <a class="' . ( $pstatus == 'online' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=online\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Online', __( 'Online', 'ppv-live-webcams' ), $options )) . '</a>
+  <a class="' . ( $pstatus == 'public' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=public\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Available', __( 'Online, Available', 'ppv-live-webcams' ), $options )) . '</a>
 
-  <a class="' . ( $pstatus == 'paid' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=paid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Paid', __( 'All, Paid', 'ppv-live-webcams' ), $options )) . '</a>
-  <a class="' . ( $pstatus == 'free' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=free\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Free', __( 'All, Free', 'ppv-live-webcams' ), $options )) . '</a>
+  <a class="' . ( $pstatus == 'paid' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=paid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Paid', __( 'All, Paid', 'ppv-live-webcams' ), $options )) . '</a>
+  <a class="' . ( $pstatus == 'free' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=free\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Free', __( 'All, Free', 'ppv-live-webcams' ), $options )) . '</a>
 
-  <a class="' . ( $pstatus == 'available_paid' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=available_paid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Available Paid', __( 'Available, Paid', 'ppv-live-webcams' ), $options )) . '</a>
-  <a class="' . ( $pstatus == 'available_free' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=available_free\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Available Free', __( 'Available, Free', 'ppv-live-webcams' ), $options )) . '</a>
+  <a class="' . ( $pstatus == 'available_paid' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=available_paid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Available Paid', __( 'Available, Paid', 'ppv-live-webcams' ), $options )) . '</a>
+  <a class="' . ( $pstatus == 'available_free' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=available_free\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Available Free', __( 'Available, Free', 'ppv-live-webcams' ), $options )) . '</a>
 
-  <a class="' . ( $pstatus == 'private' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=private\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'In Private', __( 'Online, In Private', 'ppv-live-webcams' ), $options )) . '</a>
-  <a class="' . ( $pstatus == 'offline' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=offline\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Offline', __( 'Offline', 'ppv-live-webcams' ), $options )) . '</a>
+  <a class="' . ( $pstatus == 'private' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=private\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'In Private', __( 'Online, In Private', 'ppv-live-webcams' ), $options )) . '</a>
+  <a class="' . ( $pstatus == 'offline' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=offline\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . esc_attr(self::label( 'Offline', __( 'Offline', 'ppv-live-webcams' ), $options )) . '</a>
 
 </div>
 
@@ -13300,11 +13316,11 @@ CSS;
   <div class="' . ( $ptoy != '' ? 'active' : '' ) . ' content">
   <div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' vertical menu small">
 
-  <a class="' . ( $ptoy == '' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLtoy) . '&lt=\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'Any', 'ppv-live-webcams' ) . '</a>
+  <a class="' . ( $ptoy == '' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLtoy ) . '&lt=\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'Any', 'ppv-live-webcams' ) . '</a>
 
-  <a class="' . ( $ptoy == '1' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLtoy) . '&lt=1\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'Available', 'ppv-live-webcams' ) . '</a>
+  <a class="' . ( $ptoy == '1' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLtoy ) . '&lt=1\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'Available', 'ppv-live-webcams' ) . '</a>
 
-  <a class="' . ( $ptoy == '0' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLtoy) . '&lt=0\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'Not Available', 'ppv-live-webcams' ) . '</a>
+  <a class="' . ( $ptoy == '0' ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLtoy ) . '&lt=0\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Updating listings, please wait', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'Not Available', 'ppv-live-webcams' ) . '</a>
   </div>
 
   </div>
@@ -13346,7 +13362,7 @@ CSS;
   ';
 
 				foreach ( $optionsOrders as $key => $value ) {
-					echo '  <a class="' . ( $order_by == $key ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLord ) . '&ob=' . esc_attr( $key ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Ordering Rooms', 'ppv-live-webcams' ) . '...</div>\')">' . esc_html( $value ) . '</a> ';
+					echo '  <a class="' . ( $order_by == $key ? 'active' : '' ) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLord ) . '&ob=' . esc_attr( $key ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Ordering Rooms', 'ppv-live-webcams' ) . '...</div>\')">' . esc_html( $value ) . '</a> ';
 				}
 
 				echo '</div>
@@ -13451,7 +13467,7 @@ CSS;
   <div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' vertical menu small">
   ';
 
-					echo '  <a class="' . ( $active ? '' : 'active') . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . add_query_arg( $fieldMeta, $emptyValue, $ajaxURLall ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Filtering Rooms', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'Any', 'ppv-live-webcams' ) .' <i class="window close outline icon small"></i></a> ';
+					echo '  <a class="' . ( $active ? '' : 'active') . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( add_query_arg( $fieldMeta, $emptyValue, $ajaxURLall ) ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Filtering Rooms', 'ppv-live-webcams' ) . '...</div>\')">' . __( 'Any', 'ppv-live-webcams' ) .' <i class="window close outline icon small"></i></a> ';
 
 					//echo json_encode($fieldValue);
 
@@ -13479,7 +13495,7 @@ CSS;
 							$active = $fieldValue == $fieldOption ? 'active' : '';
 						}
 
-						echo '  <a class="' . esc_attr($active) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $urlQuery ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Filtering Rooms', 'ppv-live-webcams' ) . '...</div>\')">' . esc_html( $fieldOption ) . ' '. ( $active ? '<i class="check icon tiny"></i>' : '' ). '</a> ';
+						echo '  <a class="' . esc_attr($active) . ' item" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $urlQuery ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __( 'Filtering Rooms', 'ppv-live-webcams' ) . '...</div>\')">' . esc_html( $fieldOption ) . ' '. ( $active ? '<i class="check icon tiny"></i>' : '' ). '</a> ';
 					}
 
 					echo '</div>
@@ -13512,12 +13528,12 @@ if (!$json)
 
 		if ( $selectCategory && ! $menu ) {
 			echo '<div class="field">' . wp_dropdown_categories( 'echo=0&name=category' . esc_attr( $id ) . '&hide_empty=1&class=ui+dropdown+fluid+v-select&show_option_all=' . esc_attr(self::label( 'All Categories', __( 'All Categories', 'ppv-live-webcams' ), $options )) . '&selected=' . $category ) . '</div>';
-			echo '<script>var category' . esc_attr( $id ) . ' = document.getElementById("category' . esc_attr( $id ) . '"); category' . esc_attr( $id ) . '.onchange = function(){aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLcat ) . '&cat=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading category...', 'ppv-live-webcams' ) ) . '</div>\')}
+			echo '<script>var category' . $id . ' = document.getElementById(' . wp_json_encode( 'category' . $id, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '); category' . $id . '.onchange = function(){aurl' . $id . '=' . wp_json_encode( $ajaxURLcat . '&cat=', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '+ encodeURIComponent(this.value); loadWebcams' . $id . '(' . wp_json_encode( '<div class="ui active inline text large loader">' . __( 'Loading category...', 'ppv-live-webcams' ) . '</div>', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ')}
 			</script>';
 		}
 
 		if ( $selectStatus && ! $menu ) {
-			echo '<div class="field"><select class="ui dropdown v-select fluid" id="pstatus' . esc_attr( $id ) . '" name="pstatus' . esc_attr( $id ) . '" onchange="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&st=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
+			echo '<div class="field"><select class="ui dropdown v-select fluid" id="pstatus' . esc_attr( $id ) . '" name="pstatus' . esc_attr( $id ) . '" onchange="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
 
 			echo '<option value="all"' . ( $pstatus == '' ? ' selected' : '' ) . '>' . esc_attr(self::label( 'All', __( 'All', 'ppv-live-webcams' ), $options )) . '</option>';
 
@@ -13543,7 +13559,7 @@ if (!$json)
 
 		if ( $selectOrder && ! $menu ) {
 
-			echo '<div class="field"><select class="ui dropdown v-select fluid" id="order_by' . esc_attr( $id ) . '" name="order_by' . esc_attr( $id ) . '" onchange="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLord ) . '&ob=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Ordering webcams...', 'ppv-live-webcams' ) ) . '</div>\')">';
+			echo '<div class="field"><select class="ui dropdown v-select fluid" id="order_by' . esc_attr( $id ) . '" name="order_by' . esc_attr( $id ) . '" onchange="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLord ) . '&ob=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Ordering webcams...', 'ppv-live-webcams' ) ) . '</div>\')">';
 			echo '<option value="">' . __( 'Order By', 'ppv-live-webcams' ) . ':</option>';
 
 			echo '<option value="default"' . ( $order_by == 'default' ? ' selected' : '' ) . '>' . __( 'Default Order', 'ppv-live-webcams' ) . '</option>';
@@ -13658,7 +13674,7 @@ if (!$json)
 
 								if ($options['languageFilters'] ?? false)
 								{
-								echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '" name="' . esc_attr($fieldMeta) . esc_attr($id) . '[]" onchange="aurl' . esc_attr($id) . '=\'' . esc_url( remove_query_arg($fieldMeta, $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
+								echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '" name="' . esc_attr($fieldMeta) . esc_attr($id) . '[]" onchange="aurl' . esc_attr($id) . '=\'' . self::listing_js_url_fragment( remove_query_arg($fieldMeta, $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
 
 								echo '<option value="">' . esc_html($field) . '</div>';
 								echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-webcams' ), $options )) . '</option>';
@@ -13688,7 +13704,7 @@ if (!$json)
 									}
 
 										// Continent Dropdown
-										echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '_continent" name="' . esc_attr($fieldMeta) . esc_attr($id) . '_continent[]" onchange="aurl' . esc_attr($id) . '=\'' . esc_url( remove_query_arg($fieldMeta . '_continent', $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '_continent[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '_continent\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
+										echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '_continent" name="' . esc_attr($fieldMeta) . esc_attr($id) . '_continent[]" onchange="aurl' . esc_attr($id) . '=\'' . self::listing_js_url_fragment( remove_query_arg($fieldMeta . '_continent', $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '_continent[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '_continent\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
 
 										echo '<option value="">' . esc_html__( 'Continent', 'ppv-live-webcams' ) . ' ' . esc_html($field) . '</option>';
 										echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-webcams' ), $options )) . '</option>';
@@ -13701,7 +13717,7 @@ if (!$json)
 										echo '</select></div>';
 
 										// Country Dropdown
-										echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '_country" name="' . esc_attr($fieldMeta) . esc_attr($id) . '_country[]" onchange="aurl' . esc_attr($id) . '=\'' . esc_url( remove_query_arg($fieldMeta . '_country', $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '_country[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '_country\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
+										echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '_country" name="' . esc_attr($fieldMeta) . esc_attr($id) . '_country[]" onchange="aurl' . esc_attr($id) . '=\'' . self::listing_js_url_fragment( remove_query_arg($fieldMeta . '_country', $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '_country[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '_country\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
 
 										echo '<option value="">' . esc_html__( 'Country', 'ppv-live-webcams' ) . ' ' . esc_html($field) . '</option>';
 										echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-webcams' ), $options )) . '</option>';
@@ -13717,7 +13733,7 @@ if (!$json)
 
 										if ($options['locationFilters'] != 2)
 										{
-										echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '_region" name="' . esc_attr($fieldMeta) . esc_attr($id) . '_region[]" onchange="aurl' . esc_attr($id) . '=\'' . esc_url( remove_query_arg($fieldMeta . '_region', $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '_region[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '_region\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '</div>\')">';
+										echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '_region" name="' . esc_attr($fieldMeta) . esc_attr($id) . '_region[]" onchange="aurl' . esc_attr($id) . '=\'' . self::listing_js_url_fragment( remove_query_arg($fieldMeta . '_region', $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '_region[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '_region\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '</div>\')">';
 
 										echo '<option value="">' . esc_html__( 'Region', 'ppv-live-webcams' ) . ' ' . esc_html($field) . '</option>';
 										echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-webcams' ), $options )) . '</option>';
@@ -13813,7 +13829,7 @@ if (!$json)
 
 //echo json_encode($fieldValue);
 
-echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '" name="' . esc_attr($fieldMeta) . esc_attr($id) . '[]" onchange="aurl' . esc_attr($id) . '=\'' . esc_url( remove_query_arg($fieldMeta, $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
+echo '<div class="field"><select multiple class="ui dropdown multiple search v-select fluid" id="' . esc_attr($fieldMeta) . esc_attr($id) . '" name="' . esc_attr($fieldMeta) . esc_attr($id) . '[]" onchange="aurl' . esc_attr($id) . '=\'' . self::listing_js_url_fragment( remove_query_arg($fieldMeta, $ajaxURLall) ) . '&\' + jQuery.param({\'' . esc_js($fieldMeta . '[]') . '\': jQuery(\'#' . esc_js($fieldMeta) . esc_attr($id) . '\').val() }); loadWebcams' . esc_attr($id) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
 
 echo '<option value="">' . esc_attr($field). '</option>';
 
@@ -13857,8 +13873,8 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 			}
 
 			// search button
-			echo '<div class="field"><button class="ui ' . esc_attr( $options['interfaceClass'] ) . ' icon button videowhisperFilterButton" data-tooltip="' . esc_attr__( 'Search', 'ppv-live-webcams' ) . '" type="button" name="button" id="submit" value="' . __( 'Search', 'ppv-live-webcams' ) . '" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLstat) . '&tags=\' + document.getElementById(\'tags\').value +\'&name=\' + document.getElementById(\'name\').value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Searching webcams...', 'ppv-live-webcams' ) ) . '</div>\')"><i class="search icon"></i></button>
-			 <button style="float:right" data-tooltip="' . esc_attr__( 'Reload', 'ppv-live-webcams' ) . '" class="ui ' . esc_attr( $options['interfaceClass'] ) . ' icon button videowhisperFilterButton" type="button" name="reload" id="reload" value="' . __( 'Reload', 'ppv-live-webcams' ) . '" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Reloading Rooms List...', 'ppv-live-webcams' ) ) . '</div>\')"><i class="sync icon"></i></button>
+			echo '<div class="field"><button class="ui ' . esc_attr( $options['interfaceClass'] ) . ' icon button videowhisperFilterButton" data-tooltip="' . esc_attr__( 'Search', 'ppv-live-webcams' ) . '" type="button" name="button" id="submit" value="' . __( 'Search', 'ppv-live-webcams' ) . '" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&tags=\' + encodeURIComponent(document.getElementById(\'tags\')?.value || \'\') +\'&name=\' + encodeURIComponent(document.getElementById(\'name\')?.value || \'\'); loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Searching webcams...', 'ppv-live-webcams' ) ) . '</div>\')"><i class="search icon"></i></button>
+			 <button style="float:right" data-tooltip="' . esc_attr__( 'Reload', 'ppv-live-webcams' ) . '" class="ui ' . esc_attr( $options['interfaceClass'] ) . ' icon button videowhisperFilterButton" type="button" name="reload" id="reload" value="' . __( 'Reload', 'ppv-live-webcams' ) . '" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLall ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Reloading Rooms List...', 'ppv-live-webcams' ) ) . '</div>\')"><i class="sync icon"></i></button>
 			 </div>';
 		}
 
@@ -14701,9 +14717,9 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 			if (!$json && $layout == 'horizontal')
 			{
 
-				if ($listingsCount == $perPage || $page) echo '<a class="horizontalPrevious ui icon button tiny compact" href="javascript:void(0);" onClick="' . ($page > 0  ? 'if (document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\').scrollLeft == 0) { aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page - 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading previous page...', 'ppv-live-webcams' ) ) . '</div>\') };' : '' )  . '; document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\').scrollLeft -= ' . intval( $options['thumbWidth'] + 4 ) . '"><i class="left arrow icon"></i></a> ';
+				if ($listingsCount == $perPage || $page) echo '<a class="horizontalPrevious ui icon button tiny compact" href="javascript:void(0);" onClick="' . ($page > 0  ? 'if (document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\').scrollLeft == 0) { aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLall ) . '&p=' . intval( $page - 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading previous page...', 'ppv-live-webcams' ) ) . '</div>\') };' : '' )  . '; document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\').scrollLeft -= ' . intval( $options['thumbWidth'] + 4 ) . '"><i class="left arrow icon"></i></a> ';
 
-				if ($listingsCount == $perPage) echo '<a class="horizontalNext ui icon button tiny compact" href="javascript:void(0);" onClick="var vwElement = document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\'); ' . ( count( $postslist ) == $perPage ? 'var maxScrollLeft = vwElement.scrollWidth - vwElement.clientWidth; if (vwElement.scrollLeft >=  maxScrollLeft) { aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page + 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading next page...', 'ppv-live-webcams' ) ) . '</div>\') }' : '' )  . '; vwElement.scrollLeft += ' . intval( $options['thumbWidth'] + 4 ) . ';"><i class="right arrow icon"></i></a> ';
+				if ($listingsCount == $perPage) echo '<a class="horizontalNext ui icon button tiny compact" href="javascript:void(0);" onClick="var vwElement = document.getElementById(\'videowhisperListings' . esc_attr( $id ) . '\'); ' . ( count( $postslist ) == $perPage ? 'var maxScrollLeft = vwElement.scrollWidth - vwElement.clientWidth; if (vwElement.scrollLeft >=  maxScrollLeft) { aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLall ) . '&p=' . intval( $page + 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading next page...', 'ppv-live-webcams' ) ) . '</div>\') }' : '' )  . '; vwElement.scrollLeft += ' . intval( $options['thumbWidth'] + 4 ) . ';"><i class="right arrow icon"></i></a> ';
 
 			}
 
@@ -14727,13 +14743,13 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				echo '<div class="column"><div class="ui form"><div class="inline fields">';
 
 				if ( $page > 0 && $layout != 'horizontal' ) {
-					echo ' <a class="ui labeled icon button" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page - 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading previous page...', 'ppv-live-webcams' ) ) . '</div>\');"><i class="left arrow icon"></i> ' . __( 'Previous', 'ppv-live-webcams' ) . '</a> ';
+					echo ' <a class="ui labeled icon button" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLall ) . '&p=' . intval( $page - 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading previous page...', 'ppv-live-webcams' ) ) . '</div>\');"><i class="left arrow icon"></i> ' . __( 'Previous', 'ppv-live-webcams' ) . '</a> ';
 				}
 
 				echo '<a class="ui secondary button" href="#"> ' . __( 'Page', 'ppv-live-webcams' ) . ' ' . intval( $page + 1 ) . ' </a>';
 
 				if (is_array( $postslist )) if ( count( $postslist ) == $perPage && $layout != 'horizontal' ) {
-					echo ' <a class="ui right labeled icon button" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_url( $ajaxURLall) . '&p=' . intval( $page + 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading next page...', 'ppv-live-webcams' ) ) . '</div>\');">' . __( 'Next', 'ppv-live-webcams' ) . ' <i class="right arrow icon"></i></a> ';
+					echo ' <a class="ui right labeled icon button" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLall ) . '&p=' . intval( $page + 1 ) . '\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading next page...', 'ppv-live-webcams' ) ) . '</div>\');">' . __( 'Next', 'ppv-live-webcams' ) . ' <i class="right arrow icon"></i></a> ';
 				}
 
 				echo '</div></div></div>';
@@ -14743,13 +14759,13 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				echo '
 <div class="right floated column">
 <div class="ui icon buttons right floated">
-	<a class="ui button ' . ( $layout == 'grid' ? 'active' : '' ) . '" data-tooltip="' . __( 'Grid', 'ppv-live-webcams' ) . '"  href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_attr( $ajaxURLlay ) . '&layout=grid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading grid layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
+	<a class="ui button ' . ( $layout == 'grid' ? 'active' : '' ) . '" data-tooltip="' . __( 'Grid', 'ppv-live-webcams' ) . '"  href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLlay ) . '&layout=grid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading grid layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
     <i class="th icon"></i>
   </a>
-	<a class="ui button ' . ( $layout == 'list' ? 'active' : '' ) . '" data-tooltip="' . __( 'Full Row List', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_attr( $ajaxURLlay ) . '&layout=list\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading list layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
+	<a class="ui button ' . ( $layout == 'list' ? 'active' : '' ) . '" data-tooltip="' . __( 'Full Row List', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLlay ) . '&layout=list\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading list layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
     <i class="th list icon"></i>
   </a>
- <a class="ui button ' . ( $layout == 'horizontal' ? 'active' : '' ) . '" data-tooltip="' . __( 'Horizontal Slider', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . esc_attr( $ajaxURLlay ) . '&layout=horizontal\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading horizontal slider layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
+ <a class="ui button ' . ( $layout == 'horizontal' ? 'active' : '' ) . '" data-tooltip="' . __( 'Horizontal Slider', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLlay ) . '&layout=horizontal\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading horizontal slider layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
     <i class="alternate arrows horizontal icon"></i>
   </a>
 </div>

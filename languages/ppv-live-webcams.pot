@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 7.5.18\n"
+"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 7.5.19\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ppv-live-webcams\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-02T14:54:26+00:00\n"
+"POT-Creation-Date: 2026-11-04T21:18:12+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ppv-live-webcams\n"
@@ -219,9 +219,9 @@ msgstr ""
 #: inc/shortcodes.php:2506
 #: inc/shortcodes.php:4292
 #: inc/shortcodes.php:9874
-#: inc/shortcodes.php:14516
-#: inc/shortcodes.php:15849
-#: inc/shortcodes.php:16005
+#: inc/shortcodes.php:14532
+#: inc/shortcodes.php:15865
+#: inc/shortcodes.php:16021
 #: ppv-live-webcams.php:1212
 msgid "Login"
 msgstr ""
@@ -240,8 +240,8 @@ msgstr ""
 #: inc/shortcodes.php:2527
 #: inc/shortcodes.php:3368
 #: inc/shortcodes.php:9874
-#: inc/shortcodes.php:15849
-#: inc/shortcodes.php:16005
+#: inc/shortcodes.php:15865
+#: inc/shortcodes.php:16021
 #: ppv-live-webcams.php:1212
 msgid "Register"
 msgstr ""
@@ -273,22 +273,22 @@ msgid "VideoWhisper HTML5 App Error: Room not found! (#%d)"
 msgstr ""
 
 #: inc/h5videochat.php:1170
-#: inc/shortcodes.php:16005
+#: inc/shortcodes.php:16021
 msgid "Login is required to access private calls."
 msgstr ""
 
 #: inc/h5videochat.php:1174
-#: inc/shortcodes.php:16009
+#: inc/shortcodes.php:16025
 msgid "This private call was closed."
 msgstr ""
 
 #: inc/h5videochat.php:1177
-#: inc/shortcodes.php:16013
+#: inc/shortcodes.php:16029
 msgid "Private call is only available to performer and client, as setup."
 msgstr ""
 
 #: inc/h5videochat.php:1187
-#: inc/shortcodes.php:15992
+#: inc/shortcodes.php:16008
 msgid "This private call does not exist."
 msgstr ""
 
@@ -467,7 +467,7 @@ msgid "Mute"
 msgstr ""
 
 #: inc/h5videochat.php:1791
-#: inc/shortcodes.php:13861
+#: inc/shortcodes.php:13877
 msgid "Reload"
 msgstr ""
 
@@ -571,7 +571,7 @@ msgid "Close Private"
 msgstr ""
 
 #: inc/h5videochat.php:1824
-#: inc/shortcodes.php:14736
+#: inc/shortcodes.php:14752
 msgid "Next"
 msgstr ""
 
@@ -580,7 +580,7 @@ msgid "Next: Random Videochat Room"
 msgstr ""
 
 #: inc/h5videochat.php:1827
-#: inc/shortcodes.php:13852
+#: inc/shortcodes.php:13868
 msgid "Name"
 msgstr ""
 
@@ -599,7 +599,7 @@ msgstr ""
 #: inc/h5videochat.php:1832
 #: inc/shortcodes.php:5128
 #: inc/shortcodes.php:9582
-#: inc/shortcodes.php:14522
+#: inc/shortcodes.php:14538
 msgid "Open"
 msgstr ""
 
@@ -634,8 +634,8 @@ msgstr ""
 
 #: inc/h5videochat.php:1840
 #: inc/shortcodes.php:6758
-#: inc/shortcodes.php:14632
-#: inc/shortcodes.php:15404
+#: inc/shortcodes.php:14648
+#: inc/shortcodes.php:15420
 msgid "Profile"
 msgstr ""
 
@@ -662,7 +662,7 @@ msgid "External Broadcast"
 msgstr ""
 
 #: inc/h5videochat.php:1847
-#: inc/shortcodes.php:13307
+#: inc/shortcodes.php:13323
 #: ppv-live-webcams.php:294
 msgid "Not Available"
 msgstr ""
@@ -972,8 +972,8 @@ msgid "LIVE"
 msgstr ""
 
 #: inc/h5videochat.php:2800
-#: inc/shortcodes.php:13272
-#: inc/shortcodes.php:13522
+#: inc/shortcodes.php:13288
+#: inc/shortcodes.php:13538
 msgid "All"
 msgstr ""
 
@@ -1261,7 +1261,7 @@ msgid "Session room mismatch. Reload to start a new session!"
 msgstr ""
 
 #: inc/h5videochat.php:4221
-#: inc/shortcodes.php:15883
+#: inc/shortcodes.php:15899
 #: ppv-live-webcams.php:2629
 msgid "Free chat daily visitor time limit reached: Register and login for more chat time today!"
 msgstr ""
@@ -1784,7 +1784,7 @@ msgstr ""
 
 #: inc/options.php:5768
 #: inc/options.php:12196
-#: inc/shortcodes.php:11112
+#: inc/shortcodes.php:11127
 msgid "Apply"
 msgstr ""
 
@@ -1797,12 +1797,12 @@ msgid "Preview Grid"
 msgstr ""
 
 #: inc/options.php:5780
-#: inc/shortcodes.php:14749
+#: inc/shortcodes.php:14765
 msgid "Full Row List"
 msgstr ""
 
 #: inc/options.php:5781
-#: inc/shortcodes.php:14752
+#: inc/shortcodes.php:14768
 msgid "Horizontal Slider"
 msgstr ""
 
@@ -2115,7 +2115,7 @@ msgstr ""
 #: inc/options.php:9033
 #: inc/options.php:9344
 #: inc/shortcodes.php:7020
-#: inc/shortcodes.php:13693
+#: inc/shortcodes.php:13709
 msgid "Continent"
 msgstr ""
 
@@ -2123,7 +2123,7 @@ msgstr ""
 #: inc/options.php:9345
 #: inc/shortcodes.php:4735
 #: inc/shortcodes.php:7032
-#: inc/shortcodes.php:13706
+#: inc/shortcodes.php:13722
 msgid "Country"
 msgstr ""
 
@@ -2131,7 +2131,7 @@ msgstr ""
 #: inc/options.php:9346
 #: inc/shortcodes.php:4750
 #: inc/shortcodes.php:7045
-#: inc/shortcodes.php:13722
+#: inc/shortcodes.php:13738
 msgid "Region"
 msgstr ""
 
@@ -2231,7 +2231,7 @@ msgstr ""
 #: inc/options.php:12157
 #: inc/shortcodes.php:6622
 #: inc/shortcodes.php:8512
-#: inc/shortcodes.php:15508
+#: inc/shortcodes.php:15524
 msgid "Description"
 msgstr ""
 
@@ -2260,7 +2260,7 @@ msgstr ""
 
 #: inc/options.php:12190
 #: inc/shortcodes.php:8486
-#: inc/shortcodes.php:14475
+#: inc/shortcodes.php:14491
 #: ppv-live-webcams.php:1311
 msgid "Featured"
 msgstr ""
@@ -2854,7 +2854,7 @@ msgstr ""
 #: inc/options.php:16254
 #: inc/shortcodes.php:3722
 #: inc/shortcodes.php:3796
-#: inc/shortcodes.php:13305
+#: inc/shortcodes.php:13321
 msgid "Available"
 msgstr ""
 
@@ -3173,13 +3173,13 @@ msgid "Login required to edit and save match criteria!"
 msgstr ""
 
 #: inc/shortcodes.php:187
-#: inc/shortcodes.php:13303
-#: inc/shortcodes.php:13454
-#: inc/shortcodes.php:13664
-#: inc/shortcodes.php:13694
-#: inc/shortcodes.php:13707
+#: inc/shortcodes.php:13319
+#: inc/shortcodes.php:13470
+#: inc/shortcodes.php:13680
+#: inc/shortcodes.php:13710
 #: inc/shortcodes.php:13723
-#: inc/shortcodes.php:13820
+#: inc/shortcodes.php:13739
+#: inc/shortcodes.php:13836
 msgid "Any"
 msgstr ""
 
@@ -4021,7 +4021,7 @@ msgstr ""
 
 #: inc/shortcodes.php:4292
 #: inc/shortcodes.php:4547
-#: inc/shortcodes.php:13266
+#: inc/shortcodes.php:13282
 msgid "Status"
 msgstr ""
 
@@ -4582,8 +4582,8 @@ msgstr ""
 #: inc/shortcodes.php:6273
 #: inc/shortcodes.php:8573
 #: inc/shortcodes.php:8955
-#: inc/shortcodes.php:15364
-#: inc/shortcodes.php:15443
+#: inc/shortcodes.php:15380
+#: inc/shortcodes.php:15459
 msgid "Messages"
 msgstr ""
 
@@ -4744,7 +4744,7 @@ msgstr ""
 
 #: inc/shortcodes.php:6577
 #: inc/shortcodes.php:7298
-#: inc/shortcodes.php:15463
+#: inc/shortcodes.php:15479
 msgid "Teaser"
 msgstr ""
 
@@ -4781,7 +4781,7 @@ msgid "Shows in room listings instead of name."
 msgstr ""
 
 #: inc/shortcodes.php:6617
-#: inc/shortcodes.php:13241
+#: inc/shortcodes.php:13257
 msgid "Category"
 msgstr ""
 
@@ -4802,7 +4802,7 @@ msgid "Room brief info: profile, schedule. Shows in room listings."
 msgstr ""
 
 #: inc/shortcodes.php:6666
-#: inc/shortcodes.php:13847
+#: inc/shortcodes.php:13863
 msgid "Tags"
 msgstr ""
 
@@ -4873,8 +4873,8 @@ msgstr ""
 
 #: inc/shortcodes.php:7231
 #: inc/shortcodes.php:8494
-#: inc/shortcodes.php:15407
-#: inc/shortcodes.php:15531
+#: inc/shortcodes.php:15423
+#: inc/shortcodes.php:15547
 msgid "Videos"
 msgstr ""
 
@@ -4938,7 +4938,7 @@ msgid "You have no digital assets to list for this room."
 msgstr ""
 
 #: inc/shortcodes.php:7859
-#: inc/shortcodes.php:15437
+#: inc/shortcodes.php:15453
 msgid "Products"
 msgstr ""
 
@@ -4952,8 +4952,8 @@ msgstr ""
 
 #: inc/shortcodes.php:8009
 #: inc/shortcodes.php:8494
-#: inc/shortcodes.php:15410
-#: inc/shortcodes.php:15552
+#: inc/shortcodes.php:15426
+#: inc/shortcodes.php:15568
 msgid "Pictures"
 msgstr ""
 
@@ -5029,7 +5029,7 @@ msgstr ""
 #: inc/shortcodes.php:8275
 #: inc/shortcodes.php:8309
 #: inc/shortcodes.php:8347
-#: inc/shortcodes.php:15494
+#: inc/shortcodes.php:15510
 msgid "Logged days"
 msgstr ""
 
@@ -5542,8 +5542,8 @@ msgstr ""
 
 #: inc/shortcodes.php:9971
 #: inc/shortcodes.php:10228
-#: inc/shortcodes.php:14579
-#: inc/shortcodes.php:14581
+#: inc/shortcodes.php:14595
+#: inc/shortcodes.php:14597
 msgid "Text Chat"
 msgstr ""
 
@@ -5715,513 +5715,513 @@ msgstr ""
 msgid "Info type incorrect!"
 msgstr ""
 
-#: inc/shortcodes.php:11075
+#: inc/shortcodes.php:11089
 msgid "Loading Live Webcams"
 msgstr ""
 
-#: inc/shortcodes.php:11098
+#: inc/shortcodes.php:11113
 msgid "Loading your last search"
 msgstr ""
 
-#: inc/shortcodes.php:11108
+#: inc/shortcodes.php:11123
 msgid "Applying demo skin..."
 msgstr ""
 
 #. translators: %s: number of seconds to wait
-#: inc/shortcodes.php:11110
+#: inc/shortcodes.php:11125
 #, php-format
 msgid "Wait %s seconds"
 msgstr ""
 
-#: inc/shortcodes.php:11111
+#: inc/shortcodes.php:11126
 msgid "Demo skin changes have a short cooldown."
 msgstr ""
 
-#: inc/shortcodes.php:11113
+#: inc/shortcodes.php:11128
 msgid "This browser-local preview expires after 24 hours and returns to current site defaults."
 msgstr ""
 
-#: inc/shortcodes.php:13246
-#: inc/shortcodes.php:13250
+#: inc/shortcodes.php:13262
+#: inc/shortcodes.php:13266
 msgid "Loading category"
 msgstr ""
 
-#: inc/shortcodes.php:13246
-#: inc/shortcodes.php:13514
+#: inc/shortcodes.php:13262
+#: inc/shortcodes.php:13530
 msgid "All Categories"
 msgstr ""
 
-#: inc/shortcodes.php:13272
-#: inc/shortcodes.php:13274
-#: inc/shortcodes.php:13275
-#: inc/shortcodes.php:13277
-#: inc/shortcodes.php:13278
-#: inc/shortcodes.php:13280
-#: inc/shortcodes.php:13281
-#: inc/shortcodes.php:13283
-#: inc/shortcodes.php:13284
-#: inc/shortcodes.php:13303
-#: inc/shortcodes.php:13305
-#: inc/shortcodes.php:13307
-#: inc/shortcodes.php:13520
-#: inc/shortcodes.php:13661
-#: inc/shortcodes.php:13691
-#: inc/shortcodes.php:13704
+#: inc/shortcodes.php:13288
+#: inc/shortcodes.php:13290
+#: inc/shortcodes.php:13291
+#: inc/shortcodes.php:13293
+#: inc/shortcodes.php:13294
+#: inc/shortcodes.php:13296
+#: inc/shortcodes.php:13297
+#: inc/shortcodes.php:13299
+#: inc/shortcodes.php:13300
+#: inc/shortcodes.php:13319
+#: inc/shortcodes.php:13321
+#: inc/shortcodes.php:13323
+#: inc/shortcodes.php:13536
+#: inc/shortcodes.php:13677
+#: inc/shortcodes.php:13707
 #: inc/shortcodes.php:13720
-#: inc/shortcodes.php:13816
+#: inc/shortcodes.php:13736
+#: inc/shortcodes.php:13832
 msgid "Updating listings, please wait"
 msgstr ""
 
-#: inc/shortcodes.php:13274
-#: inc/shortcodes.php:13524
+#: inc/shortcodes.php:13290
+#: inc/shortcodes.php:13540
 msgid "Online"
 msgstr ""
 
-#: inc/shortcodes.php:13275
-#: inc/shortcodes.php:13526
+#: inc/shortcodes.php:13291
+#: inc/shortcodes.php:13542
 msgid "Online, Available"
 msgstr ""
 
-#: inc/shortcodes.php:13277
-#: inc/shortcodes.php:13528
+#: inc/shortcodes.php:13293
+#: inc/shortcodes.php:13544
 msgid "All, Paid"
 msgstr ""
 
-#: inc/shortcodes.php:13278
-#: inc/shortcodes.php:13530
+#: inc/shortcodes.php:13294
+#: inc/shortcodes.php:13546
 msgid "All, Free"
 msgstr ""
 
-#: inc/shortcodes.php:13280
-#: inc/shortcodes.php:13532
+#: inc/shortcodes.php:13296
+#: inc/shortcodes.php:13548
 msgid "Available, Paid"
 msgstr ""
 
-#: inc/shortcodes.php:13281
-#: inc/shortcodes.php:13534
+#: inc/shortcodes.php:13297
+#: inc/shortcodes.php:13550
 msgid "Available, Free"
 msgstr ""
 
-#: inc/shortcodes.php:13283
-#: inc/shortcodes.php:13536
+#: inc/shortcodes.php:13299
+#: inc/shortcodes.php:13552
 msgid "Online, In Private"
 msgstr ""
 
-#: inc/shortcodes.php:13284
-#: inc/shortcodes.php:13538
+#: inc/shortcodes.php:13300
+#: inc/shortcodes.php:13554
 msgid "Offline"
 msgstr ""
 
-#: inc/shortcodes.php:13297
+#: inc/shortcodes.php:13313
 msgid "Lovense"
 msgstr ""
 
-#: inc/shortcodes.php:13317
-#: inc/shortcodes.php:13549
+#: inc/shortcodes.php:13333
+#: inc/shortcodes.php:13565
 msgid "Default Order"
 msgstr ""
 
-#: inc/shortcodes.php:13318
-#: inc/shortcodes.php:13551
+#: inc/shortcodes.php:13334
+#: inc/shortcodes.php:13567
 msgid "Current Viewers"
 msgstr ""
 
-#: inc/shortcodes.php:13319
-#: inc/shortcodes.php:13553
+#: inc/shortcodes.php:13335
+#: inc/shortcodes.php:13569
 msgid "Broadcast Recently"
 msgstr ""
 
-#: inc/shortcodes.php:13320
-#: inc/shortcodes.php:13554
+#: inc/shortcodes.php:13336
+#: inc/shortcodes.php:13570
 msgid "Created Recently"
 msgstr ""
 
-#: inc/shortcodes.php:13321
-#: inc/shortcodes.php:13556
+#: inc/shortcodes.php:13337
+#: inc/shortcodes.php:13572
 msgid "Maximum Viewers"
 msgstr ""
 
-#: inc/shortcodes.php:13322
-#: inc/shortcodes.php:13558
+#: inc/shortcodes.php:13338
+#: inc/shortcodes.php:13574
 msgid "Random"
 msgstr ""
 
-#: inc/shortcodes.php:13326
-#: inc/shortcodes.php:13562
+#: inc/shortcodes.php:13342
+#: inc/shortcodes.php:13578
 msgid "Votes"
 msgstr ""
 
-#: inc/shortcodes.php:13327
-#: inc/shortcodes.php:13331
-#: inc/shortcodes.php:13564
-#: inc/shortcodes.php:13569
+#: inc/shortcodes.php:13343
+#: inc/shortcodes.php:13347
+#: inc/shortcodes.php:13580
+#: inc/shortcodes.php:13585
 msgid "Rating"
 msgstr ""
 
-#: inc/shortcodes.php:13328
-#: inc/shortcodes.php:13332
-#: inc/shortcodes.php:13565
-#: inc/shortcodes.php:13570
+#: inc/shortcodes.php:13344
+#: inc/shortcodes.php:13348
+#: inc/shortcodes.php:13581
+#: inc/shortcodes.php:13586
 msgid "Ratings Number"
 msgstr ""
 
-#: inc/shortcodes.php:13329
-#: inc/shortcodes.php:13333
-#: inc/shortcodes.php:13566
-#: inc/shortcodes.php:13571
+#: inc/shortcodes.php:13345
+#: inc/shortcodes.php:13349
+#: inc/shortcodes.php:13582
+#: inc/shortcodes.php:13587
 msgid "Rate Popularity"
 msgstr ""
 
-#: inc/shortcodes.php:13331
-#: inc/shortcodes.php:13332
-#: inc/shortcodes.php:13333
-#: inc/shortcodes.php:13569
-#: inc/shortcodes.php:13570
-#: inc/shortcodes.php:13571
+#: inc/shortcodes.php:13347
+#: inc/shortcodes.php:13348
+#: inc/shortcodes.php:13349
+#: inc/shortcodes.php:13585
+#: inc/shortcodes.php:13586
+#: inc/shortcodes.php:13587
 msgid "in Category"
 msgstr ""
 
-#: inc/shortcodes.php:13342
-#: inc/shortcodes.php:13547
+#: inc/shortcodes.php:13358
+#: inc/shortcodes.php:13563
 msgid "Order By"
 msgstr ""
 
-#: inc/shortcodes.php:13349
+#: inc/shortcodes.php:13365
 msgid "Ordering Rooms"
 msgstr ""
 
-#: inc/shortcodes.php:13454
-#: inc/shortcodes.php:13482
+#: inc/shortcodes.php:13470
+#: inc/shortcodes.php:13498
 msgid "Filtering Rooms"
 msgstr ""
 
-#: inc/shortcodes.php:13515
+#: inc/shortcodes.php:13531
 msgid "Loading category..."
 msgstr ""
 
-#: inc/shortcodes.php:13546
+#: inc/shortcodes.php:13562
 msgid "Ordering webcams..."
 msgstr ""
 
-#: inc/shortcodes.php:13847
+#: inc/shortcodes.php:13863
 msgid "Tags, Comma Separated"
 msgstr ""
 
-#: inc/shortcodes.php:13860
+#: inc/shortcodes.php:13876
 msgid "Search"
 msgstr ""
 
-#: inc/shortcodes.php:13860
+#: inc/shortcodes.php:13876
 msgid "Searching webcams..."
 msgstr ""
 
-#: inc/shortcodes.php:13861
+#: inc/shortcodes.php:13877
 msgid "Reloading Rooms List..."
 msgstr ""
 
-#: inc/shortcodes.php:14318
+#: inc/shortcodes.php:14334
 msgid "Ban This Webcam"
 msgstr ""
 
-#: inc/shortcodes.php:14505
+#: inc/shortcodes.php:14521
 msgid "Enter"
 msgstr ""
 
-#: inc/shortcodes.php:14511
+#: inc/shortcodes.php:14527
 msgid "Call"
 msgstr ""
 
-#: inc/shortcodes.php:14550
+#: inc/shortcodes.php:14566
 msgid "Login for More"
 msgstr ""
 
-#: inc/shortcodes.php:14562
-#: inc/shortcodes.php:14563
+#: inc/shortcodes.php:14578
+#: inc/shortcodes.php:14579
 msgid "Video Call"
 msgstr ""
 
-#: inc/shortcodes.php:14569
-#: inc/shortcodes.php:14571
+#: inc/shortcodes.php:14585
+#: inc/shortcodes.php:14587
 msgid "Audio Call"
 msgstr ""
 
-#: inc/shortcodes.php:14593
-#: inc/shortcodes.php:14595
+#: inc/shortcodes.php:14609
+#: inc/shortcodes.php:14611
 msgid "Question"
 msgstr ""
 
-#: inc/shortcodes.php:14616
+#: inc/shortcodes.php:14632
 msgid "Voyeur"
 msgstr ""
 
-#: inc/shortcodes.php:14683
-#: inc/shortcodes.php:14687
+#: inc/shortcodes.php:14699
+#: inc/shortcodes.php:14703
 msgid "No rooms match current criteria. A room requires a picture or snapshot from live broadcast to get listed."
 msgstr ""
 
-#: inc/shortcodes.php:14689
+#: inc/shortcodes.php:14705
 msgid "Debug (no webcams found):"
 msgstr ""
 
-#: inc/shortcodes.php:14704
-#: inc/shortcodes.php:14730
+#: inc/shortcodes.php:14720
+#: inc/shortcodes.php:14746
 msgid "Loading previous page..."
 msgstr ""
 
-#: inc/shortcodes.php:14706
-#: inc/shortcodes.php:14736
+#: inc/shortcodes.php:14722
+#: inc/shortcodes.php:14752
 msgid "Loading next page..."
 msgstr ""
 
-#: inc/shortcodes.php:14730
+#: inc/shortcodes.php:14746
 msgid "Previous"
 msgstr ""
 
-#: inc/shortcodes.php:14733
+#: inc/shortcodes.php:14749
 msgid "Page"
 msgstr ""
 
-#: inc/shortcodes.php:14746
+#: inc/shortcodes.php:14762
 msgid "Grid"
 msgstr ""
 
-#: inc/shortcodes.php:14746
+#: inc/shortcodes.php:14762
 msgid "Loading grid layout..."
 msgstr ""
 
-#: inc/shortcodes.php:14749
+#: inc/shortcodes.php:14765
 msgid "Loading list layout..."
 msgstr ""
 
-#: inc/shortcodes.php:14752
+#: inc/shortcodes.php:14768
 msgid "Loading horizontal slider layout..."
 msgstr ""
 
-#: inc/shortcodes.php:14961
+#: inc/shortcodes.php:14977
 msgid "WebRTC Playback Error: Missing webcam room name!"
 msgstr ""
 
-#: inc/shortcodes.php:15002
+#: inc/shortcodes.php:15018
 msgid "Error: WebRTC stream name not available!"
 msgstr ""
 
 #. translators: %s: stream name
-#: inc/shortcodes.php:15016
+#: inc/shortcodes.php:15032
 #, php-format
 msgid "Live stream repeater timeout: %s"
 msgstr ""
 
 #. translators: %s: WebSocket address
-#: inc/shortcodes.php:15018
-#: inc/shortcodes.php:15189
+#: inc/shortcodes.php:15034
+#: inc/shortcodes.php:15205
 #, php-format
 msgid "WebSocket connection failed: %s"
 msgstr ""
 
-#: inc/shortcodes.php:15057
+#: inc/shortcodes.php:15073
 msgid "Playback is muted to allow auto play: enable audio from player controls."
 msgstr ""
 
-#: inc/shortcodes.php:15068
+#: inc/shortcodes.php:15084
 msgid "Broadcasting not allowed: Only logged in users can broadcast!"
 msgstr ""
 
-#: inc/shortcodes.php:15101
-#: inc/shortcodes.php:15812
+#: inc/shortcodes.php:15117
+#: inc/shortcodes.php:15828
 msgid "Can't load application: Missing room name!"
 msgstr ""
 
-#: inc/shortcodes.php:15113
+#: inc/shortcodes.php:15129
 #: ppv-live-webcams.php:3349
 msgid "Webcam post not found!"
 msgstr ""
 
-#: inc/shortcodes.php:15136
+#: inc/shortcodes.php:15152
 msgid "Only room performers are allowed to broadcast!"
 msgstr ""
 
-#: inc/shortcodes.php:15184
+#: inc/shortcodes.php:15200
 msgid "Media DeviceID changed: Please select again!"
 msgstr ""
 
 #. translators: %s: error message
-#: inc/shortcodes.php:15186
+#: inc/shortcodes.php:15202
 #, php-format
 msgid "getUserMedia Error: %s"
 msgstr ""
 
-#: inc/shortcodes.php:15187
+#: inc/shortcodes.php:15203
 msgid "Your browser does not support getUserMedia API"
 msgstr ""
 
-#: inc/shortcodes.php:15206
+#: inc/shortcodes.php:15222
 msgid "Connecting..."
 msgstr ""
 
-#: inc/shortcodes.php:15207
+#: inc/shortcodes.php:15223
 msgid "Video Source"
 msgstr ""
 
-#: inc/shortcodes.php:15208
+#: inc/shortcodes.php:15224
 msgid "Video Resolution"
 msgstr ""
 
-#: inc/shortcodes.php:15209
+#: inc/shortcodes.php:15225
 msgid "Audio Source"
 msgstr ""
 
-#: inc/shortcodes.php:15270
-#: inc/shortcodes.php:15296
-#: inc/shortcodes.php:16273
+#: inc/shortcodes.php:15286
+#: inc/shortcodes.php:15312
+#: inc/shortcodes.php:16289
 msgid "Login is required to chat!"
 msgstr ""
 
-#: inc/shortcodes.php:15278
+#: inc/shortcodes.php:15294
 msgid "Viewers can send you tips. Balance will update shortly after receiving a tip."
 msgstr ""
 
-#: inc/shortcodes.php:15280
-#: inc/shortcodes.php:16337
+#: inc/shortcodes.php:15296
+#: inc/shortcodes.php:16353
 msgid "Balance:"
 msgstr ""
 
-#: inc/shortcodes.php:15297
-#: inc/shortcodes.php:16353
+#: inc/shortcodes.php:15313
+#: inc/shortcodes.php:16369
 msgid "Submit"
 msgstr ""
 
-#: inc/shortcodes.php:15339
+#: inc/shortcodes.php:15355
 msgid "Warning: WebRTC will play directly where possible, depending on settings and viewer device. If transcoding is needed for playback, it may take up to a couple of minutes for transcoder to start and WebRTC published stream to become available for RTMP and HLS/MPEG DASH playback."
 msgstr ""
 
-#: inc/shortcodes.php:15357
+#: inc/shortcodes.php:15373
 #: ppv-live-webcams.php:324
 msgid "Room Page"
 msgstr ""
 
-#: inc/shortcodes.php:15358
+#: inc/shortcodes.php:15374
 msgid "Room Profile Content"
 msgstr ""
 
-#: inc/shortcodes.php:15360
+#: inc/shortcodes.php:15376
 msgid "Room Profile Info"
 msgstr ""
 
-#: inc/shortcodes.php:15413
-#: inc/shortcodes.php:15579
+#: inc/shortcodes.php:15429
+#: inc/shortcodes.php:15595
 msgid "Reviews"
 msgstr ""
 
-#: inc/shortcodes.php:15424
+#: inc/shortcodes.php:15440
 msgid "Content"
 msgstr ""
 
-#: inc/shortcodes.php:15473
+#: inc/shortcodes.php:15489
 msgid "Meta"
 msgstr ""
 
-#: inc/shortcodes.php:15481
+#: inc/shortcodes.php:15497
 msgid "Maximum viewers"
 msgstr ""
 
-#: inc/shortcodes.php:15494
+#: inc/shortcodes.php:15510
 msgid "Paid sessions"
 msgstr ""
 
-#: inc/shortcodes.php:15494
+#: inc/shortcodes.php:15510
 msgid "private"
 msgstr ""
 
-#: inc/shortcodes.php:15494
+#: inc/shortcodes.php:15510
 msgid "group"
 msgstr ""
 
-#: inc/shortcodes.php:15503
+#: inc/shortcodes.php:15519
 msgid "Profile Info"
 msgstr ""
 
 #. translators: %s: link to the required plugin
-#: inc/shortcodes.php:15534
-#: inc/shortcodes.php:15555
-#: inc/shortcodes.php:15575
+#: inc/shortcodes.php:15550
+#: inc/shortcodes.php:15571
+#: inc/shortcodes.php:15591
 #, php-format
 msgid "Warning: shortcodes missing. Plugin %s should be installed and enabled or feature disabled."
 msgstr ""
 
-#: inc/shortcodes.php:15572
+#: inc/shortcodes.php:15588
 msgid "My Review"
 msgstr ""
 
-#: inc/shortcodes.php:15595
+#: inc/shortcodes.php:15611
 msgid "Room Content"
 msgstr ""
 
-#: inc/shortcodes.php:15612
+#: inc/shortcodes.php:15628
 msgid "Room Products"
 msgstr ""
 
-#: inc/shortcodes.php:15652
+#: inc/shortcodes.php:15668
 msgid "Send Question or Message"
 msgstr ""
 
-#: inc/shortcodes.php:15654
+#: inc/shortcodes.php:15670
 msgid "My Previous Questions and Messages"
 msgstr ""
 
-#: inc/shortcodes.php:15728
+#: inc/shortcodes.php:15744
 msgid "Warning: Invalid field value for"
 msgstr ""
 
 #. translators: 1: group cost per minute, 2: currency
-#: inc/shortcodes.php:15849
+#: inc/shortcodes.php:15865
 #, php-format
 msgid "Only registered and logged in users can access rooms in paid mode. Requires: %1$s %2$s"
 msgstr ""
 
-#: inc/shortcodes.php:15876
+#: inc/shortcodes.php:15892
 #: ppv-live-webcams.php:2623
 msgid "Free chat daily time limit reached: You can only access paid group rooms today."
 msgstr ""
 
-#: inc/shortcodes.php:15877
+#: inc/shortcodes.php:15893
 #: ppv-live-webcams.php:2624
 msgid "Free chat daily time limit reached. You get unlimited free chat time if you add a minimum balance."
 msgstr ""
 
-#: inc/shortcodes.php:15896
+#: inc/shortcodes.php:15912
 msgid "This is a BuddyPress group room and you are not a member!"
 msgstr ""
 
-#: inc/shortcodes.php:15977
+#: inc/shortcodes.php:15993
 msgid "Login to access special chat mode!"
 msgstr ""
 
-#: inc/shortcodes.php:16032
+#: inc/shortcodes.php:16048
 msgid "Group chat is disabled. This room can only be used for instant or locked calls."
 msgstr ""
 
-#: inc/shortcodes.php:16163
-#: inc/shortcodes.php:16192
+#: inc/shortcodes.php:16179
+#: inc/shortcodes.php:16208
 msgid "Voyeur Mode"
 msgstr ""
 
-#: inc/shortcodes.php:16194
+#: inc/shortcodes.php:16210
 msgid "Please configure this room to use HTML5 interface from room settings."
 msgstr ""
 
-#: inc/shortcodes.php:16196
+#: inc/shortcodes.php:16212
 msgid "Try HTML5 Videochat"
 msgstr ""
 
-#: inc/shortcodes.php:16251
+#: inc/shortcodes.php:16267
 msgid "HTML AJAX Chat Error: Missing room name!"
 msgstr ""
 
-#: inc/shortcodes.php:16299
+#: inc/shortcodes.php:16315
 msgid "$1 Tip"
 msgstr ""
 
-#: inc/shortcodes.php:16303
+#: inc/shortcodes.php:16319
 msgctxt "tip button label"
 msgid "Tip"
 msgstr ""

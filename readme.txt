@@ -227,9 +227,13 @@ registered by this migration.
 
 The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), German (de_DE), French (fr_FR), Brazilian Portuguese (pt_BR), Japanese (ja), Italian (it_IT), Dutch (nl_NL), Polish (pl_PL), Turkish (tr_TR) and Arabic (ar). WordPress selects the site language for visitors and each user’s chosen language for the dashboard. WordPress.org language packs take precedence when installed. Saved custom email and message texts and option defaults are shown as saved; they are not translated automatically.
 
-**Translation disclaimer:** translations are provided as is. They were created with machine assistance and may contain inaccuracies, so please review them for accuracy before relying on them for your audience. Corrections and new languages are welcome through the support channels.
+**Translation disclaimer:** bundled translations may be generated or reviewed by AI agents and are provided as a starting point. Review them for your site, especially billing, access and consent wording. Corrections and new languages are welcome through the support channels.
 
 == Changelog ==
+
+= 7.5.19 =
+* Security: harden public webcam listing controls and safely encode listing filters.
+* Compatibility: custom listing IDs now use only letters, digits and underscores; update custom selectors if needed.
 
 = 7.5.18 =
 * Security: protect guest videochat sessions with a browser-held session cookie, restrict participant metadata and bind room activity to the validated session. Existing guest sessions need to reload.
@@ -647,6 +651,9 @@ The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), Germa
 * Integrates VideoWhisper Video Messenger
 
 == Upgrade Notice ==
+
+= 7.5.19 =
+Security update for webcam listings. Custom listing IDs are limited to letters, digits and underscores; check custom selectors after updating.
 
 = 7.5.17 =
 Adds interface translations in 11 languages and makes more frontend text translatable. No settings or content changes.
