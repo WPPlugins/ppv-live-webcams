@@ -88,13 +88,26 @@ trait Options {
 		// The historic factory key made RTMP authorization hashes predictable.  Keep
 		// administrator-provided keys, but rotate the old default and missing keys.
 		if ( empty( $options['webKey'] ) || 'VideoWhisper' === $options['webKey'] ) {
-			$options['webKey'] = wp_generate_password( 64, false, false );
+			add_option( 'vmls_rtmp_generated_key', wp_generate_password( 64, false, false ), '', false );
+			$options['webKey'] = get_option( 'vmls_rtmp_generated_key' );
 			update_option( 'VWliveWebcamsOptions', $options );
 		}
 
 		$options = self::prepare_configured_options( $options, true );
 
 		return $options;
+	}
+
+	static function rtmp_stream_key( $options, $post_id, $user_id = null ) {
+		// TODO: Verify the updated key and response contract with the Wowza module.
+		$post_id = (int) $post_id;
+		$is_broadcaster = null !== $user_id;
+		$user_id = (int) $user_id;
+		if ( 'wowza' !== $options['rtmpServer'] ) {
+			return md5( 'vw' . $options['webKey'] . ( $is_broadcaster ? $user_id : '' ) . $post_id );
+		}
+		$purpose = $is_broadcaster ? 'broadcast:' . $user_id : 'view';
+		return hash_hmac( 'sha256', 'vmls:rtmp:' . get_current_blog_id() . ':' . $purpose . ':' . $post_id . ':' . $options['webKey'], wp_salt( 'auth' ) );
 	}
 
 
@@ -10725,6 +10738,12 @@ Play a teaser while offline. When selecting teaser also disables any scheduling 
 		$vwsConnectedServer = ! empty( $options['vwsAccountToken'] ) && ! empty( $options['vwsContactId'] );
 ?>
 <h3>RTMP / HLS Server Settings</h3>
+<?php if ( 'wowza' === $options['rtmpServer'] ) : ?>
+<div class="notice notice-warning inline"><p><?php
+	/* translators: %1$s: link to VideoWhisper support. */
+	echo wp_kses_post( sprintf( __( 'Wowza compatibility with this release has not been verified. The server module and configuration may need updates. For assistance, contact %1$s.', 'ppv-live-webcams' ), '<a href="https://consult.videowhisper.com/">consult.videowhisper.com</a>' ) );
+?></p></div>
+<?php endif; ?>
 <p>RTMP is required for supporting external encoders like OBS or Larix Broadcaster that broadcast RTMP. RTMP streams play as HLS in browsers.</p>
 
 <div style="display: flex; gap: 20px; flex-wrap: wrap; margin: 20px 0;">

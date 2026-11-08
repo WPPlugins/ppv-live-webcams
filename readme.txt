@@ -227,9 +227,14 @@ registered by this migration.
 
 The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), German (de_DE), French (fr_FR), Brazilian Portuguese (pt_BR), Japanese (ja), Italian (it_IT), Dutch (nl_NL), Polish (pl_PL), Turkish (tr_TR) and Arabic (ar). WordPress selects the site language for visitors and each user’s chosen language for the dashboard. WordPress.org language packs take precedence when installed. Saved custom email and message texts and option defaults are shown as saved; they are not translated automatically.
 
-**Translation disclaimer:** bundled translations may be generated or reviewed by AI agents and are provided as a starting point. Review them for your site, especially billing, access and consent wording. Corrections and new languages are welcome through the support channels.
+**Translation disclaimer:** bundled translations may be generated or reviewed by AI agents and are provided as a starting point. Review them for your site, especially billing, access and consent wording. Corrections and new languages are welcome through the support channels. The new Wowza compatibility notice is currently available in English.
 
 == Changelog ==
+
+= 7.5.20 =
+* Security: strengthen Wowza streaming login and honor the configured streaming server IP allowlist.
+* Compatibility: Wowza module and server configuration compatibility is unverified; refresh saved encoder and player settings and contact support for assistance.
+* Security: protect location editor values in scripts and form fields.
 
 = 7.5.19 =
 * Security: harden public webcam listing controls and safely encode listing filters.

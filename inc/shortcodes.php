@@ -4664,20 +4664,32 @@ background-color: #EEE;
 
 
 //ajax function to retrieve location options
+	/** Builds JavaScript source; HTML callers must escape the complete attribute. */
+	private static function location_js_call( $field_name, $continent, $country, $region ) {
+		$arguments = array( $field_name, 'continent', $continent, $country, $region );
+		foreach ( $arguments as &$argument ) {
+			$argument = is_scalar( $argument ) ? (string) $argument : '';
+		}
+		unset( $argument );
+		return 'updateLocationField.apply(null, ' . wp_json_encode( $arguments, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ');';
+	}
+
 	static function vmls_location()
 	{
-		
-		$for = sanitize_text_field( $_POST['for'] );
-		
-		$fieldName = sanitize_text_field( $_POST['field_name'] );
-
-		$continent0 = sanitize_text_field( $_POST['continent0'] );
-		$country0 = sanitize_text_field( $_POST['country0'] );
-		$region0 = sanitize_text_field( $_POST['region0'] );
-
-		$continent1 = sanitize_text_field( $_POST['continent'] );
-		$country1   = sanitize_text_field( $_POST['country'] );
-		$region1    = sanitize_text_field( $_POST['region'] );
+		$location_request = array();
+		foreach ( array( 'for', 'field_name', 'continent0', 'country0', 'region0', 'continent', 'country', 'region' ) as $key ) {
+			if ( isset( $_POST[ $key ] ) && ! is_string( $_POST[ $key ] ) ) {
+				wp_die( '-1', '', array( 'response' => 400 ) );
+			}
+			$location_request[ $key ] = isset( $_POST[ $key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $key ] ) ) : '';
+		}
+		$fieldName  = $location_request['field_name'];
+		$continent0 = $location_request['continent0'];
+		$country0   = $location_request['country0'];
+		$region0    = $location_request['region0'];
+		$continent1 = $location_request['continent'];
+		$country1   = $location_request['country'];
+		$region1    = $location_request['region'];
 
 		if (!$continent1) $continent1 = $continent0;
 		if (!$country1) $country1 = $country0;
@@ -4730,7 +4742,7 @@ background-color: #EEE;
 				if (count($countries)) 
 				{
 					echo '<div class="ui fluid search selection dropdown v-select vwAjaxDropdown">
-					<input type="hidden" name="' . esc_attr($fieldName) . '_country" id="' . esc_attr($fieldName) . '_country" value="' . esc_attr($country1). '" onchange="updateLocationField(\'' . esc_attr($fieldName) . '\', \'continent\',\'' . esc_attr($continent1) . '\',\'' . esc_attr($country1) . '\',\'' . esc_attr($region1) . '\' )" >
+					<input type="hidden" name="' . esc_attr($fieldName) . '_country" id="' . esc_attr($fieldName) . '_country" value="' . esc_attr($country1). '" onchange="' . esc_attr( self::location_js_call( $fieldName, $continent1, $country1, $region1 ) ) . '" >
 					<i class="dropdown icon"></i>
 					<div class="default text">' .__( 'Country', 'ppv-live-webcams' ) . '</div>
 					<div class="menu">';
@@ -6891,7 +6903,7 @@ HTMLCODE;
 					};
 
 					if (level == "continent" || level == "country")
-					jQuery.post("' . $ajaxurlLocation . '", data, function(response) {
+					jQuery.post(' . wp_json_encode( $ajaxurlLocation, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ', data, function(response) {
 						if (response) jQuery("#" + fieldName + "_container").html(response);
 					});
 
@@ -6941,13 +6953,23 @@ HTMLCODE;
 								update_post_meta( $postID, 'vwf_' . $fieldName, $tags );
 							} else if ( $parameters['type'] == 'location' )
 							{
-								//obtain field value from region, country, continent separated by , 
-								$fieldValue = sanitize_text_field( $_POST[ $fieldName . '_region' ] ) . ', ' . sanitize_text_field( $_POST[ $fieldName . '_country' ] ) . ', ' . sanitize_text_field( $_POST[ $fieldName . '_continent' ] );
-								update_post_meta( $postID, 'vwf_' . $fieldName, $fieldValue );
-
-								update_post_meta( $postID, 'vwf_' . $fieldName . '_continent', sanitize_text_field( $_POST[ $fieldName . '_continent' ] ) );
-								update_post_meta( $postID, 'vwf_' . $fieldName . '_country', sanitize_text_field( $_POST[ $fieldName . '_country' ] ) );
-								update_post_meta( $postID, 'vwf_' . $fieldName . '_region', sanitize_text_field( $_POST[ $fieldName . '_region' ] ) );
+								$location_values = array();
+								$location_valid = true;
+								foreach ( array( 'continent', 'country', 'region' ) as $component ) {
+									$component_key = $fieldName . '_' . $component;
+									if ( isset( $_POST[ $component_key ] ) && ! is_string( $_POST[ $component_key ] ) ) {
+										$location_valid = false;
+										break;
+									}
+									$location_values[ $component ] = isset( $_POST[ $component_key ] ) ? sanitize_text_field( wp_unslash( $_POST[ $component_key ] ) ) : '';
+								}
+								if ( $location_valid ) {
+									$fieldValue = $location_values['region'] . ', ' . $location_values['country'] . ', ' . $location_values['continent'];
+									update_post_meta( $postID, 'vwf_' . $fieldName, wp_slash( $fieldValue ) );
+									foreach ( $location_values as $component => $component_value ) {
+										update_post_meta( $postID, 'vwf_' . $fieldName . '_' . $component, wp_slash( $component_value ) );
+									}
+								}
 							}
 							else {
 								if (is_string($_POST[ $fieldName ]))  update_post_meta( $postID, 'vwf_' . $fieldName, wp_kses( $_POST[ $fieldName ], $allowedtags ) );
@@ -6991,23 +7013,23 @@ HTMLCODE;
 						$regionValue    = get_post_meta( $postID, 'vwf_' . $fieldName . '_region', true );
 
 						$contentCode .= '
-								<input type="hidden" name="' . $fieldName . '" id="' . $fieldName . '" value="' . $fieldValue . '">
-								<select class="ui dropdown" name="' . $fieldName . '_continent" id="' . $fieldName . '_continent" onchange="updateLocationField(\'' . $fieldName . '\', \'continent\',\'' . $continentValue . '\',\'' . $countryValue . '\',\'' . $regionValue . '\' )">
+								<input type="hidden" name="' . esc_attr( $fieldName ) . '" id="' . esc_attr( $fieldName ) . '" value="' . esc_attr( is_scalar( $fieldValue ) ? $fieldValue : '' ) . '">
+								<select class="ui dropdown" name="' . esc_attr( $fieldName ) . '_continent" id="' . esc_attr( $fieldName ) . '_continent" onchange="' . esc_attr( self::location_js_call( $fieldName, $continentValue, $countryValue, $regionValue ) ) . '">
 									<option value="">' . __('Select Continent', 'ppv-live-webcams') . '</option>';
 									
 						foreach ($continents as $key => $continent) {
-							$contentCode .= '<option value="' . $continent . '" ' . ($continent == $continentValue ? 'selected' : '') . '>' . htmlspecialchars($continent) . '</option>';
+							$contentCode .= '<option value="' . esc_attr( $continent ) . '" ' . ($continent == $continentValue ? 'selected' : '') . '>' . esc_html( $continent ) . '</option>';
 						}
 
 						$contentCode .= '</select>';
 
-						$contentCode .= '<div id="' . $fieldName . '_container"></div>';
+						$contentCode .= '<div id="' . esc_attr( $fieldName ) . '_container"></div>';
 
 						//if $continent is set, add JS code to load by ajax countries from that continent updateLocationField
 
 						if ($continentValue) $contentCode .= '<script type="text/javascript">
 						jQuery(document).ready(function() {
-							updateLocationField("' . $fieldName . '", "continent", "' . $continentValue . '", "' . $countryValue . '", "' . $regionValue . '");
+							' . self::location_js_call( $fieldName, $continentValue, $countryValue, $regionValue ) . '
 						});
 						</script>';		
 

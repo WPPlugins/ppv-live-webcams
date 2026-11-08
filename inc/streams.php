@@ -35,10 +35,10 @@ trait Streams {
 
 		//wowza 
 		if ( $broadcaster ) {
-			$key = md5( 'vw' . $options['webKey'] . $userID . $postID );
+			$key = self::rtmp_stream_key( $options, $postID, $userID );
 			return $roomRTMPserver . '?' . urlencode( $username ) . '&' . urlencode( $room ) . '&' . $key . '&1&' . $userID . '&videowhisper';
 		} else {
-			$keyView = md5( 'vw' . $options['webKey'] . $postID );
+			$keyView = self::rtmp_stream_key( $options, $postID );
 			return $roomRTMPserver . '?' . urlencode( $username ) . '&' . urlencode( $room ) . '&' . $keyView . '&0' . '&videowhisper';
 		}
 
@@ -697,7 +697,7 @@ static function restreamTest($address, $options = null)
 				$roomRTMPserver = self::rtmpServer( $postID, $options );
 
 				if ( $options['externalKeysTranscoder'] ) {
-					$keyView         = md5( 'vw' . $options['webKey'] . $postID );
+					$keyView         = self::rtmp_stream_key( $options, $postID );
 					$rtmpAddressView = $roomRTMPserver . '?' . urlencode( 'ffmpegPush_' . $stream ) . '&' . urlencode( $stream ) . '&' . $keyView . '&0&videowhisper';
 				} else {
 					$rtmpAddressView = $roomRTMPserver;
@@ -836,7 +836,7 @@ static function restreamTest($address, $options = null)
 			$roomRTMPserver = self::rtmpServer( $postID, $options );
 
 			if ( $options['externalKeysTranscoder'] ) {
-				$keyView         = md5( 'vw' . $options['webKey'] . $postID );
+				$keyView         = self::rtmp_stream_key( $options, $postID );
 				$rtmpAddressView = $roomRTMPserver . '?' . urlencode( 'ffmpegSave_' . $stream ) . '&' . urlencode( $stream ) . '&' . $keyView . '&0&videowhisper';
 			} else {
 				$rtmpAddressView = $roomRTMPserver;
@@ -1032,10 +1032,10 @@ static function restreamTest($address, $options = null)
 		}
 
 		if ( $broadcaster ) {
-			$key = md5( 'vw' . $options['webKey'] . $userID . $postID );
+			$key = self::rtmp_stream_key( $options, $postID, $userID );
 
 		} else {
-			$key = md5( 'vw' . $options['webKey'] . $postID );
+			$key = self::rtmp_stream_key( $options, $postID );
 		}
 
 		$streamQuery = sanitize_file_name( $stream_webrtc ) . '?channel_id=' . intval( $postID ) . '&userID=' . urlencode( intval( $userID ) ) . '&key=' . urlencode( $key ) . '&ip=' . urlencode( $clientIP ) . '&transcoding=' . $transcoding . '&room=' . urlencode( sanitize_file_name( $room ) ) . '&privateUID=' . intval( $privateUID );
@@ -1252,7 +1252,7 @@ static function restreamTest($address, $options = null)
 				$rtmpAddressView = trim($options['videowhisperHLS']) .'/' . trim($options['vwsAccount']). '/'.  $stream. '/index.m3u8?pin=' . self::getPin($userID, 'playback', $options);  
 			}
 			elseif ( $options['externalKeysTranscoder'] ) {
-				$keyView         = md5( 'vw' . $options['webKey'] . $postID );
+				$keyView         = self::rtmp_stream_key( $options, $postID );
 				$rtmpAddressView = $roomRTMPserver . '?' . urlencode( 'ffmpegSnap_' . $stream ) . '&' . urlencode( $stream ) . '&' . $keyView . '&0&videowhisper';
 			} else {
 				$rtmpAddressView = $roomRTMPserver;
@@ -1809,9 +1809,9 @@ static function webcamThumbCode( $postID, $name, $options, $snapshot, $optionsVS
 		if ( $options['externalKeysTranscoder'] ) {
 			$current_user = wp_get_current_user();
 
-			$key = md5( 'vw' . $options['webKey'] . $current_user->ID . $postID );
+			$key = self::rtmp_stream_key( $options, $postID, $current_user->ID );
 
-			$keyView = md5( 'vw' . $options['webKey'] . $postID );
+			$keyView = self::rtmp_stream_key( $options, $postID );
 
 			// ?session&room&key&broadcaster&broadcasterid
 			$rtmpAddress      = $options['rtmp_server_hls'] . '?' . urlencode( 'i_' . $stream ) . '&' . urlencode( $stream ) . '&' . $key . '&1&' . $current_user->ID . '&videowhisper';

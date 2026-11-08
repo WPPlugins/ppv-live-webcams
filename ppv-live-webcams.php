@@ -3,7 +3,7 @@
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
 Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 7.5.19
+Version: 7.5.20
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
@@ -5820,12 +5820,17 @@ HTMLCODE;
 					if ( $options['rtmpServer'] !== 'wowza' ) {
 						break;
 					}
+					$request_ip = isset( $_SERVER['REMOTE_ADDR'] ) && is_string( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+					if ( ! empty( $options['rtmp_restrict_ip'] ) && ! in_array( $request_ip, array_map( 'trim', explode( ',', $options['rtmp_restrict_ip'] ) ), true ) ) {
+						echo 'VideoWhisper=1&login=0';
+						break;
+					}
 
 					// The streaming server passes username, room, key, broadcaster,
 					// user ID, and optionally its source IP in p[].
-					$session = sanitize_file_name( $_GET['s'] ?? '' );
-					$p       = isset( $_GET['p'] ) ? (array) $_GET['p'] : array();
-					if ( ! $session || count( $p ) < 5 ) {
+					$session = isset( $_GET['s'] ) && is_string( $_GET['s'] ) ? sanitize_file_name( wp_unslash( $_GET['s'] ) ) : '';
+					$p       = isset( $_GET['p'] ) && is_array( $_GET['p'] ) ? $_GET['p'] : array();
+					if ( ! $session || ! isset( $p[0], $p[1], $p[2], $p[3], $p[4] ) || count( array_filter( $p, 'is_string' ) ) !== count( $p ) ) {
 						echo 'VideoWhisper=1&login=0';
 						break;
 					}
@@ -5845,7 +5850,7 @@ HTMLCODE;
 
 					if ( $postID && $room && $key ) {
 						if ( $broadcaster && self::isPerformer( $userID, $postID ) ) {
-							$valid_key = md5( 'vw' . $options['webKey'] . $userID . $postID );
+							$valid_key = self::rtmp_stream_key( $options, $postID, $userID );
 							if ( hash_equals( $valid_key, $key ) ) {
 								$verified = true;
 								$response = self::webSessionSave( $session, 1, 'rtmp_login_broadcaster', $ip );
@@ -5858,7 +5863,7 @@ HTMLCODE;
 								}
 							}
 						} elseif ( ! $broadcaster ) {
-							$valid_key = md5( 'vw' . $options['webKey'] . $postID );
+							$valid_key = self::rtmp_stream_key( $options, $postID );
 							if ( hash_equals( $valid_key, $key ) ) {
 								$verified = true;
 								$response = self::webSessionSave( $session, 0, 'rtmp_login_viewer', $ip );
@@ -6003,7 +6008,7 @@ HTMLCODE;
 										$webrtc_test = 1;
 									}
 
-									$keyBroadcast = md5( 'vw' . $options['webKey'] . $userID . $channel_id );
+									$keyBroadcast = self::rtmp_stream_key( $options, $channel_id, $userID );
 									if ( $streamQuery['key'] != $keyBroadcast ) {
 										$disconnect = __( 'WebRTC broadcast key mismatch.', 'ppv-live-webcams' );
 									}
@@ -6698,7 +6703,7 @@ Assigns existing user to studio (as performer): assigns performer role to user i
 			$postslist = get_posts( $args );
 			if ( count( $postslist ) > 0 ) {
 				foreach ( $postslist as $item ) {
-					$keyView     = md5( 'vw' . $options['webKey'] . $item->ID );
+					$keyView     = self::rtmp_stream_key( $options, $item->ID );
 					$rtmp_server = sanitize_text_field( $options['rtmp_server_admin'] ) . '?' . urlencode( $item->post_title ) . '&' . $keyView . '&0&videowhisper';
 
 					echo '<p>' . esc_html__( 'RTMP access using room', 'ppv-live-webcams' ) . ' #' . esc_html( $item->ID ) . ' (' . esc_html( $item->post_title ) . '): ' . esc_html( $rtmp_server ) . '</p>';
