@@ -3,7 +3,7 @@
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
 Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 7.5.20
+Version: 7.5.21
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
@@ -806,15 +806,24 @@ KEY `ptime` (`ptime`)
 
 			$options = get_option( 'VWliveWebcamsOptions' );
 			$postID  = get_the_ID();
-			if ( ! get_post_type( $postID ) == $options['custom_post'] ) {
+			$type = is_array( $options ) && is_string( $options['custom_post'] ?? null ) ? $options['custom_post'] : '';
+			if ( '' === $type || get_post_type( $postID ) !== $type ) {
 				return;
 			}
 
 			$post = get_post( $postID );
+			// Share metadata is public even when an owner or paying fan views the page.
+			if ( ! $post instanceof WP_Post || 'publish' !== $post->post_status || '' !== $post->post_password ) {
+				return;
+			}
+			if ( is_callable( array( 'VWpaidMembership', 'post_is_restricted' ) ) && VWpaidMembership::post_is_restricted( $postID ) ) {
+				return;
+			}
+			$description = wp_trim_words( wp_strip_all_tags( $post->post_excerpt ?: $post->post_content, true ), 55 );
 
-			echo '<meta property="og:title" content="' . esc_attr( htmlentities( $post->post_title ) ) . '">';
-			echo '<meta property="og:description" content="' . ( esc_attr( $post->post_content ) ) . '">';
-			echo '<meta property="og:image" content="' . esc_attr( self::webcamThumbSrc( $postID, sanitize_file_name( $post->post_title ), $options, '', false ) ) . '">';
+			echo '<meta property="og:title" content="' . esc_attr( wp_strip_all_tags( $post->post_title ) ) . '">';
+			echo '<meta property="og:description" content="' . esc_attr( $description ) . '">';
+			echo '<meta property="og:image" content="' . esc_url( self::webcamThumbSrc( $postID, sanitize_file_name( $post->post_title ), $options, '', false ) ) . '">';
 			echo '<meta property="og:url" content="' . esc_url( get_the_permalink() ). '">';
 			echo '<meta name="twitter:card" content="summary_large_image">';
 			echo '<meta property="og:type" content="website">';

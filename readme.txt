@@ -231,6 +231,10 @@ The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), Germa
 
 == Changelog ==
 
+= 7.5.21 =
+* Limit social share metadata to the configured public performer post type. Unrelated paid posts and downloads no longer contribute their body to Paid Videochat metadata.
+* Omit password-protected, unpublished and MicroPayments-restricted performer metadata; keep public descriptions as escaped plain-text excerpts. Native room, payment, streaming and access workflows are unchanged.
+
 = 7.5.20 =
 * Security: strengthen Wowza streaming login and honor the configured streaming server IP allowlist.
 * Compatibility: Wowza module and server configuration compatibility is unverified; refresh saved encoder and player settings and contact support for assistance.
