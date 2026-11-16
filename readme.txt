@@ -11,7 +11,7 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.1
-Stable tag: 7.5.25
+Stable tag: 7.5.26
 
 Launch a PPV live webcam platform with real-time interaction and robust monetization for performers.
 
@@ -196,6 +196,10 @@ Before trying to install, make sure you have all Hosting Requirements. Then see 
 7. Private Video Call Room Setup
 8. HTML5 Videochat Streaming Settings
 9. Paid Questions / Messages
+10. Microphone and chat participation without camera permission
+11. Text-only participation without camera or microphone permission
+12. HTML5 voice consultation microphone controls and text chat (demo)
+13. Voice consultation request with a sample rate and introduction time
 
 == Demos ==
 WordPress turnkey site demos on:
@@ -241,6 +245,12 @@ The native account connection can show trial deadlines, verification requirement
 After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
 
 == Changelog ==
+
+= 7.5.26 =
+* Refresh the HTML5 Videochat runtime using the maintained Vite build chain, preserving existing license checks and app behavior. Complete dependency audit: zero known findings on 2026-11-17.
+* Load only actual JavaScript and CSS entries; preserve matching third-party notices.
+* Add versioned local app-provider, settings and default hooks for companion plugins; no companion is required. Refresh WebRTC app assets and audio-mode screenshot descriptions.
+
 
 = 7.5.25 =
 * Adds consented private account-status checks, remaining trial time, domain verification and administrator notice controls. Service trial limits apply only after the provider enables an opted-in plan; updates do not activate restrictions.

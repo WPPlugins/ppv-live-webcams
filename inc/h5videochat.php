@@ -1384,16 +1384,18 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 			$app_data['devMode'] = true;
 		}
 
-		$dataCode = 'window.VideoWhisper = ' . wp_json_encode( $app_data );
+		$app_data['extensions'] = \VWS_Videochat_Host_V1::config( self::videochatContext( 'legacy', 'videowhisperVideochat' ) );
+$dataCode = 'window.VideoWhisper = ' . wp_json_encode( $app_data, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
 
 		//
 		// wp_enqueue_style( 'fomantic-ui', dirname(plugin_dir_url(  __FILE__ )) . '/scripts/semantic/semantic.min.css');
 		wp_enqueue_script( 'fomantic-ui', dirname( plugin_dir_url( __FILE__ ) ) . '/scripts/semantic/semantic.min.js', array( 'jquery' ) );
 
 		$k = 0;
-		$CSSfiles = scandir( dirname( dirname( __FILE__ ) ) . '/static/css/' );
+		if ( ! self::videochatEnqueueLegacy( 'vw-videochat-ppv-live-webcams' ) ) {
+$CSSfiles = scandir( dirname( dirname( __FILE__ ) ) . '/static/css/' );
 		foreach ( $CSSfiles as $filename ) {
-			if ( strpos( $filename, '.css' ) && ! strpos( $filename, '.css.map' ) ) {
+			if ( preg_match( '/\.css$/', $filename ) ) {
 				wp_enqueue_style( 'vw-h5vcams-app' . ++$k, dirname( plugin_dir_url( __FILE__ ) ) . '/static/css/' . $filename );
 			}
 		}
@@ -1402,7 +1404,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		$countRuntime  = 0;
 		$JSfiles       = scandir( dirname( dirname( __FILE__ ) ) . '/static/js/' );
 		foreach ( $JSfiles as $filename ) {
-			if ( strpos( $filename, '.js' ) && ! strpos( $filename, '.js.map' ) && ! strpos( $filename, '.txt' ) ) {
+			if ( preg_match( '/\.js$/', $filename ) ) {
 				wp_enqueue_script( 'vw-h5vcams-app' . ++$k, dirname( plugin_dir_url( __FILE__ ) ) . '/static/js/' . $filename, array(), '', true );
 
 				if ( ! strstr( $filename, 'LICENSE.txt' ) ) {
@@ -1421,6 +1423,8 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		if ( $countMain > 1 || $countRuntime > 1 ) {
 			$htmlCode .= '<div class="ui segment red">' . esc_html__( 'Warning: Possible duplicate JS files in application folder! Only latest versions should be deployed.', 'ppv-live-webcams' ) . '</div>';
 		}
+
+}
 
 		$cssCode = html_entity_decode( stripslashes( $options['appCSS'] ?? '' ) );
 

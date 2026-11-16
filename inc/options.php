@@ -81,6 +81,7 @@ trait Options {
 		}
 
 		$options_default = self::adminOptionsDefault();
+		$options = array_replace( $options_default, $options );
 		if ( empty( $options['vwsRemoteURL'] ) ) {
 			$options['vwsRemoteURL'] = $options_default['vwsRemoteURL'];
 		}
@@ -4024,7 +4025,7 @@ HTMLCODE,
 
 	$defaults['groupModes']['Voice consultations'] = self::voiceConsultationPreset();
 	$defaults['groupModesConfig'] .= self::voiceConsultationIni();
-	return $defaults;
+	return \VWS_Videochat_Host_V1::defaults( $defaults, self::videochatContext() );
 		$options = self::getOptions();
 
 		if ( $options['attachment_extensions'] )
@@ -7224,6 +7225,7 @@ CSS,
 
 	<a href="admin.php?page=live-webcams&tab=setup" class="nav-tab <?php echo $active_tab == 'setup' ? 'nav-tab-active' : ''; ?>">Setup</a>
 
+<?php \VWS_Videochat_Host_V1::nav( self::videochatContext(), $active_tab ); ?>
 </nav>
 
 <form method="post" action="<?php echo wp_nonce_url( sanitize_text_field( $_SERVER['REQUEST_URI'] ) , 'vwsec' ); ?>">
@@ -13543,6 +13545,7 @@ Configure paid solution features / pricing:
 		}
 
 		echo '</form>';
+		\VWS_Videochat_Host_V1::section( self::videochatContext(), $active_tab );
 		echo '<style>
 .vwInfo
 {

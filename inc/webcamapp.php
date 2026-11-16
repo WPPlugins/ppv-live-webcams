@@ -767,13 +767,13 @@ trait WebcamApp {
 		$jsFile  = self::webcamAppFindAsset( dirname( $plugin_path ) . '/static/webcamapp/index-*.js', 'webcamapp.js' );
 
 		// Enqueue CSS
-		wp_enqueue_style( 'vw-webcamapp', dirname( $plugin_url ) . '/static/webcamapp/' . $cssFile, array(), '1.0.0' );
+		self::videochatEnqueueWebrtc( dirname( $plugin_url ) . '/static/webcamapp/' . $cssFile, dirname( $plugin_url ) . '/static/webcamapp/' . $jsFile, 'vw-webcamapp' );
 
 		// Enqueue main JS as module
-		wp_enqueue_script( 'vw-webcamapp', dirname( $plugin_url ) . '/static/webcamapp/' . $jsFile, array(), '1.0.0', true );
+		// Main script is enqueued by the provider contract above.
 
 		// Use wp_add_inline_script to inject config BEFORE the module loads
-		$configData = 'window.videowhisperConfig = { configUrl: ' . wp_json_encode( $configUrl ) . ' };' . "\n" . 'document.cookie = "webcamapp=DoNotCache";';
+		$configData = 'window.videowhisperConfig = { configUrl: ' . wp_json_encode( $configUrl ) . ' };' . "\n" . 'window.videowhisperConfig.extensions = ' . wp_json_encode( \VWS_Videochat_Host_V1::config( self::videochatContext( 'webrtc', 'root' ) ), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '; document.cookie = "webcamapp=DoNotCache";';
 		wp_add_inline_script( 'vw-webcamapp', $configData, 'before' );
 
 		// Custom CSS
