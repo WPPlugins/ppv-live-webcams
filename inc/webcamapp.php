@@ -12,6 +12,33 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 trait WebcamApp {
 
+	static function webcamAppMediaText() {
+		return array(
+			'Join a private call' => __( 'Join a private call', 'ppv-live-webcams' ),
+			'Call ended' => __( 'Call ended', 'ppv-live-webcams' ),
+			'Choose how you participate. You can receive the other participant’s media and use text chat.' => __( 'Choose how you participate. You can receive the other participant’s media and use text chat.', 'ppv-live-webcams' ),
+			'Your participation' => __( 'Your participation', 'ppv-live-webcams' ),
+			'Video and microphone + chat' => __( 'Video and microphone + chat', 'ppv-live-webcams' ),
+			'Microphone + chat' => __( 'Microphone + chat', 'ppv-live-webcams' ),
+			'Text chat only' => __( 'Text chat only', 'ppv-live-webcams' ),
+			'No camera or microphone permission is needed.' => __( 'No camera or microphone permission is needed.', 'ppv-live-webcams' ),
+			'Only microphone permission will be requested.' => __( 'Only microphone permission will be requested.', 'ppv-live-webcams' ),
+			'Camera and microphone permission will be requested.' => __( 'Camera and microphone permission will be requested.', 'ppv-live-webcams' ),
+			'Join call' => __( 'Join call', 'ppv-live-webcams' ),
+			'Rejoin call' => __( 'Rejoin call', 'ppv-live-webcams' ),
+			'Enable sound' => __( 'Enable sound', 'ppv-live-webcams' ),
+			'Retry microphone/camera' => __( 'Retry microphone/camera', 'ppv-live-webcams' ),
+			'End call' => __( 'End call', 'ppv-live-webcams' ),
+			'Default microphone' => __( 'Default microphone', 'ppv-live-webcams' ),
+			'Microphone' => __( 'Microphone', 'ppv-live-webcams' ),
+			'Voice call' => __( 'Voice call', 'ppv-live-webcams' ),
+			'Text conversation' => __( 'Text conversation', 'ppv-live-webcams' ),
+			'Video call' => __( 'Video call', 'ppv-live-webcams' ),
+			'Waiting for another participant to join this private room.' => __( 'Waiting for another participant to join this private room.', 'ppv-live-webcams' ),
+			'The other participant is connected. Media may be off; use the conversation below.' => __( 'The other participant is connected. Media may be off; use the conversation below.', 'ppv-live-webcams' ),
+		);
+	}
+
 	/**
 	 * Setup webcam app - register AJAX handlers and shortcode
 	 */
@@ -182,6 +209,24 @@ trait WebcamApp {
 			}
 		}
 
+		$mediaMode = sanitize_key( wp_unslash( $_GET['media'] ?? 'video' ) );
+		$allowedMedia = array( 'video', 'audio', 'text' );
+		if ( $postID && self::is_true( get_post_meta( $postID, 'room_audio', true ) ) ) { $allowedMedia = array( 'audio', 'text' ); }
+		if ( $postID && self::is_true( get_post_meta( $postID, 'room_text', true ) ) ) { $allowedMedia = array( 'text' ); }
+		if ( ! in_array( $mediaMode, $allowedMedia, true ) ) { $mediaMode = $allowedMedia[0]; }
+		$callID = absint( $_GET['call_id'] ?? 0 );
+		$channel = $room;
+		if ( $callID ) {
+			$table = $wpdb->prefix . 'vw_vmls_private';
+			$call = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `$table` WHERE id=%d AND rid=%d AND status=0", $callID, $postID ) );
+			$meta = $call ? unserialize( $call->meta, array( 'allowed_classes' => false ) ) : array();
+			$open = $call && ! $call->cid && 'free' === ( $meta['callBilling'] ?? '' );
+			if ( ! $call || ( ! $open && ! in_array( $userID, array( (int) $call->pid, (int) $call->cid ), true ) ) || empty( self::privateTerms( $call, $options )['free'] ) ) {
+				wp_send_json( array( 'deny' => __( 'This call is unavailable. Paid calls use the HTML5 Videochat interface.', 'ppv-live-webcams' ) ) );
+			}
+			$channel = 'pc_' . substr( hash_hmac( 'sha256', get_current_blog_id() . ':' . $callID, wp_salt( 'auth' ) ), 0, 40 );
+			$mediaMode = in_array( $meta['callType'] ?? '', $allowedMedia, true ) ? $meta['callType'] : $mediaMode;
+		}
 		// Build config
 		$snapshotTimeout  = max( 0, (int) ( $options['webcamAppSnapshotTimeout'] ?? 2000 ) );
 		$snapshotInterval = max( 0, (int) ( $options['webcamAppSnapshotInterval'] ?? 20000 ) );
@@ -207,10 +252,13 @@ trait WebcamApp {
 
 		$config = array(
 			// Keep both keys for compatibility with app views that still build share links from channel.
-			'channel'             => $room,
-			'room'                => $room,
+			'channel'             => $channel,
+			'room'                => $channel,
 			'username'            => $username,
 			'view'                => $view,
+			'configLock'          => array( 'channel', 'room', 'view' ),
+			'media'               => array( 'mode' => $mediaMode, 'allowedModes' => $allowedMedia, 'allowInvite' => ! $callID ),
+			'text'                => self::webcamAppMediaText(),
 			'enableGET'           => true, // Always enabled for integration
 			'showURL'             => (bool) ( $options['webcamAppShowURL'] ?? true ),
 			'exitUrl'             => $exitUrl,
@@ -685,6 +733,8 @@ trait WebcamApp {
 		$atts = shortcode_atts(
 			array(
 				'room' => '',
+				'media' => 'video',
+				'call_id' => 0,
 				'view' => '', // Empty: config endpoint determines view based on ownership
 			),
 			$atts,
@@ -694,26 +744,13 @@ trait WebcamApp {
 		$room = sanitize_text_field( $atts['room'] );
 		$view = sanitize_text_field( $atts['view'] );
 
-		// If room is set, mark it with webcamapp interface
-		if ( $room ) {
-			global $wpdb;
-			$postID = $wpdb->get_var( $wpdb->prepare( 
-				"SELECT ID FROM $wpdb->posts WHERE post_title = %s AND post_type = %s LIMIT 1",
-				$room,
-				$options['custom_post']
-			) );
-			
-			if ( $postID ) {
-				// Mark room as using webcamapp interface
-				update_post_meta( $postID, 'roomInterface', 'webcamapp' );
-			}
-		}
-
 		// Build config URL - use admin-ajax.php for proper authentication/session support
 		$configUrl = admin_url( 'admin-ajax.php' );
 		$configUrl = add_query_arg(
 			array(
 				'action' => 'vmls_webcamapp_config',
+				'media' => sanitize_key( $atts['media'] ),
+				'call_id' => absint( $atts['call_id'] ),
 				'room'   => $room,
 				'view'   => $view,
 			),
@@ -880,6 +917,7 @@ trait WebcamApp {
 
 		?>
 <h3><?php esc_html_e( 'Webcam App Integration', 'ppv-live-webcams' ); ?></h3>
+<p><?php esc_html_e( 'Direct calls let each participant choose video with chat, microphone with chat, or text only before joining. Text participation requests no devices. Use media=audio or media=text in the app shortcode to select a starting mode. The Simple Webcam App does not bill private calls; paid calls use the HTML5 app.', 'ppv-live-webcams' ); ?></p>
 <p><?php esc_html_e( 'Configures the WebRTC Webcam Streaming App - a modern React-based app for real-time webcam broadcasting and chat. Performers can use this via the Simple Broadcast group mode.', 'ppv-live-webcams' ); ?>
 <br><?php esc_html_e( 'Requires VideoWhisper WebRTC Server configured with socket address and account credentials (Server tab).', 'ppv-live-webcams' ); ?>
 <br><a href="https://consult.videowhisper.com" target="_blank"><?php esc_html_e( 'Consult VideoWhisper', 'ppv-live-webcams' ); ?></a></p>

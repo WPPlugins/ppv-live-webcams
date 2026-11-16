@@ -3,7 +3,7 @@
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
 Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 7.5.21
+Version: 7.5.23
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
@@ -20,6 +20,7 @@ defined( 'ABSPATH' ) or exit;
 require_once plugin_dir_path( __FILE__ ) . '/inc/options.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/requirements.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/h5videochat.php';
+require_once __DIR__ . '/inc/consultations.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/shortcodes.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/streams.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/webcamapp.php';
@@ -35,6 +36,7 @@ if ( ! class_exists( 'VWliveWebcams' ) ) {
 		use VideoWhisper\LiveWebcams\Options;
 		use VideoWhisper\LiveWebcams\Requirements;
 		use VideoWhisper\LiveWebcams\H5Videochat;
+		use VideoWhisper\LiveWebcams\Consultations;
 		use VideoWhisper\LiveWebcams\Shortcodes;
 		use VideoWhisper\LiveWebcams\Streams;
 		use VideoWhisper\LiveWebcams\WebcamApp;
@@ -1916,6 +1918,17 @@ KEY `ptime` (`ptime`)
 		// self::privateSessionUpdate($session, $post, $isPerformer, $privateUID, $options, $end);
 
 		static function privateSessionUpdate( $session, $post, $isPerformer, $privateUID, $options, $end = 0, &$returnInfo = null ) {
+			// Serialize room call creation/claims and presence updates, including open invitations.
+			global $wpdb;
+			$key = substr( 'vmls-room-' . hash( 'sha256', get_current_blog_id() . ':' . $post->ID ), 0, 64 );
+			if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 2)', $key ) ) ) {
+				return __( 'Private call state could not be confirmed. Please reload.', 'ppv-live-webcams' );
+			}
+			try { return self::privateSessionUpdateUnlocked( $session, $post, $isPerformer, $privateUID, $options, $end, $returnInfo ); }
+			finally { $wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $key ) ); }
+		}
+
+		static function privateSessionUpdateUnlocked( $session, $post, $isPerformer, $privateUID, $options, $end = 0, &$returnInfo = null ) {
 
 			// called by app/session control to update private session
 			// $session is main session, used to update private session
@@ -1985,6 +1998,7 @@ KEY `ptime` (`ptime`)
 					}
 
 					if ($call) return; //calls need to be setup externally, not on access
+					if ( ! self::privatePairAccepted( $post->ID, $session->uid, $privateUID ) ) { return __( 'This private call action is not available to your session.', 'ppv-live-webcams' ); }
 	
 					$user           = get_userdata( $privateUID );
 					$clientUsername = self::clientName( $user, $options );
@@ -1992,7 +2006,8 @@ KEY `ptime` (`ptime`)
 					$pSessionMeta              = array();
 					$pSessionMeta['clientCPM'] = $clientCPM;
 					$pSessionMeta['first']     = 'performer';
-					$pSessionMetaS             = serialize( $pSessionMeta );
+					$pSessionMeta = self::snapshotPrivateTerms( $pSessionMeta, $post->ID, $options );
+					$pSessionMetaS = serialize( $pSessionMeta );
 
 					$sqlI = $wpdb->prepare(
 						"INSERT INTO `$table_private` ( `performer`, `pid`, `ps`, `rid`, `client`, `cid`, `room`, `psdate`, `pedate`, `status`, `meta`, `call` ) VALUES ( %s, %d, %d, %d, %s, %d, %s, %d, %d, %d, %s, %d )",
@@ -2001,6 +2016,10 @@ KEY `ptime` (`ptime`)
 					$wpdb->query( $sqlI );
 					$pSession = $wpdb->get_row( $sqlS );
 				}//create end
+
+				if ( self::privatePresenceExpired( $pSession, $ztime ) ) { return __( 'Private call status expired. Reload before starting another call.', 'ppv-live-webcams' ); }
+				$options['wallet'] = self::privateTerms( $pSession, $options )['wallet'];
+				$balance = self::balance( $session->uid, false, $options );
 
 				// update id and time
 				$sdate = $pSession->psdate;
@@ -2015,7 +2034,7 @@ KEY `ptime` (`ptime`)
 				$timeUsed = $ztime - $sdate;
 
 				$cost         = self::performerCost( $pSession );
-				$ppvMinInShow = self::balanceLimit( $options['ppvPerformerPPM'], 2, $options['ppvMinInShow'], $options );
+				$ppvMinInShow = self::balanceLimit( self::privateTerms( $pSession, $options )['performerRate'], 2, $options['ppvMinInShow'], $options );
 
 				//balance check
 				if ( $cost > 0 ) {
@@ -2029,7 +2048,7 @@ KEY `ptime` (`ptime`)
 				{
 						$clientCost         = self::clientCost( $pSession );
 						$performerRatio = self::performerRatio( $session->room, $options, $post->ID );
-						$earn = number_format( $clientCost * $performerRatio / 60, 2, '.', '' );
+						$earn = number_format( $clientCost * self::privateTerms( $pSession, $options )['ratio'], 2, '.', '' );
 						
 						$userMeta['privateEarn']        = $earn;
 						$userMeta['performerRatio']     = $performerRatio;
@@ -2042,7 +2061,7 @@ KEY `ptime` (`ptime`)
 				// client
  
 				// retrieve or create session //OR ( `call`='2' AND cid='0' )
-				$sqlS     = $wpdb->prepare("SELECT * FROM $table_private WHERE rid=%d AND pid=%d AND ( cid=%d OR ( call=1 AND cid=0 ) ) AND (status=0 $sqlEndC) ORDER BY status ASC, id DESC", $post->ID, $privateUID, $session->uid);
+				$sqlS     = $wpdb->prepare("SELECT * FROM %i WHERE rid=%d AND pid=%d AND ( cid=%d OR ( `call`=1 AND cid=0 ) ) AND (status=0 $sqlEndC) ORDER BY status ASC, id DESC", $table_private, $post->ID, $privateUID, $session->uid);
 				$pSession = $wpdb->get_row( $sqlS );
 
 				if ( ! $pSession ) {
@@ -2051,6 +2070,7 @@ KEY `ptime` (`ptime`)
 					}
 
 					if ($call) return; //calls need to be setup by performer
+					if ( ! self::privatePairAccepted( $post->ID, $session->uid, $privateUID ) ) { return __( 'This private call action is not available to your session.', 'ppv-live-webcams' ); }
 					
 					$user              = get_userdata( $privateUID );
 					$performerUsername = self::performerName( $user, $options );
@@ -2058,7 +2078,8 @@ KEY `ptime` (`ptime`)
 					$pSessionMeta              = array();
 					$pSessionMeta['clientCPM'] = $clientCPM;
 					$pSessionMeta['first']     = 'client';
-					$pSessionMetaS             = serialize( $pSessionMeta );
+					$pSessionMeta = self::snapshotPrivateTerms( $pSessionMeta, $post->ID, $options );
+					$pSessionMetaS = serialize( $pSessionMeta );
 
 					$sqlI = $wpdb->prepare(
 						"INSERT INTO `$table_private` ( `rid`, `client`, `cid`, `cs`, `performer`, `pid`,  `room`, `csdate`, `cedate`, `status`, `meta` ) VALUES ( %d, %s, %d, %d, %s, %d, %s, %d, %d, %d, %s )",
@@ -2068,6 +2089,10 @@ KEY `ptime` (`ptime`)
 					$wpdb->query( $sqlI );
 					$pSession = $wpdb->get_row( $sqlS );
 				}//create end client session 
+
+				if ( self::privatePresenceExpired( $pSession, $ztime ) ) { return __( 'Private call status expired. Reload before starting another call.', 'ppv-live-webcams' ); }
+				$options['wallet'] = self::privateTerms( $pSession, $options )['wallet'];
+				$balance = self::balance( $session->uid, false, $options );
 
 				// update id and time
 
@@ -2086,7 +2111,7 @@ KEY `ptime` (`ptime`)
 				//balance check
 				if ( ! $freeCall ) {
 					$cost         = self::clientCost( $pSession );
-					$ppvMinInShow = self::balanceLimit( $clientCPM, 2, $options['ppvMinInShow'], $options );
+					$ppvMinInShow = self::balanceLimit( self::privateTerms( $pSession, $options )['rate'], 2, $options['ppvMinInShow'], $options );
 					if ( $cost > 0 ) {
 						if ( $cost + $ppvMinInShow > $balance ) {
 							$disconnect = __( 'Not enough funds left for client to continue session. Minimum required: ', 'ppv-live-webcams' ) . $ppvMinInShow;
@@ -2100,6 +2125,10 @@ KEY `ptime` (`ptime`)
 				$other = $pSession->performer;
 
 			}
+
+			$pSession = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `$table_private` WHERE id=%d", $pSession->id ) );
+			$cost = self::privateCharge( $pSession, $isPerformer2 );
+			$earn = $isPerformer2 ? round( (float) self::privateCharge( $pSession ) * self::privateTerms( $pSession, $options )['ratio'], 2 ) : 0;
 
 			// performer/client common
 			
@@ -4748,46 +4777,23 @@ HTMLCODE;
 
 
 		static function walletTransaction( $wallet, $amount, $user_id, $entry, $ref, $ref_id = null, $data = null ) {
-			// transactions on all supported wallets
-			// $wallet : MyCred/WooWallet
-
-			if ( $amount == 0 ) {
-				return; // no transaction
+			if ( 0.0 === (float) $amount ) { return true; }
+			if ( 'MicroPayments' === $wallet && class_exists( 'VWpaidMembership' ) ) {
+				$result = \VWpaidMembership::micropayments_transaction( $user_id, $ref, $amount, $entry );
+				return is_int( $result ) && $result > 0;
 			}
-
-			//micropayments			
-			if ( $wallet == 'MicroPayments' ) if ( class_exists('VWpaidMembership') )
-			{
-				\VWpaidMembership::micropayments_transaction ($user_id, $ref, $amount, $entry);
-			} 
-
-
-			// mycred
-			if ( $wallet == 'MyCred' ) {
-				if ( $amount > 0 ) {
-					if ( function_exists( 'mycred_add' ) ) {
-						mycred_add( $ref, $user_id, $amount, $entry, $ref_id, $data );
-					}
-				} else {
-					if ( function_exists( 'mycred_subtract' ) ) {
-						mycred_subtract( $ref, $user_id, $amount, $entry, $ref_id, $data );
-					}
-				}
+			if ( 'MyCred' === $wallet ) {
+				$function = $amount > 0 ? 'mycred_add' : 'mycred_subtract';
+				return function_exists( $function ) && true === $function( $ref, $user_id, $amount, $entry, $ref_id, $data );
 			}
-
-			// woowallet https://github.com/malsubrata/woo-wallet/blob/master/includes/class-woo-wallet-wallet.php
-			if ( $wallet == 'WooWallet' ) {
-				if ( $GLOBALS['woo_wallet'] ) {
-					$wooWallet = $GLOBALS['woo_wallet'];
-
-					if ( $amount > 0 ) {
-						$wooWallet->wallet->credit( $user_id, $amount, $entry );
-					} else {
-						$wooWallet->wallet->debit( $user_id, -$amount, $entry );
-					}
-				}
+			if ( 'WooWallet' === $wallet ) {
+				$provider = $GLOBALS['woo_wallet']->wallet ?? null;
+				$method = $amount > 0 ? 'credit' : 'debit';
+				if ( ! is_object( $provider ) || ! is_callable( array( $provider, $method ) ) ) { return false; }
+				$result = $provider->$method( $user_id, abs( $amount ), $entry );
+				return ( is_int( $result ) || ( is_string( $result ) && ctype_digit( $result ) ) ) && (int) $result > 0;
 			}
-
+			return false;
 		}
 
 
@@ -4839,7 +4845,7 @@ HTMLCODE;
 
 			$amount = floatval( $amount );
 			if ( 0.0 === $amount ) {
-				return; // nothing
+				return true; // nothing
 			}
 
 			// Each wallet reference has one valid direction. Reject unknown references
@@ -4877,13 +4883,13 @@ HTMLCODE;
 			if ( ! $wallet ) $wallet = 'MicroPayments';
 				
 			//missing MicroPayments: try WooWallet
-			if ($wallet == 'MicroPayments') if ( !class_exists('VWpaidMembership') ) if ( $GLOBALS['woo_wallet'] ) $wallet = 'WooWallet';
+			if ( empty( $options['billingStrictWallet'] ) && $wallet == 'MicroPayments') if ( !class_exists('VWpaidMembership') ) if ( $GLOBALS['woo_wallet'] ) $wallet = 'WooWallet';
 			
 			//missing WooWallet: try MicroPayments
-			if ($wallet == 'WooWallet') if ( ! $GLOBALS['woo_wallet'] ) if ( class_exists('VWpaidMembership') ) $wallet = 'MicroPayments';
+			if ( empty( $options['billingStrictWallet'] ) && $wallet == 'WooWallet') if ( ! $GLOBALS['woo_wallet'] ) if ( class_exists('VWpaidMembership') ) $wallet = 'MicroPayments';
 						
 		
-			self::walletTransaction( $wallet, $amount, $user_id, $entry, $ref, $ref_id, $data );
+			$confirmed = self::walletTransaction( $wallet, $amount, $user_id, $entry, $ref, $ref_id, $data );
 
 			//update local balance if affected
 			if ( $options['wallet'] && $options['wallet'] == $wallet ) {
@@ -4896,6 +4902,7 @@ HTMLCODE;
 					if ($balance != $localBalance) update_user_meta( $user_id, 'vw_ppv_balance', $balance );
 				}
 			}
+			return $confirmed;
 		}
 
 
@@ -4953,6 +4960,10 @@ HTMLCODE;
 
 
 		static function billSessions( $uid = 0, $rid = 0, $complete = true ) {
+			static $completed_scans = array();
+			$scan_key = (int) $uid . ':' . (int) $rid;
+			if ( $complete && isset( $completed_scans[ $scan_key ] ) ) { return 0; }
+			if ( $complete ) { $completed_scans[ $scan_key ] = true; }
 			// $uid = process for user_id, returns estimate
 			// $rid = process for postID (wecam/room)
 			// $complete = if not, just estimate temp charge for client ($uid required)
@@ -5066,6 +5077,7 @@ HTMLCODE;
 		static function clientCPM( $room_name, $options = '', $postID = 0, $type = '' ) {
 			
 			//cost per minute in private
+			$type = in_array( $type, array( 'audio', 'text' ), true ) ? $type : '';
 			if ( ! $options ) {
 				$options = get_option( 'VWliveWebcamsOptions' );
 			}
@@ -5259,7 +5271,7 @@ HTMLCODE;
 		}
 
 
-		static function billPrivateSession( $session, $complete = true, $uid = 0 ) {
+		static function billPrivateSessionUnlocked( $session, $complete = true, $uid = 0 ) {
 			// bills a private session
 			// $uid, provide temp calc
 
@@ -5288,24 +5300,13 @@ HTMLCODE;
 				$sessionMeta = array();
 			}
 
-			if ( array_key_exists( 'callMode', $sessionMeta ) ) {
-				if ( $sessionMeta['callMode'] == 'free' || $sessionMeta['callMode'] == 'free-audio' || $sessionMeta['callMode'] == 'free-text' ) {
-					return 0;
-				}
-			}
+			$terms = self::privateTerms( $session, $options );
+			$clientCPM = ! empty( $terms['free'] ) ? 0 : $terms['rate'];
+			$performerRatio = $terms['ratio'];
+			$options['ppvGraceTime'] = $terms['grace'];
+			$options['ppvPerformerPPM'] = ! empty( $terms['free'] ) ? 0 : $terms['performerRate'];
+			$options['wallet'] = $terms['wallet'];
 
-			if ( array_key_exists( 'clientCPM', $sessionMeta ) ) {
-				$clientCPM = $sessionMeta['clientCPM'];
-			} else {
-				$clientCPM                   = self::clientCPM( $session->room, $options );
-				$sessionMeta['b_sessionCPM'] = 'Warning:OnBill';
-			}
-
-			$performerRatio = self::performerRatio( $session->room, $options );
-
-			if ( ! $options['ppvPerformerPPM'] && ! $clientCPM ) {
-				return;
-			}
 			if ( ! $session ) {
 				return 0;
 			}
@@ -5317,9 +5318,7 @@ HTMLCODE;
 			$end           = min( $session->pedate, $session->cedate );			
 			$totalDuration = $end - $start;
 			$duration      = $totalDuration - $options['ppvGraceTime'];
-			if ( $duration < 0 ) {
-				return 0; // graced - nothing to bill
-			}
+			$duration = max( 0, $duration );
 
 			$startDate = ' ' . date( DATE_RFC2822, $start );
 
@@ -5355,29 +5354,12 @@ HTMLCODE;
 
 			$sessionMetaS = serialize( $sessionMeta );
 
-			// mark private session as billed
-			global $wpdb;
-			$table_private = $wpdb->prefix . 'vw_vmls_private';
-
-			$sql = $wpdb->prepare("UPDATE `$table_private` SET `status`='2', `meta`=%s WHERE `id`=%d", $sessionMetaS, $session->id);
-			$wpdb->query( $sql );
-
-			// call transactions after, to avoid any wallet plugin errors before saving billed status
-			
-			// client cost
-			if ( $clientCPM > 0 ) {
-				self::transaction( 'ppm_private', $session->cid, - $charge, sprintf( /* translators: 1: session ID, 2: link to performer room, 3: session ID, 4: time stamp */ __( 'PPM private session #%1$s with %2$s  #%3$s %4$s', 'ppv-live-webcams' ), $session->id, '<a href="' . self::roomURL( $session->room ) . '">' . $session->performer . '</a>', $session->id, $timeStamp ), $session->id );
-			}
-
-			// performer earning
-			if ( $performerEarning > 0 ) {
-				self::transaction( 'ppm_private_earn', $session->pid, $performerEarning, __( 'Earning from PPM private session:', 'ppv-live-webcams' ) .  ' ' . $session->client . ' #' . $session->id . ' ' . $timeStamp, $session->id );
-			}
-
-			// performer cost
-			if ( $options['ppvPerformerPPM'] > 0 ) {
-				self::transaction( 'ppm_private_performer', $session->pid, - $peformerCost, __( 'Performer cost for PPM private session:', 'ppv-live-webcams' ) . ' ' . $session->performer . ' #' . $session->id . ' ' . $timeStamp, $session->id );
-			}
+			$legs = array(
+				array( 'ref' => 'ppm_private', 'uid' => $session->cid, 'amount' => -(float) $charge, 'entry' => sprintf( /* translators: %d: private session ID */ __( 'Private consultation payment #%d', 'ppv-live-webcams' ), $session->id ) ),
+				array( 'ref' => 'ppm_private_performer', 'uid' => $session->pid, 'amount' => -(float) $peformerCost, 'entry' => sprintf( /* translators: %d: private session ID */ __( 'Private consultation provider fee #%d', 'ppv-live-webcams' ), $session->id ) ),
+				array( 'ref' => 'ppm_private_earn', 'uid' => $session->pid, 'amount' => (float) $performerEarning, 'entry' => sprintf( /* translators: %d: private session ID */ __( 'Private consultation earnings #%d', 'ppv-live-webcams' ), $session->id ) ),
+			);
+			self::settlePrivateLegs( $session, $sessionMeta, $legs, $options );
 
 			return 0;
 		}
@@ -5385,42 +5367,7 @@ HTMLCODE;
 
 		// calculate current cost (no processing)
 		static function clientCost( $session ) {
-			// private session cost
-
-			// free call
-			if ( $session->meta ) {
-				$sessionMeta = unserialize( $session->meta, array( 'allowed_classes' => false ) );
-			}
-			if ( ! is_array( $sessionMeta ) ) {
-				$sessionMeta = array();
-			}
-			if ( array_key_exists( 'callMode', $sessionMeta ) ) {
-				if ( $sessionMeta['callMode'] == 'free' ) {
-					return 0;
-				}
-			}
-
-				// default
-				$options = get_option( 'VWliveWebcamsOptions' );
-			$clientCPM   = self::clientCPM( $session->room, $options );
-
-			if ( ! $clientCPM ) {
-				return 0;
-			}
-			if ( ! $session ) {
-				return 0;
-			}
-			if ( $session->pedate == 0 || $session->cedate == 0 ) {
-				return 0; // did not enter both
-			}
-
-			// duration when both online: max(psdate,csdate)->min(pedate,cedate)
-			$duration = min( $session->pedate, $session->cedate ) - max( $session->psdate, $session->csdate ) - $options['ppvGraceTime'];
-			if ( $duration < 0 ) {
-				return 0; // grace
-			}
-
-			return number_format( $duration * $clientCPM / 60, 2, '.', '' );
+			return self::privateCharge( $session );
 		}
 
 
@@ -5459,27 +5406,7 @@ HTMLCODE;
 
 
 		static function performerCost( $session ) {
-			// $session = private session
-
-			$options = get_option( 'VWliveWebcamsOptions' );
-
-			if ( ! $options['ppvPerformerPPM'] ) {
-				return 0;
-			}
-			if ( ! $session ) {
-				return 0;
-			}
-			if ( $session->pedate == 0 || $session->cedate == 0 ) {
-				return 0; // did not enter both
-			}
-
-			// duration when both online: max(psdate,csdate)->min(pedate,cedate)
-			$duration = min( $session->pedate, $session->cedate ) - max( $session->psdate, $session->csdate ) - $options['ppvGraceTime'];
-			if ( $duration < 0 ) {
-				return 0; // grace
-			}
-
-			return number_format( $duration * $options['ppvPerformerPPM'] / 60, 2, '.', '' );
+			return self::privateCharge( $session, true );
 		}
 
 

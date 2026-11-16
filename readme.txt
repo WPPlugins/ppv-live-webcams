@@ -17,6 +17,10 @@ Launch a PPV live webcam platform with real-time interaction and robust monetiza
 
 == Description ==
 
+In Webcam App CallChat rooms, each participant can choose video with microphone, microphone only, or text only before joining. Text participation requests no camera or microphone and can still receive the other participant’s media.
+
+For voice consultations, add the optional Voice consultations preset under Chat Modes. It keeps the public waiting area text-only and enables private microphone calls with chat. Paid calls use the HTML5 Videochat interface. Review Pay Per Minute settings for audio/text rates, grace time, status timing and settlement limitations.
+
 For guest visitors, the plugin sets an essential HttpOnly browser-session cookie on frontend visits to protect HTML5 videochat sessions. It expires when the browser session ends; starting or resuming a guest videochat requires cookies.
 
 Transform your WordPress site into a thriving pay-per-view (PPV) video chat service with the PPV Live Webcams plugin. This comprehensive solution allows performers from various sectors—be it education, counseling, or entertainment—to monetize their skills through live streaming, private consultations, and media sales. Designed for seamless operation across devices, this plugin integrates cutting-edge technologies like HTML5 WebRTC/HLS for an optimal user experience without the need for additional downloads.
@@ -230,6 +234,13 @@ The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), Germa
 **Translation disclaimer:** bundled translations may be generated or reviewed by AI agents and are provided as a starting point. Review them for your site, especially billing, access and consent wording. Corrections and new languages are welcome through the support channels. The new Wowza compatibility notice is currently available in English.
 
 == Changelog ==
+
+= 7.5.23 =
+* Adds audio/text participation and device-free text joining in the bundled Webcam App.
+* Adds an optional voice consultation preset, consistent session billing terms, serialized status updates and retained reconciliation for unconfirmed private settlement.
+* Adds translated app/configuration messages; bundled locale catalogs need updating for these new messages.
+
+
 
 = 7.5.21 =
 * Limit social share metadata to the configured public performer post type. Unrelated paid posts and downloads no longer contribute their body to Paid Videochat metadata.

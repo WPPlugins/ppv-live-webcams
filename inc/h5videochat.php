@@ -502,8 +502,8 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		$performer   = get_post_meta( $nextRoomID, 'performer', true );
 		$performerID = intval( get_post_meta( $nextRoomID, 'performerUserID', true ) );
 				
-			$callType  = 'video';
-			$clientCPM = self::clientCPM( $roomName, $options, $roomID, $callType );
+			$callType = self::is_true( get_post_meta( $nextRoomID, 'room_text', true ) ) ? 'text' : ( self::is_true( get_post_meta( $nextRoomID, 'room_audio', true ) ) ? 'audio' : 'video' );
+			$clientCPM = self::clientCPM( '', $options, $nextRoomID, $callType );
 
 			// create private session
 			$meta = array(
@@ -514,7 +514,8 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 					'clientCPM' => strval( $clientCPM ),
 			);
 
-			$metaS     = serialize( $meta );
+			$meta = self::snapshotPrivateTerms( $meta, $nextRoomID, $options );
+				$metaS = serialize( $meta );
 				
 			$post = get_post($nextRoomID);
 			$room_name = $post->post_name;
@@ -1327,7 +1328,8 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 					'clientCPM' => strval( $clientCPM ),
 				);
 
-				$metaS     = serialize( $meta );
+				$meta = self::snapshotPrivateTerms( $meta, $postID ?? $roomID, $options );
+				$metaS = serialize( $meta );
 				$room_name = $post->post_name;
 
 				$ztime = time();
@@ -1762,6 +1764,25 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 
 		// returns texts
 		return array(
+            'Please wait for the current request, then try again.' => __( 'Please wait for the current request, then try again.', 'ppv-live-webcams' ),
+            'The request could not be confirmed. Check the connection before trying again.' => __( 'The request could not be confirmed. Check the connection before trying again.', 'ppv-live-webcams' ),
+            'Voice consultation request' => __( 'Voice consultation request', 'ppv-live-webcams' ),
+            'Private call request' => __( 'Private call request', 'ppv-live-webcams' ),
+            'Cancel' => __( 'Cancel', 'ppv-live-webcams' ),
+            'Voice consultation request' => __( 'Voice consultation request', 'ppv-live-webcams' ),
+            'Private call request' => __( 'Private call request', 'ppv-live-webcams' ),
+            'Cancel' => __( 'Cancel', 'ppv-live-webcams' ),
+            'Microphone level' => __( 'Microphone level', 'ppv-live-webcams' ),
+
+            'End call' => __( 'End call', 'ppv-live-webcams' ),
+            'Start microphone' => __( 'Start microphone', 'ppv-live-webcams' ),
+            'Stop microphone' => __( 'Stop microphone', 'ppv-live-webcams' ),
+            'Mute microphone' => __( 'Mute microphone', 'ppv-live-webcams' ),
+            'Unmute microphone' => __( 'Unmute microphone', 'ppv-live-webcams' ),
+            'Billing connection delayed. End the call if this continues.' => __( 'Billing connection delayed. End the call if this continues.', 'ppv-live-webcams' ),
+            'Please wait for the current request, then try again.' => __( 'Please wait for the current request, then try again.', 'ppv-live-webcams' ),
+            'The request could not be confirmed. Check the connection before trying again.' => __( 'The request could not be confirmed. Check the connection before trying again.', 'ppv-live-webcams' ),
+
 			'Send'                                   => __( 'Send', 'ppv-live-webcams' ),
 			'Type your message'                      => __( 'Type your message', 'ppv-live-webcams' ),
 
@@ -2551,6 +2572,11 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 			}
 		}
 
+		if ( $pSession ) {
+			$terms = self::privateTerms( $pSession, $options );
+			$room['sessionRate'] = $terms['free'] ? 0 : $terms['rate'];
+			$room['sessionGrace'] = $terms['grace'];
+		}
 		$room['privateUID'] = $privateUID;
 
 		/* translators: 1: booth ID, 2: room name, 3: user name */
@@ -2690,7 +2716,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 		$room['actionButtons'] = $actionButtons;
 		*/
 
-		return $room;
+		return self::consultationRoom( $room, $post->ID, $options );
 
 	}
 
@@ -3415,7 +3441,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				}
 			}
 
-			return $room;
+			return self::consultationRoom( $room, $post->ID, $options );
 	}
 
 	static function goalCmp( $a, $b ) {
@@ -4695,7 +4721,13 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					}
 					
 					// translations
-					$response['config']['text'] = self::appText();
+					$response['config']['text'] = array_merge( self::appText(), self::consultationText() );
+					if ( self::consultationEnabled( $postID ) ) {
+						$response['config']['snapshotDisable'] = true;
+						$response['config']['recorderDisable'] = true;
+						$response['config']['recordAction'] = false;
+						$response['config']['cameraAutoBroadcast'] = '0';
+					}
 
 					$response['config']['sfx'] = self::appSfx();
 
@@ -4783,6 +4815,21 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		}
 
 
+
+		if ( in_array( $task, array( 'interaction-close', 'interaction-confirm', 'interaction-answer' ), true ) ) {
+			$input_action = isset( $_POST['interaction'] ) && is_array( $_POST['interaction'] ) ? $_POST['interaction'] : array();
+			$action_id = absint( $input_action['ID'] ?? 0 );
+			$owned_action = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `$table_actions` WHERE id=%d AND room_id=%d", $action_id, $roomID ) );
+			$allowed = $owned_action && ( 'interaction-answer' === $task ? (int) $owned_action->target_id === $userID : ( 'interaction-confirm' === $task ? (int) $owned_action->user_id === $userID : in_array( $userID, array( (int) $owned_action->user_id, (int) $owned_action->target_id ), true ) ) );
+			// Locked/direct calls have no action row; only close the authenticated session's own pair.
+			if ( ! $action_id && 'interaction-close' === $task && $privateUID ) {
+				$allowed = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM `$table_private` WHERE rid=%d AND status=0 AND ((pid=%d AND cid=%d) OR (pid=%d AND cid=%d))", $roomID, $userID, $privateUID, $privateUID, $userID ) );
+			}
+			if ( ! $allowed ) { self::appFail( __( 'This private call action is not available to your session.', 'ppv-live-webcams' ) ); }
+			if ( 'interaction-close' === $task ) {
+				$_POST['interaction']['privateUID'] = $owned_action ? ( (int) $owned_action->user_id === $userID ? (int) $owned_action->target_id : (int) $owned_action->user_id ) : $privateUID;
+			}
+		}
 		$privateSession = null;
 		$messageMeta = [];
 						
@@ -6555,9 +6602,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$action_status     = intval( $action['status'] );
 				$action_privateUID = intval( $action['privateUID'] );
 
-				if ( $action_status < 7 ) {
-					$action_status = 7;
-				}
+				$action_status = 7;
 
 				$sql = $wpdb->prepare("UPDATE `$table_actions` SET status = %d, mdate = %d WHERE id = %d", $action_status, $ztime, $action_ID);
 				$wpdb->query( $sql );
@@ -6587,11 +6632,9 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 				$action_ID     = intval( $action['ID'] );
 				$action_status = intval( $action['status'] );
-				if ( $action_status < 5 ) {
-					$action_status = 5;
-				}
+				$action_status = 5;
 
-				$sql = $wpdb->prepare("UPDATE `$table_actions` SET status = %d, mdate = %d WHERE id = %d", $action_status, $ztime, $action_ID);
+				$sql = $wpdb->prepare("UPDATE `$table_actions` SET status = %d, mdate = %d WHERE id = %d AND status BETWEEN 3 AND 4", $action_status, $ztime, $action_ID);
 				$wpdb->query( $sql );
 				break;
 
@@ -6638,11 +6681,12 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					$sAnswer = " answer = '" . $action_answer . "',";
 				}
 
-				$sql = $wpdb->prepare("UPDATE `$table_actions` SET answer = %s, status = %d, mdate = %d WHERE id = %d", $action_answer, $action_status, $ztime, $action_ID);
-				$wpdb->query( $sql );
-				$response['sql'] = $sql;
+				$action_status = min( 3, max( 1, $action_status ) );
+				$action_answer = in_array( (string) $action_answer, array( '0', '1' ), true ) ? (int) $action_answer : (int) $actionS->answer;
+				if ( (int) $actionS->status >= 7 || $action_status < (int) $actionS->status ) { break; }
+				$transitioned = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET answer = %s, status = %d, mdate = %d WHERE id = %d AND status=%d', $table_actions, $action_answer, $action_status, $ztime, $action_ID, $actionS->status ) );
 
-				if ( $actionS->action == 'privateRequest' && $action_status == 3 ) {
+				if ( 1 === $transitioned && $actionS->action == 'privateRequest' && $action_status == 3 && 1 === $action_answer ) {
 					// recipient (target_id) execute (3): move to private room //$response['room']
 					// static function appPrivateRoom($post, $session, $privateUID, $actionID, $options)
 
@@ -7042,7 +7086,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 		// maybe status 1 (may not receive it - would need receipt confirmation from client to mark 1)
 
-		$sql = $wpdb->prepare("SELECT * FROM `$table_actions` WHERE room_id = %d AND (target_id = %d OR target_id = 0 AND status < 3) OR (user_id = %d AND status < 5) AND mdate <= %d ORDER BY mdate DESC LIMIT 0, 100", $roomID, $userID, $userID, $ztime);
+		$sql = $wpdb->prepare("SELECT * FROM `$table_actions` WHERE room_id = %d AND (target_id = %d OR (target_id = 0 AND status < 3) OR (user_id = %d AND status < 5)) AND mdate <= %d ORDER BY mdate DESC LIMIT 0, 100", $roomID, $userID, $userID, $ztime);
 		$sqlRows = $wpdb->get_results($sql);
 
 		if ( $wpdb->num_rows > 0 ) {

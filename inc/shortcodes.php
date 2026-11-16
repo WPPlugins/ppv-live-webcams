@@ -10051,9 +10051,6 @@ $content['files'] = $contentCode;
 						}
 
 						$selectedMode = sanitize_key( wp_unslash( $_POST['callModeType'] ?? $defaultAdvancedMode ) );
-						if ( 'webcamapp' === $callApp ) {
-							$selectedMode = 'video';
-						}
 						if ( ! isset( $lockedCallModes[ $selectedMode ] ) ) {
 							$selectedMode = $defaultAdvancedMode;
 						}
@@ -10064,9 +10061,6 @@ $content['files'] = $contentCode;
 						}
 						if ( $room_text ) {
 							$resolvedCallType = 'text';
-						}
-						if ( 'webcamapp' === $callApp && 'video' !== $resolvedCallType ) {
-							$callApp = 'html5app';
 						}
 
 						$callBilling = sanitize_key( wp_unslash( $_POST['callBilling'] ?? '' ) );
@@ -10088,7 +10082,7 @@ $content['files'] = $contentCode;
 								break;
 						}
 
-						if ( 'paid' !== $callBilling || $clientCPM <= 0 ) {
+						if ( 'webcamapp' === $callApp || 'paid' !== $callBilling || $clientCPM <= 0 ) {
 							$callBilling = 'free';
 							$clientCPM = 0;
 						}
@@ -10117,6 +10111,7 @@ $content['files'] = $contentCode;
 							'clientCPM' => $clientCPM,
 						);
 
+						$meta = self::snapshotPrivateTerms( $meta, $postID, $options );
 						$metaS     = serialize( $meta );
 						$room_name = $post->post_name;
 
@@ -10185,7 +10180,7 @@ $content['files'] = $contentCode;
 					$this_page = remove_query_arg( 'deletecall', self::getCurrentURL() );
 					$action    = add_query_arg( array( 'calls' => 'new' ), $this_page );
 					$htmlCode .= '<form method="post" enctype="multipart/form-data" action="' . $action . '" name="callForm" class="ui form ' . $options['interfaceClass'] . ' segment">
-	<div class="field"><label>' . __( 'Interface', 'ppv-live-webcams' ) . '</label>' . $interfaceCode . '<div class="description">' . __( 'Simple supports video call booths. Advanced supports video, audio, and text call booths.', 'ppv-live-webcams' ) . '</div></div>
+	<div class="field"><label>' . __( 'Interface', 'ppv-live-webcams' ) . '</label>' . $interfaceCode . '<div class="description">' . __( 'Simple supports free video, audio and text calls. Advanced also supports pay per minute.', 'ppv-live-webcams' ) . '</div></div>
 	<div class="field" id="callBillingField"><label>' . __( 'Monetization', 'ppv-live-webcams' ) . '</label>' . $billingCode . '</div>
 	<div class="field" id="callModeField"><label>' . __( 'Mode', 'ppv-live-webcams' ) . '</label>' . $modeCode . '<div class="description">' . __( 'Advanced interface lets you choose between video, audio, and text chat booths. Each option shows the current cost per minute.', 'ppv-live-webcams' ) . '</div></div>
 	<div class="field"><label>' . __( 'Client', 'ppv-live-webcams' ) . '</label> <input class="ui field" name="client" id="client" value="" placeholder="' . __( 'Username or Email', 'ppv-live-webcams' ) . '"><div class="description">' . __( 'Optional for free call booths. Leave blank to create an open-access booth.', 'ppv-live-webcams' ) . '</div></div>
@@ -10197,7 +10192,7 @@ $content['files'] = $contentCode;
 
 					$htmlCode .= '<p>' . __( 'Setup locked private calls that can only be accessed by client using dedicated call link. Clients can access their persistent calls list in client dashboard.  ', 'ppv-live-webcams' ) . '</p>
 			</form>';
-					$htmlCode .= '<script>(function(){var modes=' . wp_json_encode( $lockedCallModes ) . ';var currency=' . wp_json_encode( (string) ( $options['currencypm'] ?? '' ) ) . ';var interfaceField=document.getElementById("callInterface");var billingField=document.getElementById("callBilling");var billingWrap=document.getElementById("callBillingField");var billingDescription=document.getElementById("callBillingDescription");var modeField=document.getElementById("callModeType");var modeWrap=document.getElementById("callModeField");if(!interfaceField||!billingField||!modeField||!billingWrap||!modeWrap){return;}function labelFor(mode){return modes[mode]&&modes[mode].label?modes[mode].label:mode;}function cpmFor(mode){if(!modes[mode]||typeof modes[mode].cpm==="undefined"){return "";}return Number(modes[mode].cpm).toFixed(2)+" "+currency+' . wp_json_encode( _x( '/min', 'abbreviation for per minute', 'ppv-live-webcams' ) ) . ';}function effectiveMode(){if(interfaceField.value==="webcamapp"){return "video";}return modeField.value||' . wp_json_encode( $defaultAdvancedMode ) . ';}function syncBillingOptions(mode){var paidAvailable=!!(modes[mode]&&modes[mode].paid);var current=billingField.value;billingField.innerHTML="";var freeOption=document.createElement("option");freeOption.value="free";freeOption.textContent=' . wp_json_encode( __( 'Free', 'ppv-live-webcams' ) ) . ';billingField.appendChild(freeOption);if(paidAvailable){var paidOption=document.createElement("option");paidOption.value="paid";paidOption.textContent=' . wp_json_encode( __( 'Paid', 'ppv-live-webcams' ) ) . ';billingField.appendChild(paidOption);}billingField.value=(paidAvailable&&current==="paid")?"paid":"free";var cpmLabel=cpmFor(mode);if(paidAvailable){billingDescription.textContent=' . wp_json_encode( __( 'Paid call booths charge the current cost per minute for the selected mode.', 'ppv-live-webcams' ) ) . ' + (cpmLabel?" ("+cpmLabel+")":"");}else{billingDescription.textContent=' . wp_json_encode( __( 'Only free call booths are available for the current interface and mode.', 'ppv-live-webcams' ) ) . ' + (cpmLabel?" ("+cpmLabel+")":"");}}function sync(){var simple=interfaceField.value==="webcamapp";billingWrap.style.display=simple?"none":"";modeWrap.style.display=simple?"none":"";if(simple){modeField.value="video";billingField.value="free";}syncBillingOptions(effectiveMode());}interfaceField.addEventListener("change",sync);modeField.addEventListener("change",function(){if(interfaceField.value!=="webcamapp"){syncBillingOptions(effectiveMode());}});sync();})();</script>';
+					$htmlCode .= '<script>(function(){var modes=' . wp_json_encode( $lockedCallModes ) . ';var currency=' . wp_json_encode( (string) ( $options['currencypm'] ?? '' ) ) . ';var interfaceField=document.getElementById("callInterface");var billingField=document.getElementById("callBilling");var billingWrap=document.getElementById("callBillingField");var billingDescription=document.getElementById("callBillingDescription");var modeField=document.getElementById("callModeType");var modeWrap=document.getElementById("callModeField");if(!interfaceField||!billingField||!modeField||!billingWrap||!modeWrap){return;}function labelFor(mode){return modes[mode]&&modes[mode].label?modes[mode].label:mode;}function cpmFor(mode){if(!modes[mode]||typeof modes[mode].cpm==="undefined"){return "";}return Number(modes[mode].cpm).toFixed(2)+" "+currency+' . wp_json_encode( _x( '/min', 'abbreviation for per minute', 'ppv-live-webcams' ) ) . ';}function effectiveMode(){return modeField.value||' . wp_json_encode( $defaultAdvancedMode ) . ';}function syncBillingOptions(mode){var paidAvailable=interfaceField.value!=="webcamapp"&&!!(modes[mode]&&modes[mode].paid);var current=billingField.value;billingField.innerHTML="";var freeOption=document.createElement("option");freeOption.value="free";freeOption.textContent=' . wp_json_encode( __( 'Free', 'ppv-live-webcams' ) ) . ';billingField.appendChild(freeOption);if(paidAvailable){var paidOption=document.createElement("option");paidOption.value="paid";paidOption.textContent=' . wp_json_encode( __( 'Paid', 'ppv-live-webcams' ) ) . ';billingField.appendChild(paidOption);}billingField.value=(paidAvailable&&current==="paid")?"paid":"free";var cpmLabel=cpmFor(mode);if(paidAvailable){billingDescription.textContent=' . wp_json_encode( __( 'Paid call booths charge the current cost per minute for the selected mode.', 'ppv-live-webcams' ) ) . ' + (cpmLabel?" ("+cpmLabel+")":"");}else{billingDescription.textContent=' . wp_json_encode( __( 'Only free call booths are available for the current interface and mode.', 'ppv-live-webcams' ) ) . ' + (cpmLabel?" ("+cpmLabel+")":"");}}function sync(){var simple=interfaceField.value==="webcamapp";billingWrap.style.display=simple?"none":"";modeWrap.style.display="";if(simple){modeField.value="video";billingField.value="free";}syncBillingOptions(effectiveMode());}interfaceField.addEventListener("change",sync);modeField.addEventListener("change",function(){if(interfaceField.value!=="webcamapp"){syncBillingOptions(effectiveMode());}});sync();})();</script>';
 
 				}
 			}
@@ -16018,6 +16013,8 @@ HTMLCODE;
 
 		$isCall = 0;
 		$lockedCallWebcamView = '';
+		$lockedCallMedia = 'video';
+		$lockedCallID = 0;
 		if ( $_GET['call'] ?? false ) {
 			$isCall = 1;
 
@@ -16053,10 +16050,12 @@ HTMLCODE;
 
 				if ( $privateMeta ) {
 					$callApp = sanitize_key( (string) ( $privateMeta['callApp'] ?? '' ) );
-					if ( 'webcamapp' === $callApp ) {
+					if ( 'webcamapp' === $callApp && ! empty( self::privateTerms( $privateCall, $options )['free'] ) ) {
+						$lockedCallID = $privateID;
+						$lockedCallMedia = $privateMeta['callType'] ?? 'video';
 						$roomInterface = 'webcamapp';
 						$lockedCallWebcamView = 'CallChat';
-					} elseif ( 'html5app' === $callApp ) {
+					} elseif ( in_array( $callApp, array( 'html5app', 'webcamapp' ), true ) ) {
 						$roomInterface = 'html5app';
 					}
 				}
@@ -16101,7 +16100,7 @@ HTMLCODE;
 					// their own room as a viewer gets resolved/identified as PlayChat, not BroadcastChat.
 					$requestedWebcamView = isset( $_GET['view'] ) ? sanitize_text_field( wp_unslash( $_GET['view'] ) ) : '';
 					$webcamView = $lockedCallWebcamView ? $lockedCallWebcamView : self::webcamAppResolveView( $postID, (bool) $performer, $requestedWebcamView );
-					$htmlCode .= do_shortcode( '[videowhisper_ppv_webcam_app room="' . $room . '" view="' . $webcamView . '"]' );
+					$htmlCode .= do_shortcode( '[videowhisper_ppv_webcam_app room="' . $room . '" view="' . $webcamView . '" media="' . esc_attr( $lockedCallMedia ) . '" call_id="' . absint( $lockedCallID ) . '"]' );
 					$htmlCode .= apply_filters( 'vw_plw_videochat', '', $postID );
 					return $htmlCode;
 				}

@@ -1327,7 +1327,7 @@ trait Options {
 		$root_url    = plugins_url();
 		$root_ajax   = admin_url( 'admin-ajax.php?action=vmls&task=' );
 
-		return array(
+		$defaults = array(
 
 			'maxLoginAttempts' => 5,
 			'loginLockoutTime' => 3600, //1h
@@ -4022,6 +4022,8 @@ HTMLCODE,
 	// Webcam App is bundled in this plugin: always merge its defaults so related
 	// settings keys (like webcamAppEnabled) are present and persisted on save.
 
+	$defaults['groupModes']['Voice consultations'] = self::voiceConsultationPreset();
+	$defaults['groupModesConfig'] .= self::voiceConsultationIni();
 	return $defaults;
 		$options = self::getOptions();
 
@@ -7130,6 +7132,11 @@ CSS,
 				// Track restream metadata to custom post meta when restream-related options are saved
 				if ( isset($active_tab) && $active_tab == 'restream' && ( isset( $_POST['reStreams'] ) || isset( $_POST['streamsPath'] ) || isset( $_POST['httpstreamer'] ) || isset( $_POST['httprestreamer'] ) ) ) {
 					self::updateRestreamMetadata();
+				}
+
+				if ( isset( $_POST['addVoiceConsultationPreset'] ) && current_user_can( 'manage_options' ) && ! isset( $options['groupModes']['Voice consultations'] ) ) {
+					$options['groupModesConfig'] .= self::voiceConsultationIni();
+					$options['groupModes'] = self::parse_ini_config( $options['groupModesConfig'], true );
 				}
 
 				update_option( 'VWliveWebcamsOptions', $options );
@@ -10290,6 +10297,7 @@ This resets some options to defaults. Useful when upgrading plugin and new defau
 		break;
 
 		case 'group':
+			self::consultationAdminHelp( 'group' );
 ?>
 			<h3>Room Chat Modes Setup</h3>
 Configure reusable group chat room presets. Performers select one of these modes when they go live, so the mode name and description should make sense to staff and performers.
@@ -13086,6 +13094,7 @@ See <a href="admin.php?page=live-webcams&tab=lovense">Lovense integration settin
 			break;
 
 		case 'ppv':
+			self::consultationAdminHelp( 'billing' );
 			// ! Pay Per View Settings
 ?>
 <h3>Pay per View / Pay per Minute Settings</h3>
