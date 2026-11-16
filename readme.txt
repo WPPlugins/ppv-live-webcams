@@ -11,7 +11,7 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.1
-Stable tag: 7.5.24
+Stable tag: 7.5.25
 
 Launch a PPV live webcam platform with real-time interaction and robust monetization for performers.
 
@@ -41,7 +41,7 @@ For more details see:
 
 =  Free Streaming Server Services = 
 This type of solution requires specific live streaming server services. For quickly testing own setup, try these options:
-* Register for a [Free Streaming account with WebRTC & RTMP/HLS](https://webrtchost.com/hosting-plans/#Streaming-Only)
+Use the optional account setup screen to connect a compatible streaming provider. Review its current service terms and account policy.
 * Install on own dedicated server or VPS the free open source [WebRTC Signaling Server](https://github.com/videowhisper/videowhisper-webrtc) for basic P2P live streaming using STUN/TURN (as alternative to WowzaSE live streaming)
 
 = HTML5 Videochat = 
@@ -133,7 +133,7 @@ When VideoWhisper Site Manager is active, PPV Live Webcams registers structured 
 
 = Hosting Requirements =
 * This plugin has [requirements](https://videowhisper.com/?p=Requirements "Live Streaming Requirements") beyond regular WordPress hosting specifications: specific live streaming servers, certificates, licensing, tools and configuration for HTML5 live camera streaming.
-* For testing, register for a [Free Streaming account with WebRTC & RTMP/HLS](https://webrtchost.com/hosting-plans/#Streaming-Only)
+Use the optional account setup screen to connect a compatible streaming provider. Review its current service terms and account policy.
 * A new [WebRTC Signaling Server](https://github.com/videowhisper/videowhisper-webrtc)  is available for basic live streaming functionality using TURN servers. It's in early development stage and not recommended for production use.
 * Some advanced features require executing server commands for accessing tools like FFmpeg. This involves special configuration and security precautions on web server. By default executing commands (and these features) are disabled.
 
@@ -233,7 +233,18 @@ The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), Germa
 
 **Translation disclaimer:** bundled translations may be generated or reviewed by AI agents and are provided as a starting point. Review them for your site, especially billing, access and consent wording. Corrections and new languages are welcome through the support channels. The new Wowza compatibility notice is currently available in English.
 
+
+
+= Optional CRM trial status =
+The native account connection can show trial deadlines, verification requirements and paused-account guidance from the configured VideoWhisper CRM. This requires explicit consent in Account / trial status. The CRM and service administrator separately configure and activate any trial policy. Existing Free plugin functionality does not require this optional status connection.
+
+After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
+
 == Changelog ==
+
+= 7.5.25 =
+* Adds consented private account-status checks, remaining trial time, domain verification and administrator notice controls. Service trial limits apply only after the provider enables an opted-in plan; updates do not activate restrictions.
+
 
 = 7.5.24 =
 * Keeps status attempts five seconds apart during private calls, including fast HTTP failures, to avoid retrying every second.
@@ -244,6 +255,9 @@ The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), Germa
 * Adds an optional voice consultation preset, consistent session billing terms, serialized status updates and retained reconciliation for unconfirmed private settlement.
 * Adds translated app/configuration messages; bundled locale catalogs need updating for these new messages.
 
+
+= 7.5.22 =
+* Adds optional account trial status, domain verification and per-user notice controls. Trial enforcement requires a separately configured CRM and compatible service server; existing accounts remain unchanged by this plugin update.
 
 
 = 7.5.21 =
@@ -684,3 +698,7 @@ Adds interface translations in 11 languages and makes more frontend text transla
 
 = 7.5.15 =
 Security update: connected accounts update streaming callbacks automatically. Check the VideoWhisper settings section if setup needs attention. HTML5 connections now require account/user/PIN support.
+
+= Trial status translation coverage =
+
+The English template includes the new account-status and consent text. Bundled locale catalogs do not yet cover all these additions and use English fallback. Translations may be generated/reviewed by AI agents; review billing, access and consent wording for your site.

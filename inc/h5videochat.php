@@ -1769,9 +1769,6 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
             'Voice consultation request' => __( 'Voice consultation request', 'ppv-live-webcams' ),
             'Private call request' => __( 'Private call request', 'ppv-live-webcams' ),
             'Cancel' => __( 'Cancel', 'ppv-live-webcams' ),
-            'Voice consultation request' => __( 'Voice consultation request', 'ppv-live-webcams' ),
-            'Private call request' => __( 'Private call request', 'ppv-live-webcams' ),
-            'Cancel' => __( 'Cancel', 'ppv-live-webcams' ),
             'Microphone level' => __( 'Microphone level', 'ppv-live-webcams' ),
 
             'End call' => __( 'End call', 'ppv-live-webcams' ),

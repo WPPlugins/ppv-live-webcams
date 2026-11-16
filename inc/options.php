@@ -10082,8 +10082,11 @@ submit_button( "Import");
 
 				// Create New Account or limit warning
 				var limit = parseInt(accountsLimit) || 0;
-				if (limit > 0 && accounts.length >= limit) {
-					html += '<p style="color:#b32d2e; margin-top:10px;"><strong>Account limit reached</strong> (' + accounts.length + '/' + limit + '). Cannot create additional accounts. Contact support for assistance.</p>';
+		var trialAware = (accounts || []).some(function(a) { return a.lifecycle && a.lifecycle.contract === 1 && a.lifecycle.quota_policy_active === true; });
+		var freeUsed = (accounts || []).filter(function(a) { return a.lifecycle && a.lifecycle.quota_counted === true; }).length;
+
+				if ((trialAware && limit === 0) || (limit > 0 && (trialAware ? freeUsed : accounts.length) >= limit)) {
+					html += '<p style="color:#b32d2e; margin-top:10px;"><strong>Account limit reached</strong> (' + (trialAware ? freeUsed : accounts.length) + '/' + limit + '). Cannot create additional accounts. Contact support for assistance.</p>';
 				} else {
 					html += '<div id="vws-new-account-section" style="margin-top:12px;">';
 					html += '<button type="button" class="button" id="vws-show-new-account">Create New Account</button>';

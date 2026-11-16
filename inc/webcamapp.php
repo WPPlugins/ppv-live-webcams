@@ -321,7 +321,7 @@ trait WebcamApp {
 		}
 
 		if ( self::h5SocketLoginValid( $user, $pin ) ) {
-			wp_send_json( array( 'login' => true ) );
+			wp_send_json( array( 'login' => true, 'site' => trailingslashit( home_url() ) ) );
 			return;
 		}
 
@@ -361,6 +361,7 @@ trait WebcamApp {
 
 			$response = array(
 				'login'  => true,
+				'site' => trailingslashit( home_url() ),
 				'performer' => $isPerformer,
 				'limits' => array(
 					'maxResolutionHeight' => (int) ( $options['webcamAppMaxResolutionHeight'] ?? 1080 ),

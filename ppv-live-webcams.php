@@ -3,7 +3,7 @@
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
 Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 7.5.24
+Version: 7.5.25
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
@@ -25,6 +25,8 @@ require_once plugin_dir_path( __FILE__ ) . '/inc/shortcodes.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/streams.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/webcamapp.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/streaming-security.php';
+require_once __DIR__ . '/inc/class-vws-crm-client-v1.php';
+require_once __DIR__ . '/inc/crm-client-adapter.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/site-manager.php';
 
 use VideoWhisper\LiveWebcams;
