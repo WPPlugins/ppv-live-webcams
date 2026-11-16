@@ -11,7 +11,7 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.1
-Stable tag: trunk
+Stable tag: 7.5.24
 
 Launch a PPV live webcam platform with real-time interaction and robust monetization for performers.
 
@@ -234,6 +234,10 @@ The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), Germa
 **Translation disclaimer:** bundled translations may be generated or reviewed by AI agents and are provided as a starting point. Review them for your site, especially billing, access and consent wording. Corrections and new languages are welcome through the support channels. The new Wowza compatibility notice is currently available in English.
 
 == Changelog ==
+
+= 7.5.24 =
+* Keeps status attempts five seconds apart during private calls, including fast HTTP failures, to avoid retrying every second.
+
 
 = 7.5.23 =
 * Adds audio/text participation and device-free text joining in the bundled Webcam App.

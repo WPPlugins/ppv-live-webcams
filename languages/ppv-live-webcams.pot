@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 7.5.23\n"
+"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 7.5.24\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ppv-live-webcams\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-16T17:39:02+00:00\n"
+"POT-Creation-Date: 2026-11-16T19:19:04+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ppv-live-webcams\n"
@@ -1536,7 +1536,7 @@ msgstr ""
 #: inc/h5videochat.php:5141
 #: inc/h5videochat.php:5633
 #: inc/h5videochat.php:5964
-#: inc/h5videochat.php:6943
+#: inc/h5videochat.php:6941
 msgid "Invalid room storage path."
 msgstr ""
 
@@ -1805,51 +1805,51 @@ msgstr ""
 msgid "Action not found, to answer:"
 msgstr ""
 
-#: inc/h5videochat.php:6698
+#: inc/h5videochat.php:6696
 msgid "Accepted private session."
 msgstr ""
 
-#: inc/h5videochat.php:6701
+#: inc/h5videochat.php:6699
 msgid "Started private session."
 msgstr ""
 
-#: inc/h5videochat.php:6737
+#: inc/h5videochat.php:6735
 msgid "Request private session."
 msgstr ""
 
-#: inc/h5videochat.php:6756
+#: inc/h5videochat.php:6754
 #: inc/shortcodes.php:8764
 msgid "You need cost of message in balance to send it."
 msgstr ""
 
-#: inc/h5videochat.php:6764
+#: inc/h5videochat.php:6762
 msgid "You just sent a paid message. Try again after 10s."
 msgstr ""
 
-#: inc/h5videochat.php:6792
+#: inc/h5videochat.php:6790
 #: inc/shortcodes.php:8936
 msgid "Paid Message to"
 msgstr ""
 
-#: inc/h5videochat.php:6869
+#: inc/h5videochat.php:6867
 #: inc/shortcodes.php:9470
 msgid "Paid Message Earning from "
 msgstr ""
 
-#: inc/h5videochat.php:7166
-#: inc/h5videochat.php:7167
+#: inc/h5videochat.php:7164
+#: inc/h5videochat.php:7165
 msgid "Private call was closed."
 msgstr ""
 
-#: inc/h5videochat.php:7195
+#: inc/h5videochat.php:7193
 msgid "Following party to different room."
 msgstr ""
 
-#: inc/h5videochat.php:7221
+#: inc/h5videochat.php:7219
 msgid "Moved to different room with party."
 msgstr ""
 
-#: inc/h5videochat.php:7281
+#: inc/h5videochat.php:7279
 msgid "Error: Negative balance. Can be a result of enabling cache for user requests. Contact site administrator to review and fix balance."
 msgstr ""
 
