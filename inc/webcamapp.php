@@ -274,7 +274,7 @@ trait WebcamApp {
 			'stream' => array(
 				'width'         => (int) ( $options['webcamAppStreamWidth'] ?? 640 ),
 				'height'        => (int) ( $options['webcamAppStreamHeight'] ?? 360 ),
-				'framerate'     => (int) ( $options['webcamAppStreamFramerate'] ?? 15 ),
+				'frameRate'     => (int) ( $options['webcamAppStreamFramerate'] ?? 15 ),
 				'videoBitrate'  => (int) ( $options['webcamAppStreamVideoBitrate'] ?? 750 ),
 				'audioBitrate'  => (int) ( $options['webcamAppStreamAudioBitrate'] ?? 32 ),
 			),
@@ -298,6 +298,8 @@ trait WebcamApp {
 
 		// Send raw JSON (not wrapped in success/data structure)
 		header( 'Content-Type: application/json' );
+		// The current bundled mixed app still reads the old spelling. New app inputs normalize this mirror.
+		$config['stream'] = \VideoWhisper_Streaming_Properties_V1::for_legacy_client( $config['stream'] );
 		echo wp_json_encode( $config );
 		wp_die(); // Prevent WordPress from adding extra output
 	}
@@ -902,12 +904,12 @@ trait WebcamApp {
 		$options        = array_merge( $optionsDefault, self::getOptions() );
 		$currentUser    = wp_get_current_user();
 		$currentUserPin = ( $currentUser && $currentUser->ID ) ? self::getUserPin( $currentUser->ID ) : '';
-		$planProps      = ! empty( $options['vwsPlanProperties'] ) ? json_decode( $options['vwsPlanProperties'], true ) : array();
+		$planProps      = \VideoWhisper_Streaming_Properties_V1::normalize( ! empty( $options['vwsPlanProperties'] ) ? json_decode( $options['vwsPlanProperties'], true ) : array() );
 		$hasPlanLimits  = is_array( $planProps ) && ! empty( $options['vwsAccountToken'] );
 		$streamLimits   = array(
 			'width'        => $hasPlanLimits && ! empty( $planProps['width'] ) ? intval( $planProps['width'] ) : 1920,
 			'height'       => $hasPlanLimits && ! empty( $planProps['height'] ) ? intval( $planProps['height'] ) : 1080,
-			'framerate'    => $hasPlanLimits && ! empty( $planProps['framerate'] ) ? intval( $planProps['framerate'] ) : 60,
+			'frameRate'    => $hasPlanLimits && ! empty( $planProps['frameRate'] ) ? intval( $planProps['frameRate'] ) : 60,
 			'bitrate'      => $hasPlanLimits && ! empty( $planProps['bitrate'] ) ? intval( $planProps['bitrate'] ) : 10000,
 			'audioBitrate' => $hasPlanLimits && ! empty( $planProps['audioBitrate'] ) ? intval( $planProps['audioBitrate'] ) : 320,
 		);
@@ -1050,8 +1052,8 @@ trait WebcamApp {
 	<br><?php esc_html_e( 'Default: 360 pixels.', 'ppv-live-webcams' ); ?> <?php echo $hasPlanLimits ? esc_html( sprintf( /* translators: 1: maximum value, 2: unit (pixels, fps or kbps) */ __( 'Connected plan maximum: %1$s %2$s.', 'ppv-live-webcams' ), $streamLimits['height'], 'pixels' ) ) : esc_html__( 'Connect a VideoWhisper account to show plan maximums.', 'ppv-live-webcams' ); ?>
 
 	<h4><?php esc_html_e( 'Frame Rate (fps)', 'ppv-live-webcams' ); ?></h4>
-	<input type="number" name="webcamAppStreamFramerate" id="webcamAppStreamFramerate" value="<?php echo esc_attr( $options['webcamAppStreamFramerate'] ?? 15 ); ?>" min="10" max="<?php echo esc_attr( $streamLimits['framerate'] ); ?>" />
-	<br><?php esc_html_e( 'Default: 15 fps.', 'ppv-live-webcams' ); ?> <?php echo $hasPlanLimits ? esc_html( sprintf( /* translators: 1: maximum value, 2: unit (pixels, fps or kbps) */ __( 'Connected plan maximum: %1$s %2$s.', 'ppv-live-webcams' ), $streamLimits['framerate'], 'fps' ) ) : esc_html__( 'Connect a VideoWhisper account to show plan maximums.', 'ppv-live-webcams' ); ?>
+	<input type="number" name="webcamAppStreamFramerate" id="webcamAppStreamFramerate" value="<?php echo esc_attr( $options['webcamAppStreamFramerate'] ?? 15 ); ?>" min="10" max="<?php echo esc_attr( $streamLimits['frameRate'] ); ?>" />
+	<br><?php esc_html_e( 'Default: 15 fps.', 'ppv-live-webcams' ); ?> <?php echo $hasPlanLimits ? esc_html( sprintf( /* translators: 1: maximum value, 2: unit (pixels, fps or kbps) */ __( 'Connected plan maximum: %1$s %2$s.', 'ppv-live-webcams' ), $streamLimits['frameRate'], 'fps' ) ) : esc_html__( 'Connect a VideoWhisper account to show plan maximums.', 'ppv-live-webcams' ); ?>
 
 	<h4><?php esc_html_e( 'Video Bitrate (kbps)', 'ppv-live-webcams' ); ?></h4>
 	<input type="number" name="webcamAppStreamVideoBitrate" id="webcamAppStreamVideoBitrate" value="<?php echo esc_attr( $options['webcamAppStreamVideoBitrate'] ?? 750 ); ?>" min="100" max="<?php echo esc_attr( $streamLimits['bitrate'] ); ?>" />

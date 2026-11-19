@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 7.5.25\n"
+"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 7.5.28\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ppv-live-webcams\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-16T21:49:23+00:00\n"
+"POT-Creation-Date: 2026-11-19T15:05:53+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ppv-live-webcams\n"
@@ -42,7 +42,7 @@ msgstr ""
 #: inc/buddypress.php:20
 #: inc/h5videochat.php:4262
 #: inc/options.php:13633
-#: ppv-live-webcams.php:962
+#: ppv-live-webcams.php:963
 msgid "Webcams"
 msgstr ""
 
@@ -350,7 +350,7 @@ msgstr ""
 #: inc/h5videochat.php:257
 #: inc/options.php:13636
 #: inc/options.php:15999
-#: ppv-live-webcams.php:316
+#: ppv-live-webcams.php:317
 msgid "Performer Dashboard"
 msgstr ""
 
@@ -476,7 +476,7 @@ msgstr ""
 #: inc/shortcodes.php:14549
 #: inc/shortcodes.php:15882
 #: inc/shortcodes.php:16040
-#: ppv-live-webcams.php:1227
+#: ppv-live-webcams.php:1228
 msgid "Login"
 msgstr ""
 
@@ -496,7 +496,7 @@ msgstr ""
 #: inc/shortcodes.php:9896
 #: inc/shortcodes.php:15882
 #: inc/shortcodes.php:16040
-#: ppv-live-webcams.php:1227
+#: ppv-live-webcams.php:1228
 msgid "Register"
 msgstr ""
 
@@ -553,7 +553,7 @@ msgstr ""
 #: inc/h5videochat.php:1218
 #: inc/h5videochat.php:4259
 #: inc/h5videochat.php:4813
-#: ppv-live-webcams.php:2615
+#: ppv-live-webcams.php:2616
 msgid "You are banned from accessing this room!"
 msgstr ""
 
@@ -663,7 +663,7 @@ msgstr ""
 #: inc/h5videochat.php:1790
 #: inc/h5videochat.php:4255
 #: inc/shortcodes.php:8764
-#: ppv-live-webcams.php:1221
+#: ppv-live-webcams.php:1222
 msgid "Wallet"
 msgstr ""
 
@@ -899,7 +899,7 @@ msgstr ""
 #: inc/shortcodes.php:6347
 #: inc/shortcodes.php:6415
 #: inc/shortcodes.php:8515
-#: ppv-live-webcams.php:901
+#: ppv-live-webcams.php:902
 msgid "Default"
 msgstr ""
 
@@ -938,7 +938,7 @@ msgstr ""
 
 #: inc/h5videochat.php:1869
 #: inc/shortcodes.php:13340
-#: ppv-live-webcams.php:300
+#: ppv-live-webcams.php:301
 msgid "Not Available"
 msgstr ""
 
@@ -1242,7 +1242,7 @@ msgstr ""
 #: inc/streams.php:1321
 #: inc/streams.php:1383
 #: inc/streams.php:1409
-#: ppv-live-webcams.php:6353
+#: ppv-live-webcams.php:6354
 msgid "LIVE"
 msgstr ""
 
@@ -1407,12 +1407,12 @@ msgid "Cumulated gifts (including previous goals)"
 msgstr ""
 
 #: inc/h5videochat.php:3474
-#: ppv-live-webcams.php:4542
+#: ppv-live-webcams.php:4543
 msgid "Goal"
 msgstr ""
 
 #: inc/h5videochat.php:3475
-#: ppv-live-webcams.php:4543
+#: ppv-live-webcams.php:4544
 msgid "Default. No custom goals setup."
 msgstr ""
 
@@ -1522,8 +1522,8 @@ msgstr ""
 #: inc/h5videochat.php:4199
 #: inc/h5videochat.php:4476
 #: inc/h5videochat.php:4522
-#: ppv-live-webcams.php:2525
-#: ppv-live-webcams.php:2530
+#: ppv-live-webcams.php:2526
+#: ppv-live-webcams.php:2531
 msgid "Invalid session. Reload the page and try again."
 msgstr ""
 
@@ -1537,17 +1537,17 @@ msgstr ""
 
 #: inc/h5videochat.php:4248
 #: inc/shortcodes.php:15916
-#: ppv-live-webcams.php:2671
+#: ppv-live-webcams.php:2672
 msgid "Free chat daily visitor time limit reached: Register and login for more chat time today!"
 msgstr ""
 
 #: inc/h5videochat.php:4249
-#: ppv-live-webcams.php:2638
+#: ppv-live-webcams.php:2639
 msgid "Only registered and logged in users can access paid sessions."
 msgstr ""
 
 #: inc/h5videochat.php:4254
-#: ppv-live-webcams.php:2633
+#: ppv-live-webcams.php:2634
 msgid "Not enough funds left for client to continue group chat session."
 msgstr ""
 
@@ -1628,8 +1628,8 @@ msgid "Login into booth not possible (closed). Reload to find a new match."
 msgstr ""
 
 #: inc/h5videochat.php:4829
-#: ppv-live-webcams.php:2005
-#: ppv-live-webcams.php:2077
+#: ppv-live-webcams.php:2006
+#: ppv-live-webcams.php:2078
 msgid "This private call action is not available to your session."
 msgstr ""
 
@@ -1902,12 +1902,12 @@ msgid "Only users can tip!"
 msgstr ""
 
 #: inc/h5videochat.php:6428
-#: ppv-live-webcams.php:2774
+#: ppv-live-webcams.php:2775
 msgid "Moderators can not tip!"
 msgstr ""
 
 #: inc/h5videochat.php:6430
-#: ppv-live-webcams.php:2777
+#: ppv-live-webcams.php:2778
 msgid "Your role is not allowed to donate!"
 msgstr ""
 
@@ -2022,9 +2022,9 @@ msgstr ""
 #: inc/options.php:15569
 #: inc/shortcodes.php:8516
 #: inc/videochat-host.php:27
-#: inc/webcamapp.php:992
-#: inc/webcamapp.php:999
-#: ppv-live-webcams.php:1401
+#: inc/webcamapp.php:994
+#: inc/webcamapp.php:1001
+#: ppv-live-webcams.php:1402
 msgid "No"
 msgstr ""
 
@@ -2240,9 +2240,9 @@ msgstr ""
 #: inc/shortcodes.php:7287
 #: inc/shortcodes.php:7289
 #: inc/shortcodes.php:8516
-#: inc/webcamapp.php:929
-#: inc/webcamapp.php:1008
-#: inc/webcamapp.php:1069
+#: inc/webcamapp.php:931
+#: inc/webcamapp.php:1010
+#: inc/webcamapp.php:1071
 msgid "Disabled"
 msgstr ""
 
@@ -2471,9 +2471,9 @@ msgstr ""
 #: inc/shortcodes.php:7287
 #: inc/shortcodes.php:7289
 #: inc/shortcodes.php:8516
-#: inc/webcamapp.php:928
-#: inc/webcamapp.php:1007
-#: inc/webcamapp.php:1068
+#: inc/webcamapp.php:930
+#: inc/webcamapp.php:1009
+#: inc/webcamapp.php:1070
 msgid "Enabled"
 msgstr ""
 
@@ -2545,7 +2545,7 @@ msgstr ""
 #: inc/options.php:12222
 #: inc/shortcodes.php:8508
 #: inc/shortcodes.php:14508
-#: ppv-live-webcams.php:1326
+#: ppv-live-webcams.php:1327
 msgid "Featured"
 msgstr ""
 
@@ -2842,17 +2842,17 @@ msgid "Verification"
 msgstr ""
 
 #: inc/options.php:15569
-#: ppv-live-webcams.php:1327
-#: ppv-live-webcams.php:1444
+#: ppv-live-webcams.php:1328
+#: ppv-live-webcams.php:1445
 msgid "Suspended"
 msgstr ""
 
 #: inc/options.php:15569
 #: inc/shortcodes.php:8516
 #: inc/videochat-host.php:26
-#: inc/webcamapp.php:991
-#: inc/webcamapp.php:998
-#: ppv-live-webcams.php:1401
+#: inc/webcamapp.php:993
+#: inc/webcamapp.php:1000
+#: ppv-live-webcams.php:1402
 msgid "Yes"
 msgstr ""
 
@@ -2864,7 +2864,7 @@ msgstr ""
 #: inc/options.php:15570
 #: inc/options.php:15571
 #: inc/options.php:15706
-#: ppv-live-webcams.php:6357
+#: ppv-live-webcams.php:6358
 msgid "Never"
 msgstr ""
 
@@ -3609,13 +3609,13 @@ msgstr ""
 
 #: inc/shortcodes.php:807
 #: inc/shortcodes.php:819
-#: ppv-live-webcams.php:6423
+#: ppv-live-webcams.php:6424
 msgid "Settings"
 msgstr ""
 
 #: inc/shortcodes.php:1083
 #: inc/shortcodes.php:10224
-#: inc/webcamapp.php:948
+#: inc/webcamapp.php:950
 msgid "Copied"
 msgstr ""
 
@@ -3666,7 +3666,7 @@ msgid "Set Performing Stream:"
 msgstr ""
 
 #: inc/shortcodes.php:1334
-#: ppv-live-webcams.php:2771
+#: ppv-live-webcams.php:2772
 msgid "Invalid request."
 msgstr ""
 
@@ -4345,9 +4345,9 @@ msgstr ""
 
 #: inc/shortcodes.php:4415
 #: inc/shortcodes.php:4417
-#: ppv-live-webcams.php:224
-#: ppv-live-webcams.php:281
-#: ppv-live-webcams.php:976
+#: ppv-live-webcams.php:225
+#: ppv-live-webcams.php:282
+#: ppv-live-webcams.php:977
 msgid "Rooms"
 msgstr ""
 
@@ -4760,7 +4760,7 @@ msgstr ""
 
 #: inc/shortcodes.php:6117
 #: inc/shortcodes.php:8586
-#: ppv-live-webcams.php:316
+#: ppv-live-webcams.php:317
 msgid "Go Live"
 msgstr ""
 
@@ -4875,7 +4875,7 @@ msgstr ""
 #: inc/shortcodes.php:6322
 #: inc/shortcodes.php:6710
 #: inc/shortcodes.php:8589
-#: ppv-live-webcams.php:1374
+#: ppv-live-webcams.php:1375
 msgid "Setup"
 msgstr ""
 
@@ -5350,7 +5350,7 @@ msgstr ""
 
 #: inc/shortcodes.php:8391
 #: inc/shortcodes.php:8392
-#: ppv-live-webcams.php:1373
+#: ppv-live-webcams.php:1374
 msgid "Reports"
 msgstr ""
 
@@ -5487,7 +5487,7 @@ msgstr ""
 #: inc/shortcodes.php:8560
 #: inc/shortcodes.php:10157
 #: inc/shortcodes.php:10244
-#: inc/webcamapp.php:1064
+#: inc/webcamapp.php:1066
 msgid "Advanced"
 msgstr ""
 
@@ -5806,7 +5806,7 @@ msgid "Your role(s)"
 msgstr ""
 
 #: inc/shortcodes.php:9751
-#: ppv-live-webcams.php:4375
+#: ppv-live-webcams.php:4376
 msgid "Role"
 msgstr ""
 
@@ -6317,7 +6317,7 @@ msgid "Can't load application: Missing room name!"
 msgstr ""
 
 #: inc/shortcodes.php:15146
-#: ppv-live-webcams.php:3391
+#: ppv-live-webcams.php:3392
 msgid "Webcam post not found!"
 msgstr ""
 
@@ -6380,7 +6380,7 @@ msgid "Warning: WebRTC will play directly where possible, depending on settings 
 msgstr ""
 
 #: inc/shortcodes.php:15390
-#: ppv-live-webcams.php:330
+#: ppv-live-webcams.php:331
 msgid "Room Page"
 msgstr ""
 
@@ -6464,12 +6464,12 @@ msgid "Only registered and logged in users can access rooms in paid mode. Requir
 msgstr ""
 
 #: inc/shortcodes.php:15909
-#: ppv-live-webcams.php:2665
+#: ppv-live-webcams.php:2666
 msgid "Free chat daily time limit reached: You can only access paid group rooms today."
 msgstr ""
 
 #: inc/shortcodes.php:15910
-#: ppv-live-webcams.php:2666
+#: ppv-live-webcams.php:2667
 msgid "Free chat daily time limit reached. You get unlimited free chat time if you add a minimum balance."
 msgstr ""
 
@@ -6844,7 +6844,7 @@ msgstr ""
 
 #. translators: %s: link to the plugin settings page
 #: inc/streaming-security.php:308
-#: inc/webcamapp.php:730
+#: inc/webcamapp.php:732
 msgid "settings"
 msgstr ""
 
@@ -6853,15 +6853,15 @@ msgid "Show setting names"
 msgstr ""
 
 #: inc/streams.php:152
-#: ppv-live-webcams.php:2595
-#: ppv-live-webcams.php:5961
-#: ppv-live-webcams.php:6144
+#: ppv-live-webcams.php:2596
+#: ppv-live-webcams.php:5962
+#: ppv-live-webcams.php:6145
 msgid "This room was suspended."
 msgstr ""
 
 #. translators: %s: banned word found in the room name
 #: inc/streams.php:157
-#: ppv-live-webcams.php:6149
+#: ppv-live-webcams.php:6150
 #, php-format
 msgid "Room name banned (%s)!"
 msgstr ""
@@ -7037,8 +7037,8 @@ msgid "The other participant is connected. Media may be off; use the conversatio
 msgstr ""
 
 #: inc/webcamapp.php:124
-#: inc/webcamapp.php:329
-#: inc/webcamapp.php:386
+#: inc/webcamapp.php:331
+#: inc/webcamapp.php:388
 msgid "Webcam App is disabled"
 msgstr ""
 
@@ -7058,830 +7058,830 @@ msgstr ""
 msgid "This call is unavailable. Paid calls use the HTML5 Videochat interface."
 msgstr ""
 
-#: inc/webcamapp.php:319
+#: inc/webcamapp.php:321
 msgid "Invalid token"
 msgstr ""
 
-#: inc/webcamapp.php:334
+#: inc/webcamapp.php:336
 msgid "Missing authentication parameters"
 msgstr ""
 
-#: inc/webcamapp.php:373
-#: inc/webcamapp.php:428
+#: inc/webcamapp.php:375
+#: inc/webcamapp.php:430
 msgid "Invalid PIN"
 msgstr ""
 
-#: inc/webcamapp.php:391
+#: inc/webcamapp.php:393
 msgid "Snapshots are disabled"
 msgstr ""
 
-#: inc/webcamapp.php:397
+#: inc/webcamapp.php:399
 msgid "You must be logged in to upload snapshots"
 msgstr ""
 
-#: inc/webcamapp.php:415
+#: inc/webcamapp.php:417
 msgid "Missing snapshot parameters"
 msgstr ""
 
-#: inc/webcamapp.php:423
+#: inc/webcamapp.php:425
 msgid "User does not match logged account"
 msgstr ""
 
-#: inc/webcamapp.php:442
+#: inc/webcamapp.php:444
 msgid "Room not found"
 msgstr ""
 
-#: inc/webcamapp.php:448
+#: inc/webcamapp.php:450
 msgid "Only room owner can upload snapshots"
 msgstr ""
 
-#: inc/webcamapp.php:461
+#: inc/webcamapp.php:463
 msgid "Invalid snapshot payload"
 msgstr ""
 
-#: inc/webcamapp.php:467
+#: inc/webcamapp.php:469
 msgid "Invalid image data"
 msgstr ""
 
-#: inc/webcamapp.php:479
+#: inc/webcamapp.php:481
 msgid "Could not prepare snapshot directories"
 msgstr ""
 
-#: inc/webcamapp.php:493
+#: inc/webcamapp.php:495
 msgid "Failed to save snapshot"
 msgstr ""
 
-#: inc/webcamapp.php:502
+#: inc/webcamapp.php:504
 msgid "Failed to generate thumbnail"
 msgstr ""
 
-#: inc/webcamapp.php:522
+#: inc/webcamapp.php:524
 msgid "Snapshot saved"
 msgstr ""
 
 #. translators: %s: link to the plugin settings page
-#: inc/webcamapp.php:730
+#: inc/webcamapp.php:732
 #, php-format
 msgid "Webcam App is disabled. Enable it in %s."
 msgstr ""
 
 #. translators: %s: link to VideoWhisper.com
-#: inc/webcamapp.php:785
+#: inc/webcamapp.php:787
 #, php-format
 msgid "You need to enable JavaScript to run this app. For more details see %s."
 msgstr ""
 
-#: inc/webcamapp.php:920
+#: inc/webcamapp.php:922
 msgid "Webcam App Integration"
 msgstr ""
 
-#: inc/webcamapp.php:921
+#: inc/webcamapp.php:923
 msgid "Direct calls let each participant choose video with chat, microphone with chat, or text only before joining. Text participation requests no devices. Use media=audio or media=text in the app shortcode to select a starting mode. The Simple Webcam App does not bill private calls; paid calls use the HTML5 app."
 msgstr ""
 
-#: inc/webcamapp.php:922
+#: inc/webcamapp.php:924
 msgid "Configures the WebRTC Webcam Streaming App - a modern React-based app for real-time webcam broadcasting and chat. Performers can use this via the Simple Broadcast group mode."
 msgstr ""
 
-#: inc/webcamapp.php:923
+#: inc/webcamapp.php:925
 msgid "Requires VideoWhisper WebRTC Server configured with socket address and account credentials (Server tab)."
 msgstr ""
 
-#: inc/webcamapp.php:924
+#: inc/webcamapp.php:926
 msgid "Consult VideoWhisper"
 msgstr ""
 
-#: inc/webcamapp.php:926
+#: inc/webcamapp.php:928
 msgid "Enable Webcam App"
 msgstr ""
 
-#: inc/webcamapp.php:931
+#: inc/webcamapp.php:933
 msgid "Enable the WebRTC Webcam Streaming App. When enabled, performers can select Simple Broadcast mode to use this interface."
 msgstr ""
 
-#: inc/webcamapp.php:933
+#: inc/webcamapp.php:935
 msgid "VideoWhisper Server Configuration"
 msgstr ""
 
-#: inc/webcamapp.php:935
+#: inc/webcamapp.php:937
 msgid "Login Validation URL"
 msgstr ""
 
-#: inc/webcamapp.php:939
-#: inc/webcamapp.php:947
+#: inc/webcamapp.php:941
+#: inc/webcamapp.php:949
 msgid "Copy"
 msgstr ""
 
-#: inc/webcamapp.php:949
+#: inc/webcamapp.php:951
 msgid "Copy manually"
 msgstr ""
 
-#: inc/webcamapp.php:986
+#: inc/webcamapp.php:988
 msgid "Connected accounts configure this URL automatically. For manual setup, configure it in your VideoWhisper Server account settings as the"
 msgstr ""
 
-#: inc/webcamapp.php:986
+#: inc/webcamapp.php:988
 msgid "The server calls this endpoint to validate user PIN authentication."
 msgstr ""
 
-#: inc/webcamapp.php:987
+#: inc/webcamapp.php:989
 msgid "Receives:"
 msgstr ""
 
-#: inc/webcamapp.php:987
+#: inc/webcamapp.php:989
 msgid "returns login validation response."
 msgstr ""
 
-#: inc/webcamapp.php:989
+#: inc/webcamapp.php:991
 msgid "Show URL Sharing"
 msgstr ""
 
-#: inc/webcamapp.php:994
+#: inc/webcamapp.php:996
 msgid "Show URL copy buttons in the app for easy room sharing."
 msgstr ""
 
-#: inc/webcamapp.php:996
+#: inc/webcamapp.php:998
 msgid "Show Exit Button"
 msgstr ""
 
-#: inc/webcamapp.php:1001
+#: inc/webcamapp.php:1003
 msgid "Show a door/exit button in the app. Broadcasters return to the performer dashboard page, viewers return to the webcams list page (configured in the Pages tab). Hidden automatically if the corresponding page is not set."
 msgstr ""
 
-#: inc/webcamapp.php:1003
+#: inc/webcamapp.php:1005
 msgid "Snapshots"
 msgstr ""
 
-#: inc/webcamapp.php:1005
+#: inc/webcamapp.php:1007
 msgid "Enable BroadcastChat Snapshots"
 msgstr ""
 
-#: inc/webcamapp.php:1010
+#: inc/webcamapp.php:1012
 msgid "When enabled, BroadcastChat sends camera snapshots to update room thumbnails and live activity."
 msgstr ""
 
-#: inc/webcamapp.php:1012
+#: inc/webcamapp.php:1014
 msgid "Initial Snapshot Timeout (ms)"
 msgstr ""
 
-#: inc/webcamapp.php:1014
+#: inc/webcamapp.php:1016
 msgid "Delay before first snapshot after stream goes live."
 msgstr ""
 
-#: inc/webcamapp.php:1016
+#: inc/webcamapp.php:1018
 msgid "Snapshot Interval (ms)"
 msgstr ""
 
-#: inc/webcamapp.php:1018
+#: inc/webcamapp.php:1020
 msgid "Interval between additional snapshots. Use 0 to disable repeated snapshots."
 msgstr ""
 
-#: inc/webcamapp.php:1020
+#: inc/webcamapp.php:1022
 msgid "Snapshot Max Width (px)"
 msgstr ""
 
-#: inc/webcamapp.php:1022
+#: inc/webcamapp.php:1024
 msgid "Optional browser-side max width before upload. 0 keeps camera width."
 msgstr ""
 
-#: inc/webcamapp.php:1024
+#: inc/webcamapp.php:1026
 msgid "Snapshot Max Height (px)"
 msgstr ""
 
-#: inc/webcamapp.php:1026
+#: inc/webcamapp.php:1028
 msgid "Optional browser-side max height before upload. 0 keeps camera height."
 msgstr ""
 
-#: inc/webcamapp.php:1028
+#: inc/webcamapp.php:1030
 msgid "Snapshot JPEG Quality"
 msgstr ""
 
-#: inc/webcamapp.php:1030
+#: inc/webcamapp.php:1032
 msgid "Browser-side JPEG quality used before upload (0.1 - 1.0)."
 msgstr ""
 
-#: inc/webcamapp.php:1032
+#: inc/webcamapp.php:1034
 msgid "Branding"
 msgstr ""
 
-#: inc/webcamapp.php:1034
+#: inc/webcamapp.php:1036
 msgid "Watermark Image"
 msgstr ""
 
-#: inc/webcamapp.php:1036
+#: inc/webcamapp.php:1038
 msgid "Filename of the watermark image placed in the app's"
 msgstr ""
 
-#: inc/webcamapp.php:1036
+#: inc/webcamapp.php:1038
 msgid "folder, or a full URL to an accessible image."
 msgstr ""
 
-#: inc/webcamapp.php:1038
+#: inc/webcamapp.php:1040
 msgid "Watermark Link URL"
 msgstr ""
 
-#: inc/webcamapp.php:1040
+#: inc/webcamapp.php:1042
 msgid "URL opened when the watermark image is clicked. Leave empty to disable the link."
 msgstr ""
 
-#: inc/webcamapp.php:1042
+#: inc/webcamapp.php:1044
 msgid "Stream Settings"
 msgstr ""
 
-#: inc/webcamapp.php:1044
+#: inc/webcamapp.php:1046
 msgid "Stream Width"
 msgstr ""
 
-#: inc/webcamapp.php:1046
+#: inc/webcamapp.php:1048
 msgid "Default: 640 pixels."
 msgstr ""
 
 #. translators: 1: maximum value, 2: unit (pixels, fps or kbps)
-#: inc/webcamapp.php:1046
-#: inc/webcamapp.php:1050
-#: inc/webcamapp.php:1054
-#: inc/webcamapp.php:1058
-#: inc/webcamapp.php:1062
+#: inc/webcamapp.php:1048
+#: inc/webcamapp.php:1052
+#: inc/webcamapp.php:1056
+#: inc/webcamapp.php:1060
+#: inc/webcamapp.php:1064
 #, php-format
 msgid "Connected plan maximum: %1$s %2$s."
 msgstr ""
 
 #. translators: 1: maximum value, 2: unit (pixels, fps or kbps)
-#: inc/webcamapp.php:1046
-#: inc/webcamapp.php:1050
-#: inc/webcamapp.php:1054
-#: inc/webcamapp.php:1058
-#: inc/webcamapp.php:1062
+#: inc/webcamapp.php:1048
+#: inc/webcamapp.php:1052
+#: inc/webcamapp.php:1056
+#: inc/webcamapp.php:1060
+#: inc/webcamapp.php:1064
 msgid "Connect a VideoWhisper account to show plan maximums."
 msgstr ""
 
-#: inc/webcamapp.php:1048
+#: inc/webcamapp.php:1050
 msgid "Stream Height"
 msgstr ""
 
-#: inc/webcamapp.php:1050
+#: inc/webcamapp.php:1052
 msgid "Default: 360 pixels."
 msgstr ""
 
-#: inc/webcamapp.php:1052
+#: inc/webcamapp.php:1054
 msgid "Frame Rate (fps)"
 msgstr ""
 
-#: inc/webcamapp.php:1054
+#: inc/webcamapp.php:1056
 msgid "Default: 15 fps."
 msgstr ""
 
-#: inc/webcamapp.php:1056
+#: inc/webcamapp.php:1058
 msgid "Video Bitrate (kbps)"
 msgstr ""
 
-#: inc/webcamapp.php:1058
+#: inc/webcamapp.php:1060
 msgid "Default: 750 kbps."
 msgstr ""
 
-#: inc/webcamapp.php:1060
+#: inc/webcamapp.php:1062
 msgid "Audio Bitrate (kbps)"
 msgstr ""
 
-#: inc/webcamapp.php:1062
+#: inc/webcamapp.php:1064
 msgid "Default: 32 kbps."
 msgstr ""
 
-#: inc/webcamapp.php:1066
+#: inc/webcamapp.php:1068
 msgid "Development Mode"
 msgstr ""
 
-#: inc/webcamapp.php:1071
+#: inc/webcamapp.php:1073
 msgid "Enable verbose console logging and troubleshooting features in the app."
 msgstr ""
 
-#: inc/webcamapp.php:1073
+#: inc/webcamapp.php:1075
 msgid "Custom CSS"
 msgstr ""
 
-#: inc/webcamapp.php:1075
+#: inc/webcamapp.php:1077
 msgid "Custom CSS applied to the webcam app interface."
 msgstr ""
 
-#: inc/webcamapp.php:1077
+#: inc/webcamapp.php:1079
 msgid "Endpoints"
 msgstr ""
 
-#: inc/webcamapp.php:1079
+#: inc/webcamapp.php:1081
 msgid "Config:"
 msgstr ""
 
-#: inc/webcamapp.php:1080
+#: inc/webcamapp.php:1082
 msgid "Login:"
 msgstr ""
 
-#: inc/webcamapp.php:1081
+#: inc/webcamapp.php:1083
 msgid "Snapshot:"
 msgstr ""
 
-#: inc/webcamapp.php:1084
+#: inc/webcamapp.php:1086
 msgid "Troubleshooting"
 msgstr ""
 
-#: inc/webcamapp.php:1086
+#: inc/webcamapp.php:1088
 msgid "Compare the current admin account below with the values shown by the browser app config and what the VideoWhisper server sends to the loginURL endpoint."
 msgstr ""
 
-#: inc/webcamapp.php:1088
+#: inc/webcamapp.php:1090
 msgid "Current admin user:"
 msgstr ""
 
-#: inc/webcamapp.php:1089
+#: inc/webcamapp.php:1091
 msgid "Current admin Webcam App PIN:"
 msgstr ""
 
-#: inc/webcamapp.php:1090
+#: inc/webcamapp.php:1092
 msgid "Expected app auth pair for this user:"
 msgstr ""
 
-#: inc/webcamapp.php:1091
+#: inc/webcamapp.php:1093
 msgid "Owner preview note:"
 msgstr ""
 
-#: inc/webcamapp.php:1091
+#: inc/webcamapp.php:1093
 msgid "(random 4-digit suffix) is accepted for Play view and validated against the same PIN after stripping the suffix."
 msgstr ""
 
-#: inc/webcamapp.php:1092
+#: inc/webcamapp.php:1094
 msgid "LoginURL request support:"
 msgstr ""
 
-#: inc/webcamapp.php:1092
+#: inc/webcamapp.php:1094
 msgid "this endpoint now accepts GET or POST parameters for token, user, pin, and room."
 msgstr ""
 
-#: inc/webcamapp.php:1093
+#: inc/webcamapp.php:1095
 msgid "Node server request format:"
 msgstr ""
 
-#: inc/webcamapp.php:1093
+#: inc/webcamapp.php:1095
 msgid "videowhisper-webrtc sends a JSON POST body with account, token, user, and pin when validating the socket connection."
 msgstr ""
 
-#: inc/webcamapp.php:1096
+#: inc/webcamapp.php:1098
 msgid "No logged-in admin user is available to inspect a stored Webcam App PIN."
 msgstr ""
 
-#: inc/webcamapp.php:1099
+#: inc/webcamapp.php:1101
 msgid "Shortcode"
 msgstr ""
 
-#: inc/webcamapp.php:1101
+#: inc/webcamapp.php:1103
 msgid "Embed the webcam app on any post or page. Performers are automatically placed in BroadcastChat view, viewers in PlayChat."
 msgstr ""
 
-#: inc/webcamapp.php:1102
+#: inc/webcamapp.php:1104
 msgid "Legacy alias [videowhisper_webcam_app] is only used when no other plugin already registered that shortcode."
 msgstr ""
 
-#: ppv-live-webcams.php:211
-#: ppv-live-webcams.php:277
+#: ppv-live-webcams.php:212
+#: ppv-live-webcams.php:278
 msgid "Connect"
 msgstr ""
 
-#: ppv-live-webcams.php:239
-#: ppv-live-webcams.php:285
+#: ppv-live-webcams.php:240
+#: ppv-live-webcams.php:286
 msgid "Video Questions"
 msgstr ""
 
-#: ppv-live-webcams.php:313
+#: ppv-live-webcams.php:314
 msgid "My Conversations"
 msgstr ""
 
-#: ppv-live-webcams.php:334
+#: ppv-live-webcams.php:335
 msgid "My Video Messages"
 msgstr ""
 
-#: ppv-live-webcams.php:337
+#: ppv-live-webcams.php:338
 msgid "Error: Selected webcam room was not found!"
 msgstr ""
 
-#: ppv-live-webcams.php:376
+#: ppv-live-webcams.php:377
 msgid "Login to send questions!"
 msgstr ""
 
-#: ppv-live-webcams.php:405
+#: ppv-live-webcams.php:406
 msgid "User does not have rooms with questions open."
 msgstr ""
 
-#: ppv-live-webcams.php:899
+#: ppv-live-webcams.php:900
 msgid "Videochat Template"
 msgstr ""
 
-#: ppv-live-webcams.php:902
+#: ppv-live-webcams.php:903
 msgid "Full Page (App)"
 msgstr ""
 
-#: ppv-live-webcams.php:903
+#: ppv-live-webcams.php:904
 msgid "Minimal with Theme Header & Footer"
 msgstr ""
 
 #. translators: %s: link to the HTML5 Videochat App settings
-#: ppv-live-webcams.php:907
+#: ppv-live-webcams.php:908
 #, php-format
 msgid "Use content Update button to save changes. Full page app template is recommended for %s."
 msgstr ""
 
 #. translators: %s: link to the HTML5 Videochat App settings
-#: ppv-live-webcams.php:907
+#: ppv-live-webcams.php:908
 msgid "HTML5 Videochat App"
 msgstr ""
 
-#: ppv-live-webcams.php:960
+#: ppv-live-webcams.php:961
 msgctxt "Post Type General Name"
 msgid "Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:961
+#: ppv-live-webcams.php:962
 msgctxt "Post Type Singular Name"
 msgid "Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:963
+#: ppv-live-webcams.php:964
 msgid "Parent Webcam:"
 msgstr ""
 
-#: ppv-live-webcams.php:964
+#: ppv-live-webcams.php:965
 msgid "All Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:965
+#: ppv-live-webcams.php:966
 msgid "View Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:966
+#: ppv-live-webcams.php:967
 msgid "Add New Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:967
+#: ppv-live-webcams.php:968
 msgid "New Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:968
+#: ppv-live-webcams.php:969
 msgid "Edit Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:969
+#: ppv-live-webcams.php:970
 msgid "Update Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:970
+#: ppv-live-webcams.php:971
 msgid "Search Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:971
+#: ppv-live-webcams.php:972
 msgid "No webcams found"
 msgstr ""
 
-#: ppv-live-webcams.php:972
+#: ppv-live-webcams.php:973
 msgid "No webcams found in Trash"
 msgstr ""
 
-#: ppv-live-webcams.php:975
+#: ppv-live-webcams.php:976
 msgid "New room created"
 msgstr ""
 
 #. translators: %1$s: user name, %2$s: room link
-#: ppv-live-webcams.php:978
+#: ppv-live-webcams.php:979
 #, php-format
 msgid "%1$s created a new <a href=\"%2$s\">room</a>"
 msgstr ""
 
 #. translators: %1$s: user name, %2$s: room link, %3$s: site name
-#: ppv-live-webcams.php:980
+#: ppv-live-webcams.php:981
 #, php-format
 msgid "%1$s created a new <a href=\"%2$s\">room</a>, on the site %3$s"
 msgstr ""
 
-#: ppv-live-webcams.php:989
+#: ppv-live-webcams.php:990
 msgid "webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:990
+#: ppv-live-webcams.php:991
 msgid "Live Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:1101
+#: ppv-live-webcams.php:1102
 msgid "Access Forbidden!"
 msgstr ""
 
-#: ppv-live-webcams.php:1150
+#: ppv-live-webcams.php:1151
 msgid "This content is not available in your location!"
 msgstr ""
 
-#: ppv-live-webcams.php:1152
+#: ppv-live-webcams.php:1153
 msgid "This content is restricted for your location but you can access as performer."
 msgstr ""
 
-#: ppv-live-webcams.php:1221
+#: ppv-live-webcams.php:1222
 msgid "This is a paid room. A minimum balance required to access."
 msgstr ""
 
-#: ppv-live-webcams.php:1227
+#: ppv-live-webcams.php:1228
 msgid "This is a paid room. Login is required to access a paid room."
 msgstr ""
 
-#: ppv-live-webcams.php:1319
+#: ppv-live-webcams.php:1320
 msgid "Snapshot"
 msgstr ""
 
-#: ppv-live-webcams.php:1320
+#: ppv-live-webcams.php:1321
 msgid "Last Online"
 msgstr ""
 
-#: ppv-live-webcams.php:1321
+#: ppv-live-webcams.php:1322
 msgid "Custom CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1322
+#: ppv-live-webcams.php:1323
 msgid "Custom Group CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1323
+#: ppv-live-webcams.php:1324
 msgid "Custom Earning Ratio"
 msgstr ""
 
-#: ppv-live-webcams.php:1324
+#: ppv-live-webcams.php:1325
 msgid "Custom Link"
 msgstr ""
 
-#: ppv-live-webcams.php:1445
+#: ppv-live-webcams.php:1446
 msgid "Set 0 to remove suspension or suspension time."
 msgstr ""
 
-#: ppv-live-webcams.php:1450
+#: ppv-live-webcams.php:1451
 msgid "New Custom CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1451
+#: ppv-live-webcams.php:1452
 msgid "Custom cost per minute for private shows. Ex: 0.5"
 msgstr ""
 
-#: ppv-live-webcams.php:1456
+#: ppv-live-webcams.php:1457
 msgid "New Custom Group CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1457
+#: ppv-live-webcams.php:1458
 msgid "Custom cost per minute for group shows. Replaces paid group CPM. Ex: 0.5"
 msgstr ""
 
-#: ppv-live-webcams.php:1462
+#: ppv-live-webcams.php:1463
 msgid "New Custom Earning Ratio"
 msgstr ""
 
-#: ppv-live-webcams.php:1463
+#: ppv-live-webcams.php:1464
 msgid "Fraction earned by performer. Ex: 0.80 Min: 0 Max: 1"
 msgstr ""
 
-#: ppv-live-webcams.php:1468
+#: ppv-live-webcams.php:1469
 msgid "New Featured Level"
 msgstr ""
 
-#: ppv-live-webcams.php:1469
+#: ppv-live-webcams.php:1470
 msgid "Higher featured show first in listings. Ex: 1 Default: 0 (not featured)"
 msgstr ""
 
-#: ppv-live-webcams.php:1474
+#: ppv-live-webcams.php:1475
 msgid "New Custom Room Link"
 msgstr ""
 
-#: ppv-live-webcams.php:1475
+#: ppv-live-webcams.php:1476
 msgid "Define a custom link for room Enter button in listings."
 msgstr ""
 
-#: ppv-live-webcams.php:1896
+#: ppv-live-webcams.php:1897
 msgid "Broadcaster session missing or closed."
 msgstr ""
 
-#: ppv-live-webcams.php:1929
+#: ppv-live-webcams.php:1930
 msgid "Private call state could not be confirmed. Please reload."
 msgstr ""
 
-#: ppv-live-webcams.php:2001
-#: ppv-live-webcams.php:2073
+#: ppv-live-webcams.php:2002
+#: ppv-live-webcams.php:2074
 msgid "No session found to end!"
 msgstr ""
 
-#: ppv-live-webcams.php:2024
-#: ppv-live-webcams.php:2097
+#: ppv-live-webcams.php:2025
+#: ppv-live-webcams.php:2098
 msgid "Private call status expired. Reload before starting another call."
 msgstr ""
 
 #. translators: 1: minimum extra balance required, 2: session cost, 3: balance
-#: ppv-live-webcams.php:2047
+#: ppv-live-webcams.php:2048
 #, php-format
 msgid "Not enough funds left for performer to continue session. Minimum extra required: %1$s Session Cost: %2$s Balance: %3$s"
 msgstr ""
 
-#: ppv-live-webcams.php:2121
+#: ppv-live-webcams.php:2122
 msgid "Not enough funds left for client to continue session. Minimum required: "
 msgstr ""
 
-#: ppv-live-webcams.php:2149
+#: ppv-live-webcams.php:2150
 msgid "Session was already ended."
 msgstr ""
 
-#: ppv-live-webcams.php:2768
+#: ppv-live-webcams.php:2769
 msgid "Login is required to access balance and tip!"
 msgstr ""
 
-#: ppv-live-webcams.php:2783
+#: ppv-live-webcams.php:2784
 msgid "Already sent tip recently!"
 msgstr ""
 
-#: ppv-live-webcams.php:2799
+#: ppv-live-webcams.php:2800
 msgid "No message!"
 msgstr ""
 
-#: ppv-live-webcams.php:2802
+#: ppv-live-webcams.php:2803
 msgid "Invalid tip amount!"
 msgstr ""
 
-#: ppv-live-webcams.php:2883
+#: ppv-live-webcams.php:2884
 msgid "Tip amount greater than balance!"
 msgstr ""
 
 #. translators: 1: link to room, 2: tip message
-#: ppv-live-webcams.php:2891
+#: ppv-live-webcams.php:2892
 #, php-format
 msgid "Tip for %1$s. (%2$s)"
 msgstr ""
 
 #. translators: 1: user name, 2: tip message
-#: ppv-live-webcams.php:2897
+#: ppv-live-webcams.php:2898
 #, php-format
 msgid "Tip from %1$s (%2$s)"
 msgstr ""
 
-#: ppv-live-webcams.php:2943
+#: ppv-live-webcams.php:2944
 msgid "You are not logged in!"
 msgstr ""
 
 #. translators: 1: stream name, 2: video stream, 3: video path
-#: ppv-live-webcams.php:3359
+#: ppv-live-webcams.php:3360
 #, php-format
 msgid "Video missing for %1$s - Stream: %2$s Path: %3$s"
 msgstr ""
 
 #. translators: %s: stream name
-#: ppv-live-webcams.php:3371
+#: ppv-live-webcams.php:3372
 #, php-format
 msgid "No videos found for %s : playlist will not be added."
 msgstr ""
 
-#: ppv-live-webcams.php:3385
+#: ppv-live-webcams.php:3386
 msgid "No webcam post ID provided!"
 msgstr ""
 
-#: ppv-live-webcams.php:3399
+#: ppv-live-webcams.php:3400
 msgid "Access to playlist not permitted (different room owner)!"
 msgstr ""
 
 #. translators: %s: schedule ID
-#: ppv-live-webcams.php:3508
-#: ppv-live-webcams.php:3579
-#: ppv-live-webcams.php:3610
+#: ppv-live-webcams.php:3509
+#: ppv-live-webcams.php:3580
+#: ppv-live-webcams.php:3611
 #, php-format
 msgid "Schedule %s not found!"
 msgstr ""
 
 #. translators: %s: video post type
-#: ppv-live-webcams.php:3693
+#: ppv-live-webcams.php:3694
 #, php-format
 msgid "No video posts (type:%s) found for current user. Add some videos first!"
 msgstr ""
 
-#: ppv-live-webcams.php:3788
+#: ppv-live-webcams.php:3789
 msgid "Action not supported!"
 msgstr ""
 
-#: ppv-live-webcams.php:4094
+#: ppv-live-webcams.php:4095
 msgid "You Were Disconnected from Chat Room"
 msgstr ""
 
-#: ppv-live-webcams.php:4097
+#: ppv-live-webcams.php:4098
 msgid "You have been disconnected from server."
 msgstr ""
 
-#: ppv-live-webcams.php:4098
+#: ppv-live-webcams.php:4099
 msgid "Free daily time limit reached: Check paid rooms!"
 msgstr ""
 
-#: ppv-live-webcams.php:4099
+#: ppv-live-webcams.php:4100
 msgid "Free daily visitor time limit reached: Register for more!"
 msgstr ""
 
-#: ppv-live-webcams.php:4706
+#: ppv-live-webcams.php:4707
 msgid "Transfer to Active Balance"
 msgstr ""
 
-#: ppv-live-webcams.php:4706
-#: ppv-live-webcams.php:4710
+#: ppv-live-webcams.php:4707
+#: ppv-live-webcams.php:4711
 msgid "Transfer to"
 msgstr ""
 
-#: ppv-live-webcams.php:4710
+#: ppv-live-webcams.php:4711
 msgid "Transfer to Secondary Balance"
 msgstr ""
 
-#: ppv-live-webcams.php:4716
+#: ppv-live-webcams.php:4717
 msgid "Transferred to active balance."
 msgstr ""
 
-#: ppv-live-webcams.php:4722
+#: ppv-live-webcams.php:4723
 msgid "Transferred to secondary balance."
 msgstr ""
 
 #. translators: 1: source wallet, 2: destination wallet
-#: ppv-live-webcams.php:4775
+#: ppv-live-webcams.php:4776
 #, php-format
 msgid "Wallet balance transfer from %1$s to %2$s."
 msgstr ""
 
-#: ppv-live-webcams.php:5264
+#: ppv-live-webcams.php:5265
 msgid "PPM group"
 msgstr ""
 
-#: ppv-live-webcams.php:5264
+#: ppv-live-webcams.php:5265
 msgid "session in"
 msgstr ""
 
-#: ppv-live-webcams.php:5270
+#: ppv-live-webcams.php:5271
 msgid "Earning from PPM group"
 msgstr ""
 
-#: ppv-live-webcams.php:5270
+#: ppv-live-webcams.php:5271
 msgid " session with "
-msgstr ""
-
-#. translators: %d: private session ID
-#: ppv-live-webcams.php:5362
-#, php-format
-msgid "Private consultation payment #%d"
 msgstr ""
 
 #. translators: %d: private session ID
 #: ppv-live-webcams.php:5363
 #, php-format
-msgid "Private consultation provider fee #%d"
+msgid "Private consultation payment #%d"
 msgstr ""
 
 #. translators: %d: private session ID
 #: ppv-live-webcams.php:5364
 #, php-format
+msgid "Private consultation provider fee #%d"
+msgstr ""
+
+#. translators: %d: private session ID
+#: ppv-live-webcams.php:5365
+#, php-format
 msgid "Private consultation earnings #%d"
 msgstr ""
 
-#: ppv-live-webcams.php:5896
+#: ppv-live-webcams.php:5897
 msgid "WebRTC is disabled."
 msgstr ""
 
-#: ppv-live-webcams.php:5925
+#: ppv-live-webcams.php:5926
 msgid "No channel ID."
 msgstr ""
 
-#: ppv-live-webcams.php:5953
+#: ppv-live-webcams.php:5954
 msgid "WebRTC broadcast key mismatch."
 msgstr ""
 
-#: ppv-live-webcams.php:5957
+#: ppv-live-webcams.php:5958
 msgid "Channel post not found."
 msgstr ""
 
 #. translators: %s: banned word found in the room name
-#: ppv-live-webcams.php:5966
+#: ppv-live-webcams.php:5967
 #, php-format
 msgid "Room banned (%s)!"
 msgstr ""
 
 #. translators: 1: user name, 2: banned word
-#: ppv-live-webcams.php:6084
+#: ppv-live-webcams.php:6085
 #, php-format
 msgid "Name banned (%1$s,%2$s)!"
 msgstr ""
 
-#: ppv-live-webcams.php:6098
+#: ppv-live-webcams.php:6099
 msgid "FFMPEG timeout."
 msgstr ""
 
-#: ppv-live-webcams.php:6457
+#: ppv-live-webcams.php:6458
 msgid "User not found by email or login: "
 msgstr ""
 
-#: ppv-live-webcams.php:6465
+#: ppv-live-webcams.php:6466
 msgid "User not found by ID: "
 msgstr ""
 
-#: ppv-live-webcams.php:6488
+#: ppv-live-webcams.php:6489
 msgid "Studio not found: "
 msgstr ""
 
-#: ppv-live-webcams.php:6649
+#: ppv-live-webcams.php:6650
 msgid "RTMP access using room"
 msgstr ""
 

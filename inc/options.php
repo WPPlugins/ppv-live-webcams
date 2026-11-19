@@ -9539,7 +9539,7 @@ submit_button( "Import");
 					$contactEmail = $options['vwsContactEmail'] ?? '';
 					$planName      = $options['vwsPlanName'] ?? '';
 					$planPropsJson = $options['vwsPlanProperties'] ?? '';
-					$planProps     = $planPropsJson ? json_decode( $planPropsJson, true ) : null;
+					$planProps     = \VideoWhisper_Streaming_Properties_V1::normalize( $planPropsJson ? json_decode( $planPropsJson, true ) : null );
 					$accountCreated = $options['vwsAccountCreated'] ?? '';
 					if ( $contactName || $contactEmail ) : ?>
 					<tr><th style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;">Contact</th><td style="padding: 6px 10px; border-bottom: 1px solid #c3c4c7;"><?php
