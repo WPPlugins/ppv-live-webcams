@@ -7710,33 +7710,20 @@ This functionality requires web and streaming services on same server (host) whe
 					echo '<h4>Removing Streams</h4>';
 
 					$roomPost = get_post( $removeStream );
-					if ( ! $roomPost ) {
+					if ( ! $roomPost || $roomPost->post_type !== $options['custom_post'] ) {
 						echo 'Room not found: #' . esc_html( $removeStream );
 					} else {
 						$stream = sanitize_file_name( $roomPost->post_title );
 						echo 'Room Stream: ' . esc_html( $stream );
 
-							$reStreams    = get_post_meta( $post->ID, 'reStreams', true );
-							if (is_array($reStreams))
-							foreach ($reStreams as $stream => $address) 
-							{
-							$streamFile = $options['streamsPath'] . '/' . $stream;
-
-							if ( file_exists( $streamFile ) ) {
-							$ftime = filemtime( $streamFile );
-							echo '<br>Found file date: ' . esc_html ( date( DATE_RFC2822, $ftime ) );
-							unlink( $streamFile );
-							echo '<br>Removed: ' . esc_html( $streamFile );
-						} else {
-							echo '<br>Stream file not found: ' . esc_html( $streamFile );
-						}
-						
+							$reStreams = get_post_meta( $roomPost->ID, 'reStreams', true );
+							$reStreams = is_array( $reStreams ) ? $reStreams : array();
+							foreach ( array_keys( $reStreams ) as $stream ) {
+								if ( self::remove_room_restream_file( $roomPost->ID, $stream, $options, true ) ) {
+									unset( $reStreams[ $stream ] );
+								}
 							}
-
-
-						
-
-						update_post_meta( $roomPost->ID, 'reStreams', '' );
+							update_post_meta( $roomPost->ID, 'reStreams', $reStreams );
 						echo '<br>Removed room re-streaming configuration.';
 
 					}

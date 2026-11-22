@@ -1245,7 +1245,7 @@ jQuery(document).ready(function(){
 		}
 
 		$post = get_post( $postID );
-		if ( ! $post ) {
+		if ( ! $post || $post->post_type !== $options['custom_post'] ) {
 			return 'videowhisper_streams: ' . __( 'invalid roomid', 'ppv-live-webcams' );
 		}
 
@@ -1259,7 +1259,7 @@ jQuery(document).ready(function(){
 
 
 		//if current user is not room performer or moderator or admin return error
-		if ( ! self::isPerformer( $current_user->ID, $postID ) && !self::isAuthor( $postID ) && !self::isModerator( $current_user->ID, $options ) && ! current_user_can( 'manage_options' ) ) {
+		if ( ! is_user_logged_in() || ( ! self::isPerformer( $current_user->ID, $postID ) && ! self::isAuthor( $postID ) && ! self::isModerator( $current_user->ID, $options ) && ! current_user_can( 'manage_options' ) ) ) {
 			return 'videowhisper_streams: ' . __( 'not allowed', 'ppv-live-webcams' );
 		}
 
@@ -1273,157 +1273,96 @@ jQuery(document).ready(function(){
 
 
 				 $active = '';
-				 if ( isset( $_POST['reStream'] ) || isset( $_GET['delete_stream'] ) || isset( $_GET['set_performer'] ) || isset( $_GET['update_streams'] ) || isset( $_GET['streams'] ) ) $active = 'active';
+				 if ( isset( $_GET['streams'] ) ) $active = 'active';
 
  				$htmlCode .= '<div class="title ' . $active . '"> <i class="camera video icon"></i> ' . __( 'ReStream RTSP/RTMP', 'ppv-live-webcams' ) . '</div>';
 
 				$htmlCode .= '<div class="content ' . $active . '">';
 				$htmlCode .= __( 'Add external streams to room (re-stream), from RTSP IP cameras or similar sources.', 'ppv-live-webcams' );
 
-				//retrieve
 				$reStreams = get_post_meta( $postID, 'reStreams', true );
+				$reStreams = is_array( $reStreams ) ? $reStreams : array();
 				$currentStream = get_post_meta( $postID, 'stream-name', true );
+				$restream_url = add_query_arg( 'streams', 1, $this_page );
+				$restream_nonce = 'vw_ppv_restream_room_' . $postID;
 
-				if ( ! $reStreams || ! is_array( $reStreams ) ) {
-					$reStreams = array();
-				}
-
-				//add
-				if ( isset( $_GET['streams'] ) && isset( $_POST['reStream'] ) ) {
-					$reStream = sanitize_text_field( $_POST['reStream'] );
-					$reStreamName = sanitize_file_name( sanitize_text_field( $_POST['reStreamName'] ) );
-
-
-					if ( !strstr( $reStreamName, '.stream' ) ) $reStreamName .= '.stream';
-
-					if (! in_array( $reStream, $reStreams ) )
-					{
-						$reStreams[ $reStreamName ] = $reStream;
-						update_post_meta( $postID, 'reStreams', $reStreams );
-						$reStreams = get_post_meta( $postID, 'reStreams', true );
-
-					}
-					else $htmlCode .= '<br>' . esc_html__( 'Source already added:', 'ppv-live-webcams' ) . ' ' . esc_html( $reStream ) ;
-
-					$htmlCode .= self::restreamUpdate($postID, $options, $post);
-				}
-
-				//performer
-				if ( isset( $_GET['set_performer'] ) ) {
-					$set_performer = sanitize_text_field( $_GET['set_performer'] );
-
-					$streamHLS =($options['httprestreamer'] ? $options['httprestreamer']  : $options['httpstreamer']) . $set_performer . '/playlist.m3u8';
-
-					//playback as HLS with Wowza SE
-					update_post_meta( $postID, 'stream-name', $set_performer );
-					update_post_meta( $postID, 'stream-hls', $streamHLS );
-					update_post_meta( $postID, 'stream-type', 'restream' );
-					update_post_meta( $postID, 'stream-mode', 'stream' );
-					update_post_meta( $postID, 'stream-updated', time() );
-
-					$htmlCode .= '<br>' . esc_html__( 'Set Performing Stream:', 'ppv-live-webcams' ) . ' ' . esc_html( $set_performer ) ;
-				}
-
-				$roomStream   = get_post_meta( $postID, 'stream-name', true );
-
-				//remove
-				if ( isset( $_GET['delete_stream'] ) ) {
-
-					// CSRF protection: verify nonce before any destructive action.
-					if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'vw_delete_stream_' . $postID ) ) {
+				$method = isset( $_SERVER['REQUEST_METHOD'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) : '';
+				if ( 'POST' === $method && isset( $_POST['vw_ppv_restream_action'] ) ) {
+					$nonce = isset( $_POST['vw_ppv_restream_nonce'] ) && is_string( $_POST['vw_ppv_restream_nonce'] ) ? sanitize_key( wp_unslash( $_POST['vw_ppv_restream_nonce'] ) ) : '';
+					if ( ! wp_verify_nonce( $nonce, $restream_nonce ) ) {
 						$htmlCode .= '<br>' . esc_html__( 'Invalid request.', 'ppv-live-webcams' );
 					} else {
-
-					// Sanitise: strip all directory components to prevent path traversal.
-					$reStreamName = sanitize_file_name( basename( sanitize_text_field( wp_unslash( $_GET['delete_stream'] ) ) ) );
-
-					if ( isset( $reStreams[ $reStreamName ] ) ) unset( $reStreams[ $reStreamName ] );
-					update_post_meta( $postID, 'reStreams', $reStreams );
-
-					// Resolve and verify the target path is inside streamsPath before unlinking.
-					$streamsDir     = realpath( $options['streamsPath'] );
-					$streamPath     = $options['streamsPath'] . '/' . $reStreamName;
-					$realStreamPath = realpath( $streamPath );
-					if ( $streamsDir && $realStreamPath && strpos( $realStreamPath, $streamsDir . DIRECTORY_SEPARATOR ) === 0 ) {
-						unlink( $realStreamPath );
+						$action = is_string( $_POST['vw_ppv_restream_action'] ) ? sanitize_key( wp_unslash( $_POST['vw_ppv_restream_action'] ) ) : '';
+						$selected = isset( $_POST['vw_ppv_restream_file'] ) && is_string( $_POST['vw_ppv_restream_file'] ) ? sanitize_text_field( wp_unslash( $_POST['vw_ppv_restream_file'] ) ) : '';
+						if ( 'add' === $action ) {
+							$address = isset( $_POST['reStream'] ) && is_string( $_POST['reStream'] ) ? sanitize_text_field( wp_unslash( $_POST['reStream'] ) ) : '';
+							$label = isset( $_POST['reStreamName'] ) && is_string( $_POST['reStreamName'] ) ? sanitize_text_field( wp_unslash( $_POST['reStreamName'] ) ) : '';
+							$filename = '' !== $address && ! in_array( $address, $reStreams, true ) ? self::add_room_restream( $postID, $label, $address, $options ) : '';
+							if ( $filename && update_post_meta( $postID, 'reStreams', $reStreams + array( $filename => $address ), $reStreams ?: '' ) ) {
+								$reStreams[ $filename ] = $address;
+							} else {
+								if ( $filename ) {
+									self::remove_room_restream_file( $postID, $filename, $options, true );
+								}
+								$htmlCode .= '<br>' . esc_html__( 'The stream source could not be added.', 'ppv-live-webcams' );
+							}
+						} elseif ( 'remove' === $action && isset( $reStreams[ $selected ] ) ) {
+							if ( self::remove_room_restream_file( $postID, $selected, $options, true ) ) {
+								$remaining = $reStreams;
+								unset( $remaining[ $selected ] );
+								if ( update_post_meta( $postID, 'reStreams', $remaining, $reStreams ) ) {
+									$reStreams = $remaining;
+									if ( $currentStream === $selected ) {
+										update_post_meta( $postID, 'stream-name', '' );
+										update_post_meta( $postID, 'stream-address', '' );
+										update_post_meta( $postID, 'stream-protocol', 'rtsp' );
+										update_post_meta( $postID, 'stream-type', 'webrtc' );
+										update_post_meta( $postID, 'stream-mode', 'direct' );
+										update_post_meta( $postID, 'stream-updated', time() );
+										$currentStream = '';
+									}
+									$htmlCode .= '<br>' . esc_html__( 'Removed stream:', 'ppv-live-webcams' ) . ' ' . esc_html( $selected );
+								}
+							}
+						} elseif ( 'select' === $action && isset( $reStreams[ $selected ] ) ) {
+							$streamHLS = ( $options['httprestreamer'] ?: $options['httpstreamer'] ) . rawurlencode( $selected ) . '/playlist.m3u8';
+							update_post_meta( $postID, 'stream-name', $selected );
+							update_post_meta( $postID, 'stream-hls', $streamHLS );
+							update_post_meta( $postID, 'stream-type', 'restream' );
+							update_post_meta( $postID, 'stream-mode', 'stream' );
+							update_post_meta( $postID, 'stream-updated', time() );
+							$currentStream = $selected;
+						} elseif ( 'refresh' === $action ) {
+							$htmlCode .= self::restreamUpdate( $postID, $options, $post );
+						}
 					}
-
-					if ( $roomStream == $reStreamName )
-					{
-						//remove
-						update_post_meta( $postID, 'stream-name', '' ); //remove if set as performer
-						update_post_meta( $postID, 'stream-address', '' );
-						update_post_meta( $postID, 'stream-protocol', 'rtsp' );
-						update_post_meta( $postID, 'stream-type', 'webrtc' );
-						update_post_meta( $postID, 'stream-mode', 'direct' );
-						update_post_meta( $postID, 'stream-updated', time() );
-					}
-					$htmlCode .= '<br>' . esc_html__( 'Removed stream:', 'ppv-live-webcams' ) . ' ' . esc_html( $reStreamName ) ;
-
-					$reStreams = get_post_meta( $postID, 'reStreams', true );
-					$htmlCode .= self::restreamUpdate($postID, $options, $post);
-					} // end nonce-valid block
 				}
 
-
-				//update
-				if ( isset( $_GET['update_streams'] ) )
-				{
-					$htmlCode .= '<br>' . esc_html__( 'ReStreams update.', 'ppv-live-webcams' );
-					$htmlCode .= self::restreamUpdate($postID, $options, $post);
-				}
-
-				if ( ! $reStreams ) {
-				$reStreams = array();
-				}
-
-				if ( ! is_array( $reStreams ) ) {
-					$reStreams = array( $reStreams );
-				}
-
-
+				$stream_button = static function ( $action, $label, $filename = '' ) use ( $restream_nonce, $restream_url ) {
+					return '<form method="post" action="' . esc_url( $restream_url ) . '" style="display:inline">' .
+						wp_nonce_field( $restream_nonce, 'vw_ppv_restream_nonce', false, false ) .
+						'<input type="hidden" name="vw_ppv_restream_file" value="' . esc_attr( $filename ) . '">' .
+						'<button class="ui tiny button" name="vw_ppv_restream_action" value="' . esc_attr( $action ) . '">' .
+						esc_html( $label ) . '</button></form>';
+				};
 				foreach ( $reStreams as $streamName => $source ) {
-
-				$streamPath = $options['streamsPath'] . '/' . $streamName;
-				$streamLabel = str_replace('.stream', '', $streamName);
-
-
-				$htmlCode .= '<br><div class="ui label ' . ( $streamName != $currentStream ? 'basic' : '' ) . '"> <i class="' . ( file_exists($streamPath) ? 'play' : 'pause' ) . ' icon"></i> ' . $streamLabel . '</div> <div class="ui label">' . esc_html( $source ) . '</div>';
-
-				if ( $streamName != $performer ) $htmlCode .= '<a class="ui tiny icon button basic" data-content="' . esc_attr__( 'Set as Performing Stream', 'ppv-live-webcams' ) . '" href="' . esc_url( add_query_arg(
-					array(
-						'streams'            => 1,
-						'set_performer' => $streamName,
-					),
-					$this_page
-				) ) . '"><i class="play circle icon"></i></a>';
-
-				$htmlCode .= '<a class="ui tiny icon button basic" data-content="' . esc_attr__( 'Remove', 'ppv-live-webcams' ) . '" href="' . esc_url( add_query_arg(
-					array(
-						'streams'       => 1,
-						'delete_stream' => $streamName,
-						'_wpnonce'      => wp_create_nonce( 'vw_delete_stream_' . $postID ),
-					),
-					$this_page
-				) ) . '"><i class="x icon"></i></a>';
-
-			} //foreach
-
-			$htmlCode .= '<br><a class="ui small icon button" href="' . esc_url( add_query_arg(
-					array(
-						'streams'            => 1,
-						'update_streams' => 1,
-					),
-					$this_page
-				) ) . '"><i class="save icon"></i> ' . esc_html__( 'Force Update', 'ppv-live-webcams' ) . '</a>';
-
+					$htmlCode .= '<br><div class="ui label">' . esc_html( $streamName ) . '</div> <div class="ui label">' . esc_html( $source ) . '</div>';
+					if ( $streamName !== $currentStream ) {
+						$htmlCode .= $stream_button( 'select', __( 'Set as Performing Stream', 'ppv-live-webcams' ), $streamName );
+					}
+					$htmlCode .= $stream_button( 'remove', __( 'Remove', 'ppv-live-webcams' ), $streamName );
+				}
+				$htmlCode .= '<br>' . $stream_button( 'refresh', __( 'Force Update', 'ppv-live-webcams' ) );
 
 			$htmlCode .= '<form class="ui form ' . $status . '" method="post" enctype="multipart/form-data" action="' . esc_url( add_query_arg( 'streams', 1, $this_page ) ) . '" id="addForm" name="addForm">';
+			$htmlCode .= wp_nonce_field( $restream_nonce, 'vw_ppv_restream_nonce', false, false );
+			$htmlCode .= '<input type="hidden" name="vw_ppv_restream_action" value="add">';
+
 			$htmlCode .= '<br/><h5 class="ui dividing header"> <i class="plus icon"></i> ' . __( 'Add Source', 'ppv-live-webcams' ) . '</h5>';
 
 			$htmlCode .= '<div class="field">
     <label>' . __( 'Stream Name', 'ppv-live-webcams' ) . '</label>
-    <input type="text" id="reStreamName" name="reStreamName" value="' .  $post->post_title . '_' . ( count($reStreams) + 1 )  . '"/>
+    <input type="text" id="reStreamName" name="reStreamName" value="' . esc_attr( $post->post_title . '_' . ( count( $reStreams ) + 1 ) )  . '"/>
   </div>';
 
 			$htmlCode .= '<div class="field">
@@ -16087,7 +16026,7 @@ HTMLCODE;
 				$reStreams = get_post_meta( $postID, 'reStreams', true );
 				if ( $reStreams ) {
 					$restreamPaused = get_post_meta( $postID, 'restreamPaused', true );
-					$htmlCode .= self::restreamPause( $postID, $stream, $options );
+					$htmlCode .= self::restreamPause( $postID, $options );
 				}
 			}
 

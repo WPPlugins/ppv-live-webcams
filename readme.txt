@@ -11,7 +11,7 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.1
-Stable tag: 7.5.28
+Stable tag: 7.5.29
 
 Launch a PPV live webcam platform with real-time interaction and robust monetization for performers.
 
@@ -245,6 +245,9 @@ The native account connection can show trial deadlines, verification requirement
 After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
 
 == Changelog ==
+
+= 7.5.29 =
+* Security: Require authenticated, room-scoped form actions and verified file ownership for restream changes. Existing unmanaged stream files are retained for administrator review.
 
 = 7.5.28 =
 * Standardize streaming frameRate with compatible reads of saved framerate values and conservative conflicting plan ceilings. Keep existing app/site settings and service permissions.

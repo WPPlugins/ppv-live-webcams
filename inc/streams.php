@@ -272,53 +272,95 @@ trait Streams {
 		return trim($options['playbackPin']);
 	}
 
-	static function restreamUpdate($postID, $options = null, $post = null )
-	{
-		//build streams
-
-		if ( !$options ) $options = self::getOptions();
-
-		if ( !$options['reStreams'] ) return esc_html__( 'ReStreaming disabled from settings.', 'ppv-live-webcams' );
-
-		if (!$post) $post = get_post($postID);
-
-		if ( !file_exists( $options['streamsPath'] ) ) return esc_html__( 'Configured streams path does not exist!', 'ppv-live-webcams' );
-
-		$reStreams = get_post_meta( $postID, 'reStreams', true );
-
-			if ( ! $reStreams ) {
-				$reStreams = array();
-				}
-
-				if ( ! is_array( $reStreams ) ) {
-					$reStreams = array( $reStreams );
-				}
-
-				//add stream file if not exists
-				foreach ($reStreams as $stream => $address)
-				{
-					$streamPath = $options['streamsPath'] . '/' . $stream;
-					if ( !file_exists( $streamPath ) )
-					{
-						$streamFile = fopen( $streamPath, 'w' );
-						if ( $streamFile ) {
-							fwrite( $streamFile, $address );
-							fclose( $streamFile );
-						}
-					}
-
-				}
-
-				update_post_meta( $postID, 'updated_room', time() ); //stream list in room
+	private static function room_restream_path( $filename, $options ) {
+		if ( ! is_string( $filename ) || ! preg_match( '/^[a-z0-9-]+\.stream$/D', $filename ) ) {
+			return '';
+		}
+		$folder = ! empty( $options['streamsPath'] ) ? realpath( $options['streamsPath'] ) : false;
+		if ( ! $folder || ! is_dir( $folder ) ) {
+			return '';
+		}
+		$path = trailingslashit( wp_normalize_path( $folder ) ) . $filename;
+		clearstatcache( true, $path );
+		return is_link( $path ) || ( file_exists( $path ) && ! is_file( $path ) ) ? '' : $path;
 	}
 
+	private static function owned_room_restream_path( $post_id, $filename, $options ) {
+		$path = self::room_restream_path( $filename, $options );
+		return $path && (int) get_option( 'vw_ppv_restream_' . hash( 'sha256', $path ), 0 ) === (int) $post_id ? $path : '';
+	}
 
-static function restreamPause( $postID, $options ) {
+	private static function create_room_restream_file( $path, $address ) {
+		// Opening in exclusive-create mode preserves any file already at this path.
+		// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_fopen,WordPress.WP.AlternativeFunctions.file_system_operations_fwrite,WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- The local streaming file needs exclusive creation. WP_Filesystem's writes can overwrite it.
+		$handle = @fopen( $path, 'x' );
+		if ( ! $handle ) {
+			return false;
+		}
+		$written = fwrite( $handle, $address );
+		fclose( $handle );
+		// phpcs:enable WordPress.WP.AlternativeFunctions.file_system_operations_fopen,WordPress.WP.AlternativeFunctions.file_system_operations_fwrite,WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		if ( strlen( $address ) !== $written ) {
+			wp_delete_file( $path );
+			return false;
+		}
+		return true;
+	}
 
-		$timeTo = self::timeTo( $stream . '/restreamPause' . $postID, 3, $options );
+	private static function add_room_restream( $post_id, $label, $address, $options ) {
+		$label = trim( preg_replace( '/[^a-z0-9-]+/', '-', strtolower( $label ) ), '-' );
+		$filename = 'room-' . $post_id . '-' . substr( $label ?: 'stream', 0, 40 ) . '-' . wp_generate_uuid4() . '.stream';
+		$path = self::room_restream_path( $filename, $options );
+		if ( ! $path || file_exists( $path ) ) {
+			return '';
+		}
+		$claim = 'vw_ppv_restream_' . hash( 'sha256', $path );
+		if ( ! add_option( $claim, (int) $post_id, '', false ) ) {
+			return '';
+		}
+		if ( ! self::create_room_restream_file( $path, $address ) ) {
+			delete_option( $claim );
+			return '';
+		}
+		return $filename;
+	}
+
+	private static function remove_room_restream_file( $post_id, $filename, $options, $release = false ) {
+		$path = self::owned_room_restream_path( $post_id, $filename, $options );
+		if ( ! $path ) {
+			// Saved legacy entries can be detached without touching unclaimed files.
+			return true;
+		}
+		if ( is_file( $path ) && ! wp_delete_file_from_directory( $path, dirname( $path ) ) ) {
+			return false;
+		}
+		if ( $release ) {
+			delete_option( 'vw_ppv_restream_' . hash( 'sha256', $path ) );
+		}
+		return true;
+	}
+
+	static function restreamUpdate( $postID, $options = null, $post = null ) {
+		$options = $options ?: self::getOptions();
+		if ( empty( $options['reStreams'] ) ) {
+			return esc_html__( 'ReStreaming disabled from settings.', 'ppv-live-webcams' );
+		}
+
+		foreach ( (array) get_post_meta( $postID, 'reStreams', true ) as $filename => $address ) {
+			$path = self::owned_room_restream_path( $postID, $filename, $options );
+			if ( $path && ! file_exists( $path ) && is_string( $address ) && '' !== $address ) {
+				self::create_room_restream_file( $path, $address );
+			}
+		}
+
+		update_post_meta( $postID, 'updated_room', time() );
+	}
+
+	static function restreamPause( $postID, $options ) {
+		$timeTo = self::timeTo( 'restreamPause' . $postID, 3, $options );
 
 		if ( ! $timeTo ) {
-			return "<!--VideoWhisper-restreamPause:$stream#$postID:not_timeTo=$timeTo-->"; // already checked recently (prevent several calls on same request)
+			return "<!--VideoWhisper-restreamPause:#$postID:not_timeTo=$timeTo-->"; // already checked recently (prevent several calls on same request)
 		}
 
 		if ( isset($options['restreamPause']) && $options['restreamPause'] ) {
@@ -342,7 +384,7 @@ static function restreamPause( $postID, $options ) {
 		if ( $paused && $options['restreamAccessed'] ) {
 
 			$accessed = get_post_meta( $postID, 'accessed', true );
-			if ( $accesse > $activeTime ) {
+			if ( $accessed > $activeTime ) {
 				$paused = 0;
 			}
 		}
@@ -366,36 +408,17 @@ static function restreamPause( $postID, $options ) {
 
 
 
-			$streamsNew = get_post_meta( $postID, 'reStreams', true );
-			if ( !$streamsNew ) $streamsNew = [];
-			if ( !is_array($streamsNew) ) $streamsNew = [];
-
-			if ( isset($options['streamsPath']) && $options['streamsPath'])
-			foreach ($streamsNew as $stream => $address)
-				{
-					$streamFile = $options['streamsPath'] . '/' . $stream;
-
-					if ( $paused ) {
-						// disable
-						if ( file_exists( $streamFile ) ) {
-							unlink( $streamFile );
-						}
-					} else {
-						// enable
-						if ( ! file_exists( $streamFile ) ) {
-							$myfile = fopen( $streamFile, 'w' );
-							if ( $myfile ) {
-								fwrite( $myfile, $address );
-								fclose( $myfile );
-							}
-						}
-					}
-
-				}
+		if ( $paused ) {
+			foreach ( array_keys( (array) get_post_meta( $postID, 'reStreams', true ) ) as $filename ) {
+				self::remove_room_restream_file( $postID, $filename, $options );
+			}
+		} else {
+			self::restreamUpdate( $postID, $options );
+		}
 
 		update_post_meta( $postID, 'restreamPaused', $paused );
 
-		return  "<!--VideoWhisper-restreamPause:$stream#$postID:Paused=$paused-->";
+		return  "<!--VideoWhisper-restreamPause:#$postID:Paused=$paused-->";
 
 	}
 
