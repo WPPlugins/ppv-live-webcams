@@ -11,11 +11,23 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.1
-Stable tag: 7.5.29
-
+Stable tag: 8.0.0
 Launch a PPV live webcam platform with real-time interaction and robust monetization for performers.
 
 == Description ==
+
+= Free and Pro app migration =
+
+This release includes separate GPL Free app builds. Outgoing video targets 640 × 360 at up to 15 frames per second, with up to 750 kbps video and 32 kbps audio. CallChat supports video, microphone-only and text participation. Operators with eligible VideoWhisper access can install the optional Videochat Pro companion separately through VideoWhisper Updater. It supplies advanced capture controls and the classic Pro interfaces.
+
+Current VideoWhisper clients can connect VideoWhisper Updater to their account and install Videochat Pro. If you relied on full mode, connect Updater and test the companion on a staging site before updating. [Contact VideoWhisper Support](https://consult.videowhisper.com/) for help connecting Updater or to review an active legacy purchase for equivalent full-mode access.
+
+To continue using the previous app or to roll back, download [version 7.5.29](https://downloads.wordpress.org/plugin/ppv-live-webcams.7.5.29.zip) and upload it in Plugins → Add New → Upload Plugin. Choose to replace the installed version when WordPress prompts you. This version retains the legacy license check. Back up the site and complete active calls first. If you plan to stay on that version, review automatic updates for this plugin. See VIDEOCHAT-SOURCES.txt for source, build and rollback details.
+
+The update preserves existing settings and uses the Free app when the companion is unavailable.
+
+Existing HTML5 private pay-per-minute video, audio and text modes remain available.
+
 
 In Webcam App CallChat rooms, each participant can choose video with microphone, microphone only, or text only before joining. Text participation requests no camera or microphone and can still receive the other participant’s media.
 
@@ -245,6 +257,12 @@ The native account connection can show trial deadlines, verification requirement
 After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
 
 == Changelog ==
+
+= 8.0.0 =
+* Bundle the GPL Free videochat builds and retain the optional local Pro provider.
+* Use the fixed Developers capture profile for outgoing Free media.
+* Preserve the current host permissions, settings, and session behavior.
+
 
 = 7.5.29 =
 * Security: Require authenticated, room-scoped form actions and verified file ownership for restream changes. Existing unmanaged stream files are retained for administrator review.
@@ -711,6 +729,10 @@ After consent, status/verification requests send the existing private account cr
 * Integrates VideoWhisper Video Messenger
 
 == Upgrade Notice ==
+
+= 8.0.0 =
+This update separates the Free and Pro apps. If you use full mode, connect VideoWhisper Updater and test Videochat Pro before upgrading. Your previous version is linked in the migration instructions.
+
 
 = 7.5.19 =
 Security update for webcam listings. Custom listing IDs are limited to letters, digits and underscores; check custom selectors after updating.
