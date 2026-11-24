@@ -3,7 +3,7 @@
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
 Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 8.0.0
+Version: 8.1.0
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
@@ -23,6 +23,8 @@ require_once plugin_dir_path( __FILE__ ) . '/inc/options.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/requirements.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/h5videochat.php';
 require_once __DIR__ . '/inc/consultations.php';
+require_once __DIR__ . '/inc/class-site-setup.php';
+require_once __DIR__ . '/inc/class-advisor-requests.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/shortcodes.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/streams.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/webcamapp.php';
@@ -1158,12 +1160,22 @@ KEY `ptime` (`ptime`)
 				}
 			}
 
+			$reading = LiveWebcams\Advisor_Requests::query( LiveWebcams\Advisor_Requests::QUERY );
+			if ( '' !== $reading && LiveWebcams\Advisor_Requests::is_room( $postID ) ) {
+				self::enqueueUI();
+				return $addCode . LiveWebcams\Advisor_Requests::render( get_post( $postID ), $reading, $options );
+			}
+
 			$view = isset($_GET['view']) ? sanitize_text_field( $_GET['view'] ) : '';
 
 			if ( in_array( $view, array( 'profile', 'content', 'messages' ) ) ) {
 				self::enqueueUI();
 
 				if ( $view == 'profile' ) {
+					if ( LiveWebcams\Advisor_Requests::is_room( $postID ) ) {
+						$reading = LiveWebcams\Advisor_Requests::presentation( get_post( $postID ), $options );
+						$addCode .= LiveWebcams\Advisor_Requests::availability_html( $reading['status'] ) . LiveWebcams\Advisor_Requests::links( $reading['actions'], 'ui button', true );
+					}
 					$addCode .= self::webcamProfile( $postID, $options );
 				}
 				if ( $view == 'content' ) {
@@ -1234,8 +1246,19 @@ KEY `ptime` (`ptime`)
 
 			// show app
 
+			$advisor_room = LiveWebcams\Advisor_Requests::is_room( $postID );
+			$managed_waiting = false;
+			if ( $advisor_room && '' !== LiveWebcams\Advisor_Requests::query( LiveWebcams\Advisor_Requests::PENDING ) ) {
+				$addCode .= LiveWebcams\Advisor_Requests::waiting( $postID );
+				$managed_waiting = LiveWebcams\Advisor_Requests::managed_waiting( $postID );
+			}
 			if ( ! $hideApp ) {
-				$addCode .= do_shortcode('[videowhisper_videochat room="' . $room . '"]');
+				if ( $advisor_room ) {
+					$addCode .= LiveWebcams\Advisor_Requests::advisor_inbox( $postID, $options );
+				}
+				if ( ! $managed_waiting ) {
+					$addCode .= do_shortcode('[videowhisper_videochat room="' . $room . '"]');
+				}
 				
 				// ip camera or playlist: update snapshot
 				if ( get_post_meta( $postID, 'reStreams', true ) || get_post_meta( $postID, 'vw_playlistActive', true ) ) {
@@ -2022,6 +2045,9 @@ KEY `ptime` (`ptime`)
 					$pSession = $wpdb->get_row( $sqlS );
 				}//create end
 
+				if ( ! $end && LiveWebcams\Advisor_Requests::session_meta( $pSession ) && ! self::privatePairAccepted( $post->ID, $session->uid, $privateUID ) ) {
+					return __( 'This private call action is not available to your session.', 'ppv-live-webcams' );
+				}
 				if ( self::privatePresenceExpired( $pSession, $ztime ) ) { return __( 'Private call status expired. Reload before starting another call.', 'ppv-live-webcams' ); }
 				$options['wallet'] = self::privateTerms( $pSession, $options )['wallet'];
 				$balance = self::balance( $session->uid, false, $options );
@@ -2095,6 +2121,9 @@ KEY `ptime` (`ptime`)
 					$pSession = $wpdb->get_row( $sqlS );
 				}//create end client session 
 
+				if ( ! $end && LiveWebcams\Advisor_Requests::session_meta( $pSession ) && ! self::privatePairAccepted( $post->ID, $session->uid, $privateUID ) ) {
+					return __( 'This private call action is not available to your session.', 'ppv-live-webcams' );
+				}
 				if ( self::privatePresenceExpired( $pSession, $ztime ) ) { return __( 'Private call status expired. Reload before starting another call.', 'ppv-live-webcams' ); }
 				$options['wallet'] = self::privateTerms( $pSession, $options )['wallet'];
 				$balance = self::balance( $session->uid, false, $options );
@@ -6810,6 +6839,13 @@ if ( isset( $liveWebcams ) ) {
 
 	add_action( 'init', array( &$liveWebcams, 'init' ) );
 	add_action( 'init', array( &$liveWebcams, 'h5v_guest_cookie_init' ), 1 );
+	add_action( 'template_redirect', array( LiveWebcams\Advisor_Requests::class, 'dispatch' ) );
+	add_action( 'wp_ajax_vwppv_reading_status', array( LiveWebcams\Advisor_Requests::class, 'status_ajax' ) );
+	add_action( 'wp_ajax_vwppv_advisor_inbox', array( LiveWebcams\Advisor_Requests::class, 'inbox_ajax' ) );
+	add_action( 'videowhisper_ppv_managed_advisor_terminal_v1', array( LiveWebcams\Advisor_Requests::class, 'managed_closed' ) );
+	add_action( 'add_meta_boxes', array( LiveWebcams\Site_Setup::class, 'expert_box' ), 10, 2 );
+	add_action( 'admin_enqueue_scripts', array( LiveWebcams\Site_Setup::class, 'admin_ui' ) );
+	add_action( 'save_post', array( LiveWebcams\Site_Setup::class, 'save_expert' ), 10, 2 );
 
 	add_action( 'plugins_loaded', array( &$liveWebcams, 'plugins_loaded' ) );
 

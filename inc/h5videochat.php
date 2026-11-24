@@ -862,7 +862,7 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		
 
 		
-		$room['mode'] = get_post_meta( $post->ID, 'groupMode', true );
+		$room['mode'] = self::recipeRoomModeLabel( get_post_meta( $post->ID, 'groupMode', true ) );
 
 		//room group mode for performer
 		if ( $session->broadcaster && is_array( $options['groupModes'] ) )
@@ -1190,6 +1190,9 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		}
 
 		$callsOnly = self::is_true( get_post_meta( $postID, 'calls_only', true ) );
+		if ( ! $isCall && $atts['private'] && Advisor_Requests::is_room( $postID ) ) {
+			return Advisor_Requests::render( $post, 'text' === $atts['type'] ? 'text' : 'audio', $options );
+		}
 		if ( $callsOnly && ! $isPerformer && ! $isCall ) {
 			return '<div class="ui segment red">' . __( 'This room can only be used for locked calls, with call link.', 'ppv-live-webcams' ) . '</div>';
 		}
@@ -2542,6 +2545,12 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 			if ( array_key_exists( 'clientCPM', $pSessionMeta ) ) {
 				$clientCPM = $pSessionMeta['clientCPM'];
 			}
+			if ( Advisor_Requests::session_meta( $pSession ) ) {
+				$room['advisorReading'] = true;
+				$room['audioOnly'] = 'audio' === $pSessionMeta['callType'];
+				$room['textOnly'] = 'text' === $pSessionMeta['callType'];
+				$room['consultationUnit'] = $pSessionMeta['advisor_unit'];
+			}
 		}
 
 		$room['_dev_pSession'] = $pSession->id ?? __( 'Error: No private session found!', 'ppv-live-webcams' );
@@ -2935,6 +2944,9 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 		$room['streamNamePlayback'] = array_shift($streamPlayback);
 
 		$room['actionPrivate']        = !$session->broadcaster && !$requestUID && !$isModerator;
+		if ( Advisor_Requests::is_room( $post->ID ) ) {
+			$room['actionPrivate'] = false;
+		}
 		$room['actionPrivateClose']   = false;
 		$room['privateUID']           = 0;
 		$room['actionPrivateDisable'] = self::is_true( get_post_meta( $post->ID, 'requests_disable', true ) );
@@ -3044,7 +3056,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 		}
 		
 		
-			$room['mode'] = get_post_meta( $post->ID, 'groupMode', true );
+			$room['mode'] = self::recipeRoomModeLabel( get_post_meta( $post->ID, 'groupMode', true ) );
 
 		//room group mode for performer
 		if ( $session->broadcaster && is_array( $options['groupModes'] ) )
@@ -4723,6 +4735,9 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					
 					// translations
 					$response['config']['text'] = array_merge( self::appText(), self::consultationText() );
+					if ( Advisor_Requests::is_room( $postID ) ) {
+						$response['config']['text']['Voice consultation request'] = Advisor_Requests::is_expert( $postID ) ? __( 'Private consultation request', 'ppv-live-webcams' ) : __( 'Private reading request', 'ppv-live-webcams' );
+					}
 					if ( self::consultationEnabled( $postID ) ) {
 						$response['config']['snapshotDisable'] = true;
 						$response['config']['recorderDisable'] = true;
@@ -4821,7 +4836,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 			$input_action = isset( $_POST['interaction'] ) && is_array( $_POST['interaction'] ) ? $_POST['interaction'] : array();
 			$action_id = absint( $input_action['ID'] ?? 0 );
 			$owned_action = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM `$table_actions` WHERE id=%d AND room_id=%d", $action_id, $roomID ) );
-			$allowed = $owned_action && ( 'interaction-answer' === $task ? (int) $owned_action->target_id === $userID : ( 'interaction-confirm' === $task ? (int) $owned_action->user_id === $userID : in_array( $userID, array( (int) $owned_action->user_id, (int) $owned_action->target_id ), true ) ) );
+			$allowed = $owned_action && Advisor_Requests::MANAGED !== $owned_action->action && ( 'interaction-answer' === $task ? (int) $owned_action->target_id === $userID : ( 'interaction-confirm' === $task ? (int) $owned_action->user_id === $userID : in_array( $userID, array( (int) $owned_action->user_id, (int) $owned_action->target_id ), true ) ) );
 			// Locked/direct calls have no action row; only close the authenticated session's own pair.
 			if ( ! $action_id && 'interaction-close' === $task && $privateUID ) {
 				$allowed = (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM `$table_private` WHERE rid=%d AND status=0 AND ((pid=%d AND cid=%d) OR (pid=%d AND cid=%d))", $roomID, $userID, $privateUID, $privateUID, $userID ) );
@@ -4830,6 +4845,9 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 			if ( 'interaction-close' === $task ) {
 				$_POST['interaction']['privateUID'] = $owned_action ? ( (int) $owned_action->user_id === $userID ? (int) $owned_action->target_id : (int) $owned_action->user_id ) : $privateUID;
 			}
+		}
+		if ( ! empty( $privateUID ) && Advisor_Requests::is_room( $postID ) && Advisor_Requests::waiting_peer( $postID, $userID, $privateUID ) ) {
+			self::appFail( __( 'This private call action is not available to your session.', 'ppv-live-webcams' ) );
 		}
 		$privateSession = null;
 		$messageMeta = [];
@@ -6685,7 +6703,22 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$action_status = min( 3, max( 1, $action_status ) );
 				$action_answer = in_array( (string) $action_answer, array( '0', '1' ), true ) ? (int) $action_answer : (int) $actionS->answer;
 				if ( (int) $actionS->status >= 7 || $action_status < (int) $actionS->status ) { break; }
+				$readingMeta = Advisor_Requests::action_meta( $actionS );
+				if ( $readingMeta ) {
+					unset( $response['actionS'], $response['sqlS'] );
+					if ( 3 === $action_status && ( 2 !== (int) $actionS->status || 1 !== (int) $actionS->answer ) ) {
+						break;
+					}
+					if ( $action_status >= 2 && 1 === $action_answer && ( ! $session->broadcaster || ! Advisor_Requests::can_accept( $actionS, $options ) ) ) {
+						Advisor_Requests::close_pending( $actionS );
+						$response['warning'] = __( 'This reading is no longer available.', 'ppv-live-webcams' );
+						break;
+					}
+				}
 				$transitioned = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET answer = %s, status = %d, mdate = %d WHERE id = %d AND status=%d', $table_actions, $action_answer, $action_status, $ztime, $action_ID, $actionS->status ) );
+				if ( 1 === $transitioned && $readingMeta && 2 === $action_status && 0 === $action_answer ) {
+					Advisor_Requests::close_unstarted_session( $readingMeta );
+				}
 
 				if ( 1 === $transitioned && $actionS->action == 'privateRequest' && $action_status == 3 && 1 === $action_answer ) {
 					// recipient (target_id) execute (3): move to private room //$response['room']
@@ -6718,6 +6751,12 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				$action_roomID   = $roomID; // Use session roomID, not user-supplied value
 				$action_action   = sanitize_text_field( $action['action'] );
 				$action_targetID = intval( $action['targetID'] );
+				if ( Advisor_Requests::MANAGED === $action_action ) {
+					self::appFail( __( 'This private call action is not available to your session.', 'ppv-live-webcams' ) );
+				}
+				if ( 'privateRequest' === $action_action && Advisor_Requests::is_room( $postID ) ) {
+					self::appFail( __( 'Confirm the reading rate on the advisor’s page before sending a request.', 'ppv-live-webcams' ) );
+				}
 
 				// terminate other similar actions from user to prevent confusion
 				$sqlU = $wpdb->prepare("UPDATE `$table_actions` SET status = %d WHERE user_id = %d AND room_id = %d AND action = %s AND status = %d", 12, $action_userID, $action_roomID, $action_action, 0);
@@ -7075,7 +7114,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		// !actions
 		// clean old actions
 		$closeTime = time() - 900; // only keep for 15min
-		$sql       = $wpdb->prepare("DELETE FROM `$table_actions` WHERE mdate < %d", $closeTime);
+		$sql       = $wpdb->prepare( 'DELETE FROM %i WHERE (action<>%s AND mdate<%d) OR (action=%s AND status NOT IN (1,3) AND mdate<%d)', $table_actions, Advisor_Requests::MANAGED, $closeTime, Advisor_Requests::MANAGED, time() - 30 * DAY_IN_SECONDS );
 		$wpdb->query( $sql );
 
 		$items = array();
@@ -7087,11 +7126,17 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 
 		// maybe status 1 (may not receive it - would need receipt confirmation from client to mark 1)
 
-		$sql = $wpdb->prepare("SELECT * FROM `$table_actions` WHERE room_id = %d AND (target_id = %d OR (target_id = 0 AND status < 3) OR (user_id = %d AND status < 5)) AND mdate <= %d ORDER BY mdate DESC LIMIT 0, 100", $roomID, $userID, $userID, $ztime);
+		$sql = $wpdb->prepare("SELECT * FROM `$table_actions` WHERE room_id = %d AND action <> %s AND (target_id = %d OR (target_id = 0 AND status < 3) OR (user_id = %d AND status < 5)) AND mdate <= %d ORDER BY mdate DESC LIMIT 0, 100", $roomID, Advisor_Requests::MANAGED, $userID, $userID, $ztime);
 		$sqlRows = $wpdb->get_results($sql);
+		$readingOffer = array();
 
 		if ( $wpdb->num_rows > 0 ) {
 			foreach ( $sqlRows as $sqlRow ) {
+				$readingMeta = Advisor_Requests::action_meta( $sqlRow );
+				if ( $readingMeta && Advisor_Requests::expired( $sqlRow, $readingMeta ) ) {
+					Advisor_Requests::close_pending( $sqlRow );
+					continue;
+				}
 
 				$item = array();
 
@@ -7111,6 +7156,17 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				// meta
 				if ( $sqlRow->meta ) {
 					$item['meta'] = unserialize( $sqlRow->meta, array( 'allowed_classes' => false ) );
+				}
+				if ( $readingMeta ) {
+					$item['meta'] = array( 'userName' => $readingMeta['userName'] );
+					if ( $session->broadcaster && (int) $sqlRow->target_id === $userID && (int) $sqlRow->status < 2 ) {
+						$terms = Advisor_Requests::has_session( $sqlRow, $readingMeta, $options );
+						if ( ! $terms ) {
+							Advisor_Requests::close_pending( $sqlRow );
+							continue;
+						}
+						$readingOffer = array( 'consultationRate' => $terms['rate'], 'consultationGrace' => $terms['grace'], 'consultationUnit' => $readingMeta['unit'] );
+					}
 				}
 
 				// replying to sender and also moving sender to private room
@@ -7382,6 +7438,13 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 			}
 		}
 
+		if ( ! empty( $readingOffer ) && empty( $privateUID ) ) {
+			if ( isset( $response['room'] ) && empty( $response['room']['privateUID'] ) ) {
+				$response['room'] = array_replace( $response['room'], $readingOffer );
+			} elseif ( isset( $response['roomUpdate'] ) ) {
+				$response['roomUpdate'] = array_replace( $response['roomUpdate'], $readingOffer );
+			}
+		}
 		echo json_encode( $response );
 		die();
 

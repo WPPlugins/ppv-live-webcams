@@ -16031,6 +16031,7 @@ echo '</small>';
 		add_menu_page( 'Live Webcams', $usersPending ? 'Videochat' . '<span class="awaiting-mod">' . $usersPending . '</span>' : 'PaidVideochat', 'manage_options', 'live-webcams', array( 'VWliveWebcams', 'adminOptions' ), 'dashicons-video-alt2', 83 );
 
 		add_submenu_page( 'live-webcams', 'Settings for Live Webcams', 'Settings', 'manage_options', 'live-webcams', array( 'VWliveWebcams', 'adminOptions' ) );
+		Site_Setup::menu();
 		
 
 		add_submenu_page( 'live-webcams', 'Approve Users', $usersPending ? 'Approve Users' . '<span class="awaiting-mod">' . $usersPending . '</span>' : 'Approve Users', 'promote_users', 'live-webcams-records', array( 'VWliveWebcams', 'adminRecords' ) );

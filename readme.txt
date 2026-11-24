@@ -11,10 +11,20 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.1
-Stable tag: 8.0.0
-Launch a PPV live webcam platform with real-time interaction and robust monetization for performers.
+Stable tag: 8.1.0
+Build a WordPress site for live videochat, private readings or expert consultations with optional pay-per-minute calls.
 
 == Description ==
+
+= Set up your videochat site =
+
+Launch a branded videochat site with your own domain, rooms and member accounts. Use a site recipe to preview the setup and create an optional draft directory. Publish the directory after testing a room, checking permissions and configuring the channels you want to offer.
+
+* **Generic Videochat** starts with a room directory visitors can search by category, name and live status.
+* **Psychic Readings** lets advisors appear by specialty and offer private microphone or text readings. **Talk Now** and **Chat Now** show the configured rate before the client requests a session.
+* **Live Experts** organizes experts by area of expertise. Set a published booking page per expert and choose whether to offer instant consultations. The booking provider handles scheduling and payment for appointments.
+
+The recipes use the existing WordPress roles, room settings and optional wallet integrations. Compatible streaming infrastructure is required for live media.
 
 = Free and Pro app migration =
 
@@ -33,23 +43,13 @@ In Webcam App CallChat rooms, each participant can choose video with microphone,
 
 For voice consultations, add the optional Voice consultations preset under Chat Modes. It keeps the public waiting area text-only and enables private microphone calls with chat. Paid calls use the HTML5 Videochat interface. Review Pay Per Minute settings for audio/text rates, grace time, status timing and settlement limitations.
 
+Site Setup can add starter specialties for Psychic Readings. Approved advisors and experts can select the relevant room mode from Go Live and choose a room category. Review call channels and prices before publishing the directory.
+
+Online advisors with positive rates for their enabled channels can offer Talk Now for private voice and Chat Now for private text. Clients review the channel's rate and minimum balance before sending a request. Eligible voice readings can open in Webcam App after advisor acceptance on sites with a configured managed consultation bridge. Text readings and other paid readings use HTML5 Videochat.
+
 For guest visitors, the plugin sets an essential HttpOnly browser-session cookie on frontend visits to protect HTML5 videochat sessions. It expires when the browser session ends; starting or resuming a guest videochat requires cookies.
 
-Transform your WordPress site into a thriving pay-per-view (PPV) video chat service with the PPV Live Webcams plugin. This comprehensive solution allows performers from various sectors—be it education, counseling, or entertainment—to monetize their skills through live streaming, private consultations, and media sales. Designed for seamless operation across devices, this plugin integrates cutting-edge technologies like HTML5 WebRTC/HLS for an optimal user experience without the need for additional downloads.
-
-[Live Demos](https://paidvideochat.com/demo/ "PaidVideochat Turnkey Site Demos")
-
-Build a turnkey pay per view (PPV) videochat, your own platform, where live service providers (consultants, advisors, performers) can market and sell their services remotely. 
-
-= Platform Benefits = 
-* Quick and Cost Effective: Launch a fully functional PPV video chat platform for a fraction of the cost and time required to develop from scratch.
-* Leverage WordPress: Built on the reliable WordPress framework, this plugin offers ease of use and access to a vast selection of plugins, themes, community of developers.
-* No Downloads Required: With a fully web-based setup, users can start streaming and viewing without the need for additional software or plugins. Optionally, performers can broadcasting using professional RTMP encoders like OBS, mobile Larix Broadcaster and clients can watch using same web interface.
-* Multiple Revenue Streams: Generate income through various channels including private shows, group sessions, tips/gifts with goals, creator subscriptions, digital content, donations and crowdfunding. 
-* Wide Provider Support: Ideal for a broad range of service providers such as educators, trainers, advisors, and entertainers looking to monetize their expertise remotely. Solution can host remote paid videochat services from various types of providers including performers, adult models, consultants, teachers, personal trainers, tutors, therapists, mediums, tarot readers, spiritual healers, psychic readers, astrologists, herbalists, lawyers, financial / tax / legal advisors, technicians or other professionals that can provide remote assistance, interventions, shows and services.  
-
-For more details see:
-[PaidVideoChat Solution HomePage](https://paidvideochat.com/ "Paid VideoChat Homepage")
+[Try the live demos](https://paidvideochat.com/demo/).
 
 =  Free Streaming Server Services = 
 This type of solution requires specific live streaming server services. For quickly testing own setup, try these options:
@@ -193,9 +193,10 @@ This plugin has [requirements](https://videowhisper.com/?p=Requirements "Live St
 Before trying to install, make sure you have all Hosting Requirements. Then see [Quick Setup Tutorial for a Paid Videochat Site](https://paidvideochat.com/features/quick-setup-tutorial/) .
 
 * Install and activate the PaidVideochat - PPV Live Webcams plugin by VideoWhisper. A wizard with installation steps should show to guide setup.
+* Open PaidVideochat → Site Setup to preview a recipe. Apply the reviewed setup and optionally create a directory draft.
 * Configure streaming settings from Live Webcams > Settings in WP backends. It's compulsory to fill HTML5 live streaming hosting settings to enable this core functionality.
 * From Settings > Permalinks enable a SEO friendly structure (ex. Post name)
-* Install and enable a billing plugin (myCRED and/or TeraWallet for WooCommerce)
+* For paid calls, install and configure a supported wallet such as MicroPayments, myCRED or TeraWallet. Check the rate, introduction time and minimum balance before opening the site.
 * From Appearance > Menus add Webcams and optionally the Performer Dashboard pages to main site menu
 
 == Screenshots ==
@@ -211,7 +212,10 @@ Before trying to install, make sure you have all Hosting Requirements. Then see 
 10. Microphone and chat participation without camera permission
 11. Text-only participation without camera or microphone permission
 12. HTML5 voice consultation microphone controls and text chat (demo)
-13. Voice consultation request with a sample rate and introduction time
+13. Talk Now rate confirmation with the sample minimum balance and introduction time
+14. Site Setup recipe choices for rooms, readings and expert consultations
+15. Psychic Readings directory with specialties, availability and sample channel rates
+16. Live Experts directory with booking and optional instant consultations
 
 == Demos ==
 WordPress turnkey site demos on:
@@ -257,6 +261,12 @@ The native account connection can show trial deadlines, verification requirement
 After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
 
 == Changelog ==
+
+= 8.1.0 =
+* Add reviewed Site Setup recipes for Generic Videochat, Psychic Readings and Live Experts with optional directory drafts.
+* Add responsive advisor and expert cards, room and profile links, specialty filters, rates and availability.
+* Confirm the rate before sending a private voice or text request. Use HTML5 Videochat for the existing paid route and support an optional managed voice bridge when configured.
+* Add a booking page per expert and keep instant consultations optional.
 
 = 8.0.0 =
 * Bundle the GPL Free videochat builds and retain the optional local Pro provider.
@@ -729,6 +739,9 @@ After consent, status/verification requests send the existing private account cr
 * Integrates VideoWhisper Video Messenger
 
 == Upgrade Notice ==
+
+= 8.1.0 =
+Site recipes are optional. Back up the site and complete active calls before updating. Preview and apply Site Setup only if you want a recipe.
 
 = 8.0.0 =
 This update separates the Free and Pro apps. If you use full mode, connect VideoWhisper Updater and test Videochat Pro before upgrading. Your previous version is linked in the migration instructions.

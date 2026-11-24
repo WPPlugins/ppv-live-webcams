@@ -4722,7 +4722,7 @@ background-color: #EEE;
 
 	static function videowhisper_webcams_performer( $atts ) {
 
-		$options = get_option( 'VWliveWebcamsOptions' );
+		$options = self::advisorGoLiveOptions( get_option( 'VWliveWebcamsOptions' ) );
 
 		if ( ! is_user_logged_in() ) {
 			return '<div class="ui ' . $options['interfaceClass'] . ' header"> <i class="sign in icon"></i> ' . __( 'Login to access dashboard!', 'ppv-live-webcams' ) . '</div>' . do_shortcode( '[videowhisper_login_form register="1" role="' . $options['rolePerformer'] . '"]' );
@@ -5624,6 +5624,7 @@ HTMLCODE;
 			}
 
 			$modeRoomInterface = '';
+			$advisorPreset = array();
 
 			// mode & parameters
 			if ( is_array( $options['groupModes'] ) && $mode ) {
@@ -5631,6 +5632,10 @@ HTMLCODE;
 
 
 					if ( $mode == $groupMode ) {
+						if ( $groupMode === Site_Setup::active_consultation_mode() && ! empty( $modeParameters['advisor_recipe'] ) ) {
+							$advisorPreset = $modeParameters;
+							update_post_meta( $postID, 'external_rtmp', $modeParameters['external_rtmp'] );
+						}
 						// 0 if not set
 					$CPMg = 0;
 
@@ -5645,7 +5650,7 @@ HTMLCODE;
 
 						// custom 2 way slots if configured
 						$slots2way = get_post_meta( $postID, 'vw_slots2way', true );
-						if ( $slots2way ) {
+						if ( $slots2way && ! $advisorPreset ) {
 							$modeParameters['2way'] = $slots2way;
 						}
 
@@ -5718,6 +5723,9 @@ HTMLCODE;
 				if ( array_key_exists( 'Room', $options['appSetup'] ) ) {
 					if ( is_array( $options['appSetup']['Room'] ) ) {
 						foreach ( $options['appSetup']['Room'] as $key => $value ) {
+							if ( array_key_exists( $key, $advisorPreset ) ) {
+								continue;
+							}
 							$optionCurrent = get_post_meta( $postID, $key, true );
 
 							if ( empty( $optionCurrent ) || $options['appOptionsReset'] ) {
@@ -5902,7 +5910,7 @@ HTMLCODE;
 
 				foreach ( $options['groupModes'] as $groupMode => $modeParameters ) {
 					$htmlCode .= '<tr><td>';
-					$htmlCode .= '<a href="' . esc_url( add_query_arg( 'livemode', $groupMode, $this_page ) ) . '" class="ui icon right labeled button fluid" > ' . $groupMode . ' <i class="play icon"></i></a> </td><td> <small>' . stripslashes( $modeParameters['description'] ) . '</small> ';
+					$htmlCode .= '<a href="' . esc_url( add_query_arg( 'livemode', $groupMode, $this_page ) ) . '" class="ui icon right labeled button fluid" > ' . esc_html( self::recipeRoomModeLabel( $groupMode ) ) . ' <i class="play icon"></i></a> </td><td> <small>' . self::roomModeDescription( $modeParameters ) . '</small> ';
 					if ( $modeParameters['cpm'] ) {
 						$htmlCode .= '<small> ' . __( 'Paid Mode', 'ppv-live-webcams' ) . ': ' . $modeParameters['cpm'] . htmlspecialchars( $options['currencypm'] ) . '</small>';
 					}
@@ -5942,12 +5950,14 @@ HTMLCODE;
 						else $costCode = ' ' . $modeParameters['cpm'] . htmlspecialchars($options['currencypm']);
 						else $costCode = '';
 						*/
-					$modeCode .= '<OPTION value="' . $groupMode . '" ' . ( $groupModeCrt == $groupMode ? 'selected' : '' ) . '>' . $groupMode . '</OPTION>';
+					$modeLabel = esc_html( self::recipeRoomModeLabel( $groupMode ) );
+					$modeDescription = self::roomModeDescription( $modeParameters );
+					$modeCode .= '<OPTION value="' . esc_attr( $groupMode ) . '" ' . ( $groupModeCrt == $groupMode ? 'selected' : '' ) . '>' . $modeLabel . '</OPTION>';
 
-					if ( $modeParameters['description'] || $modeParameters['cpm'] ) {
+					if ( $modeDescription || $modeParameters['cpm'] ) {
 						$modeDetails .= $modeDetails ? '<br>' : '';
 
-						$modeDetails .= '<b>' . $groupMode . '</b>' . ': <small>' . stripslashes( $modeParameters['description'] ) . '</small>';
+						$modeDetails .= '<b>' . $modeLabel . '</b>' . ': <small>' . $modeDescription . '</small>';
 						if ( $modeParameters['cpm'] ?? false ) {
 							$modeDetails .= '<small> ' . __( 'Paid Mode', 'ppv-live-webcams' ) . ': ' . $modeParameters['cpm'] . htmlspecialchars( $options['currencypm'] ) . '</small>';
 						}
@@ -6101,7 +6111,7 @@ HTMLCODE;
 			$htmlCode .= '</div><div class="six wide column performerLiveSummary">';
 			$htmlCode .= '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' segment"><h4 class="ui header"><i class="bolt icon"></i>' . __( 'Live Summary', 'ppv-live-webcams' ) . '</h4>';
 			$htmlCode .= '<div class="ui relaxed list">';
-			$htmlCode .= '<div class="item"><i class="marker icon"></i><div class="content"><div class="header">' . __( 'Current Mode', 'ppv-live-webcams' ) . '</div><div class="description">' . esc_html( $currentGroupMode ? $currentGroupMode : __( 'Not selected yet', 'ppv-live-webcams' ) ) . '</div></div></div>';
+			$htmlCode .= '<div class="item"><i class="marker icon"></i><div class="content"><div class="header">' . __( 'Current Mode', 'ppv-live-webcams' ) . '</div><div class="description">' . esc_html( $currentGroupMode ? self::recipeRoomModeLabel( $currentGroupMode ) : __( 'Not selected yet', 'ppv-live-webcams' ) ) . '</div></div></div>';
 			$htmlCode .= '<div class="item"><i class="desktop icon"></i><div class="content"><div class="header">' . __( 'Interface', 'ppv-live-webcams' ) . '</div><div class="description">' . esc_html( $currentInterfaceLabel ) . '</div></div></div>';
 			$htmlCode .= '<div class="item"><i class="wallet icon"></i><div class="content"><div class="header">' . __( 'Pricing', 'ppv-live-webcams' ) . '</div><div class="description">' . esc_html( $currentPricingLabel ) . '</div></div></div>';
 			$htmlCode .= '<div class="item"><i class="eye icon"></i><div class="content"><div class="header">' . __( 'Visibility', 'ppv-live-webcams' ) . '</div><div class="description">' . esc_html( $currentVisibilityLabel ) . '</div></div></div>';
@@ -8408,7 +8418,7 @@ $content['files'] = $contentCode;
 				$overviewInterface = 'html5app';
 			}
 			$overviewInterfaceLabel = 'webcamapp' === $overviewInterface ? __( 'Simple (Webcam App)', 'ppv-live-webcams' ) : __( 'Advanced (HTML5 Videochat)', 'ppv-live-webcams' );
-			$overviewMode = get_post_meta( $postID, 'groupMode', true );
+			$overviewMode = self::recipeRoomModeLabel( get_post_meta( $postID, 'groupMode', true ) );
 			$overviewRoomLabel = get_post_meta( $postID, 'vw_roomLabel', true );
 			$overviewBrief = get_post_meta( $postID, 'vw_roomBrief', true );
 			$overviewSummary = trim( wp_strip_all_tags( $overviewBrief ? $overviewBrief : $webcamPost->post_content ) );
@@ -8494,7 +8504,7 @@ $content['files'] = $contentCode;
 			}
 
 			$roomUrl = get_permalink( $postID );
-			$roomModeLabel = get_post_meta( $postID, 'groupMode', true );
+			$roomModeLabel = self::recipeRoomModeLabel( get_post_meta( $postID, 'groupMode', true ) );
 			$roomInterfaceMeta = get_post_meta( $postID, 'roomInterface', true );
 			$roomInterfaceLabel = ( 'webcamapp' === $roomInterfaceMeta ) ? __( 'Simple', 'ppv-live-webcams' ) : __( 'Advanced', 'ppv-live-webcams' );
 			$previewReady = get_post_meta( $postID, 'hasSnapshot', true ) || get_post_meta( $postID, 'hasPicture', true );
@@ -10936,6 +10946,15 @@ HTMLCODE;
 	static function videowhisper_webcams( $atts ) {
 		$options = get_option( 'VWliveWebcamsOptions' );
 		$raw_atts = is_array( $atts ) ? $atts : array();
+		$directory = Site_Setup::directory_variant( $raw_atts['directory'] ?? '', $raw_atts['id'] ?? '' );
+		if ( $directory ) {
+			$atts = $raw_atts + array( 'menu' => '0', 'select_filters' => '0', 'select_tags' => '0', 'select_order' => '0', 'select_layout' => '0', 'persistent_off' => '1' );
+			$atts['directory'] = $directory;
+			$raw_atts = $atts;
+			if ( '0' !== (string) ( $atts['include_css'] ?? '1' ) ) {
+				Site_Setup::enqueue_ui();
+			}
+		}
 		$explicit_layout = array_key_exists( 'layout', $raw_atts ) && '' !== trim( (string) $raw_atts['layout'] );
 		$explicit_menu = array_key_exists( 'menu', $raw_atts ) && '' !== trim( (string) $raw_atts['menu'] );
 		$listings_config_version = (int) ( $options['listingsConfigVersion'] ?? 1 );
@@ -10964,6 +10983,7 @@ HTMLCODE;
 		//		'url_vars'        => '1',
 		//		'url_vars_fixed'  => '1',
 				'persistent_off' => '0',
+				'directory'      => '',
 				'studio_id'       => '',
 				'author_id'       => '',
 				'tags'            => isset( $_GET['tags'] ) ? sanitize_text_field( $_GET['tags'] ) : '',
@@ -11016,6 +11036,9 @@ HTMLCODE;
 		if ( $explicit_layout ) {
 			$ajaxurl .= '&layout=' . rawurlencode( $atts['layout'] );
 		}
+		if ( $directory ) {
+			$ajaxurl .= '&directory=' . rawurlencode( $atts['directory'] );
+		}
 
 		if ( $atts['studio_id'] ) {
 			$ajaxurl .= '&studio_id=' . intval( $atts['studio_id'] );
@@ -11042,9 +11065,9 @@ HTMLCODE;
 					}
 				}
 
-		$loadingMessage = '<div class="ui active inline text large loader">' . __( 'Loading Live Webcams', 'ppv-live-webcams' ) . '...</div>';
+		$loadingMessage = '<div class="ui active inline text large loader">' . esc_html( 'experts' === $directory ? __( 'Loading experts', 'ppv-live-webcams' ) : ( 'advisors' === $directory ? __( 'Loading advisors', 'ppv-live-webcams' ) : __( 'Loading Live Webcams', 'ppv-live-webcams' ) ) ) . '...</div>';
 
-		if ( ($options['filtersSave'] ?? false) && !$atts['persistent_off'])
+		if ( ($options['filtersSave'] ?? false) && !$atts['persistent_off'] && !$directory)
 		if (is_user_logged_in())
 		{
 			$ajaxURLall = get_user_meta( get_current_user_id(), 'vwf_filters_url', true );
@@ -11084,9 +11107,9 @@ HTMLCODE;
 		$jsPreviewNotice  = wp_json_encode( __( 'This browser-local preview expires after 24 hours and returns to current site defaults.', 'ppv-live-webcams' ) );
 
 		$ajaxurl_json = wp_json_encode( $ajaxurl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
+		$recipe_class = $directory ? ' vwppv-recipe-directory' : '';
 		$htmlCode .= <<<HTMLCODE
-<PRE style="display: none">
-<SCRIPT>
+<script>
 var aurl$id = $ajaxurl_json;
 var \$j = jQuery.noConflict();
 var loader$id;
@@ -11215,17 +11238,30 @@ var loader$id;
 		$codeReload
 	});
 
-</SCRIPT>
-</PRE>
-<div id="videowhisperWebcams$id" class="videowhisperWebcams">
+</script>
+<div id="videowhisperWebcams$id" class="videowhisperWebcams{$recipe_class}">
     $loadingMessage
 </div>
-<div style="clear:both"><div/>
+<div style="clear:both"></div>
 HTMLCODE;
 
 		return $htmlCode;
 	}
 
+
+	private static function consultation_directory_categories( $post_type, $mode ) {
+		global $wpdb;
+		return $wpdb->get_col( $wpdb->prepare(
+			"SELECT DISTINCT taxonomy.term_id FROM %i AS room
+			JOIN %i AS room_mode ON room_mode.post_id=room.ID AND room_mode.meta_key='groupMode'
+			JOIN %i AS relation ON relation.object_id=room.ID
+			JOIN %i AS taxonomy ON taxonomy.term_taxonomy_id=relation.term_taxonomy_id AND taxonomy.taxonomy='category'
+			WHERE room.post_type=%s AND room.post_status='publish' AND room.post_password='' AND room_mode.meta_value=%s
+			AND NOT EXISTS (SELECT 1 FROM %i AS visibility WHERE visibility.post_id=room.ID AND
+				((visibility.meta_key='room_private' AND visibility.meta_value NOT IN ('false','')) OR visibility.meta_key='vwSuspended'))",
+			$wpdb->posts, $wpdb->postmeta, $wpdb->term_relationships, $wpdb->term_taxonomy, $post_type, $mode, $wpdb->postmeta
+		) );
+	}
 
 	// ! AJAX Webcams List
 	static function vmls_cams_callback() {
@@ -11308,8 +11344,9 @@ HTMLCODE;
 		$result = [ 'rooms' => [] ];
 		$demo_skin_key = '';
 		$demo_skin_catalog = array();
+		$directory = Site_Setup::directory_variant( $_GET['directory'] ?? '', $_GET['id'] ?? '' );
 
-		if ( ! $json ) {
+		if ( ! $json && ! $directory ) {
 			list( $demo_skin_key, $demo_skin_catalog ) = self::listingSkinDemoApply( $options );
 		}
 
@@ -11317,6 +11354,10 @@ HTMLCODE;
 		$ban = intval( $_GET['ban'] ?? 0 );
 
 		$category = intval( $_GET['cat'] ?? 0 );
+		$directoryMode = Site_Setup::directory_mode( $directory );
+		$expertDirectory = Site_Setup::EXPERT_MODE === $directoryMode;
+		$advisorDirectory = Site_Setup::ADVISOR_MODE === $directoryMode;
+		$allCategories = $expertDirectory ? __( 'All Areas of Expertise', 'ppv-live-webcams' ) : ( $advisorDirectory ? __( 'All Specialties', 'ppv-live-webcams' ) : __( 'All Categories', 'ppv-live-webcams' ) );
 		$pstatus          = sanitize_text_field( $_GET['st'] ?? '');
 		$ptoy = sanitize_text_field( $_GET['lt'] ?? '');
 
@@ -11378,6 +11419,9 @@ HTMLCODE;
 		$dir = $options['uploadsPath'] . '/_thumbs';
 
 		$ajaxurl = admin_url() . 'admin-ajax.php?action=vmls_cams&cfg=' . $listings_config_version . '&menu=' . rawurlencode( $menu ) . '&pp=' . $perPage . '&pr=' . $perRow . '&ss=' . $selectStatus . '&sc=' . $selectCategory . '&so=' . $selectOrder . '&sn=' . $selectName . '&sg=' . $selectTags . '&sp=' . $selectPage . '&sl=' . $selectLayout . '&ic=' . $include_css . '&id=' . esc_attr( $id ) . '&tags=' . urlencode( $tags ) . '&name=' . urlencode( $name ) . '&sf=' . $selectFilters;
+		if ( $directory ) {
+			$ajaxurl .= '&directory=' . rawurlencode( $directory );
+		}
 
 		if ( $studio_id ) {
 			$ajaxurl .= '&studio_id=' . $studio_id;
@@ -12855,6 +12899,22 @@ body.inverted .videowhisperDemoSkinNotice {
 	display: none !important;
 }
 
+.videowhisperWebcam .videowhisperReadingActions {
+	display: flex !important;
+	flex-wrap: wrap;
+	gap: .25rem;
+	padding: 3px;
+}
+
+.videowhisperReadingAction {
+	color: inherit !important;
+	padding: 3px;
+	text-align: center;
+}
+
+.videowhisperReadingAction small { display: block; }
+.videowhisperReadingAvailability { align-self: center; font-weight: 600; }
+
 .skinDirectory .videowhisperFeatured {
 	background: #155e75 !important;
 	color: #ffffff !important;
@@ -13210,7 +13270,7 @@ CSS;
 
   <div class="title">
     <i class="list icon"></i>
-    ' . __( 'Category', 'ppv-live-webcams' ) . ' ' . ( esc_html( $category ) ? '<i class="check icon small"></i>' : '' ) . '
+    ' . esc_html( $expertDirectory ? __( 'Area of Expertise', 'ppv-live-webcams' ) : ( $advisorDirectory ? __( 'Specialty', 'ppv-live-webcams' ) : __( 'Category', 'ppv-live-webcams' ) ) ) . ' ' . ( esc_html( $category ) ? '<i class="check icon small"></i>' : '' ) . '
   </div>
   <div class="' . ( $category ? 'active' : '' ) . ' content">
   <div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' vertical menu small">
@@ -13480,21 +13540,48 @@ jQuery(".ui.accordion.vwFields").accordion({exclusive:false});
 		// ! header option controls
 if (!$json)
 {
-		echo '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' tiny equal width form"><div class="inline fields">';
+		echo '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' tiny equal width form"><div class="inline fields' . ( $directory ? ' vwppv-directory-filters' : '' ) . '">';
 
 		if ( $selectCategory && ! $menu ) {
-			echo '<div class="field">' . wp_dropdown_categories( 'echo=0&name=category' . esc_attr( $id ) . '&hide_empty=1&class=ui+dropdown+fluid+v-select&show_option_all=' . esc_attr(self::label( 'All Categories', __( 'All Categories', 'ppv-live-webcams' ), $options )) . '&selected=' . $category ) . '</div>';
+			$categoryLabel = $directoryMode ? $allCategories : self::label( 'All Categories', $allCategories, $options );
+			echo '<div class="field">';
+			if ( $directory ) {
+				$label = $expertDirectory ? __( 'Area of expertise', 'ppv-live-webcams' ) : ( $advisorDirectory ? __( 'Specialty', 'ppv-live-webcams' ) : __( 'Category', 'ppv-live-webcams' ) );
+				echo '<label for="category' . esc_attr( $id ) . '">' . esc_html( $label ) . '</label>';
+			}
+			$category_args = array(
+				'echo' => false,
+				'name' => 'category' . $id,
+				'hide_empty' => true,
+				'class' => $directory ? 'vwppv-directory-select' : 'ui dropdown fluid v-select',
+				'show_option_all' => $categoryLabel,
+				'selected' => $category,
+			);
+			if ( $directoryMode ) {
+				$terms = self::consultation_directory_categories( $options['custom_post'], $directoryMode );
+				$category_args['include'] = $terms ?: array( 0 );
+				$category_args['hide_empty'] = false;
+			}
+			$category_dropdown = $directoryMode && ! $terms ? '' : wp_dropdown_categories( $category_args );
+			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- WordPress generates the dropdown, and the fallback escapes its label and ID.
+			echo $category_dropdown ?: '<select id="category' . esc_attr( $id ) . '"><option value="0">' . esc_html( $categoryLabel ) . '</option></select>';
+			echo '</div>';
 			echo '<script>var category' . $id . ' = document.getElementById(' . wp_json_encode( 'category' . $id, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '); category' . $id . '.onchange = function(){aurl' . $id . '=' . wp_json_encode( $ajaxURLcat . '&cat=', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . '+ encodeURIComponent(this.value); loadWebcams' . $id . '(' . wp_json_encode( '<div class="ui active inline text large loader">' . __( 'Loading category...', 'ppv-live-webcams' ) . '</div>', JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT ) . ')}
 			</script>';
 		}
 
 		if ( $selectStatus && ! $menu ) {
-			echo '<div class="field"><select class="ui dropdown v-select fluid" id="pstatus' . esc_attr( $id ) . '" name="pstatus' . esc_attr( $id ) . '" onchange="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
+			echo '<div class="field">';
+			if ( $directory ) {
+				echo '<label for="pstatus' . esc_attr( $id ) . '">' . esc_html__( 'Status', 'ppv-live-webcams' ) . '</label>';
+			}
+			echo '<select class="' . ( $directory ? 'vwppv-directory-select' : 'ui dropdown v-select fluid' ) . '" id="pstatus' . esc_attr( $id ) . '" name="pstatus' . esc_attr( $id ) . '" onchange="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLstat ) . '&st=\'+ this.value; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . __('Updating listings, please wait', 'ppv-live-webcams') . '...</div>\')">';
 
 			echo '<option value="all"' . ( $pstatus == '' ? ' selected' : '' ) . '>' . esc_attr(self::label( 'All', __( 'All', 'ppv-live-webcams' ), $options )) . '</option>';
 
 			echo '<option value="online"' . ( $pstatus == 'online' ? ' selected' : '' ) . '>' . esc_attr(self::label( 'Online', __( 'Online', 'ppv-live-webcams' ), $options )) . '</option>';
 
+			if ( ! $directory || ! in_array( $pstatus, array( '', 'all', 'online', 'offline' ), true ) ) {
 			echo '<option value="public"' . ( $pstatus == 'public' ? ' selected' : '' ) . '>' . esc_attr(self::label( 'Available', __( 'Online, Available', 'ppv-live-webcams' ), $options )) . '</option>';
 
 			echo '<option value="paid"' . ( $pstatus == 'paid' ? ' selected' : '' ) . '>' . esc_attr(self::label( 'Paid', __( 'All, Paid', 'ppv-live-webcams' ), $options )) . '</option>';
@@ -13506,6 +13593,7 @@ if (!$json)
 			echo '<option value="available_free"' . ( $pstatus == 'available_free' ? ' selected' : '' ) . '>' . esc_attr(self::label( 'Available Free', __( 'Available, Free', 'ppv-live-webcams' ), $options )) . '</option>';
 
 			echo '<option value="private"' . ( $pstatus == 'private' ? ' selected' : '' ) . '>' . esc_attr(self::label( 'In Private', __( 'Online, In Private', 'ppv-live-webcams' ), $options )) . '</option>';
+			}
 
 			echo '<option value="offline"' . ( $pstatus == 'offline' ? ' selected' : '' ) . '>' . esc_attr(self::label( 'Offline', __( 'Offline', 'ppv-live-webcams' ), $options )) . '</option>';
 
@@ -13806,13 +13894,25 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 	}
 
 	//persistent filters
-	if ($options['filtersSave'] ?? false)
+	if ( ! $directory && ( $options['filtersSave'] ?? false ) )
 	if (is_user_logged_in())
 	{
 		update_user_meta( get_current_user_id(), 'vwf_filters_url', $ajaxURLall  );
 	}
 
-		if ( $selectTags || $selectName ) {
+		if ( $directory && $selectName && ! $selectTags ) {
+			$search_id = 'vwppv-name-' . $id;
+			$search_url = remove_query_arg( array( 'name', 'p' ), $ajaxURLall );
+			$clear_url = remove_query_arg( array( 'cat', 'st', 'name', 'p' ), $ajaxURLall );
+			$loading = '<div class="ui active inline text large loader">' . esc_html__( 'Updating listings, please wait', 'ppv-live-webcams' ) . '</div>';
+			$load = 'loadWebcams' . $id . '(' . wp_json_encode( $loading ) . ');';
+			$search = 'aurl' . $id . '=' . wp_json_encode( $search_url . '&name=' ) . '+encodeURIComponent(document.getElementById(' . wp_json_encode( $search_id ) . ').value);' . $load;
+			$clear = 'aurl' . $id . '=' . wp_json_encode( $clear_url ) . ';' . $load;
+			echo '<div class="field vwppv-directory-search"><label for="' . esc_attr( $search_id ) . '">' . esc_html__( 'Search by name', 'ppv-live-webcams' ) . '</label><div class="vwppv-search-controls">';
+			echo '<input type="search" id="' . esc_attr( $search_id ) . '" value="' . esc_attr( $name ) . '" onkeydown="' . esc_attr( 'if(event.key===\'Enter\'){event.preventDefault();' . $search . '}' ) . '">';
+			echo '<button type="button" class="ui button" onclick="' . esc_attr( $search ) . '">' . esc_html__( 'Search', 'ppv-live-webcams' ) . '</button>';
+			echo '<button type="button" class="ui basic button" onclick="' . esc_attr( $clear ) . '">' . esc_html__( 'Clear filters', 'ppv-live-webcams' ) . '</button></div></div>';
+		} elseif ( $selectTags || $selectName ) {
 			echo '<div class="field"></div>'; // separator
 
 			if ( $selectTags ) {
@@ -13858,7 +13958,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 		);
 
 		// has thumb
-		if ($options['listingsThumbsOnly'])
+		if ( $options['listingsThumbsOnly'] && ! $directoryMode )
 		$meta_query['hasThumb'] = array(
 			'relation' => 'OR',
 			array(
@@ -13954,6 +14054,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				'value' => $ptoy,
 			);
 
+			$online_cutoff = time() - ( $directoryMode ? (int) $options['onlineTimeout'] : 40 );
 			if ($pstatus) switch ( $pstatus ) {
 				case 'free':
 					$args['meta_query']['public']   = array(
@@ -14023,7 +14124,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				case 'online':
 					$args['meta_query']['online'] = array(
 						'key'     => 'edate',
-						'value'   => time() - 40,
+						'value'   => $online_cutoff,
 						'compare' => '>',
 					);
 					break;
@@ -14043,9 +14144,16 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				case 'offline':
 					$args['meta_query']['offline'] = array(
 						'key'     => 'edate',
-						'value'   => time() - 40,
-						'compare' => '<',
+						'value'   => $online_cutoff,
+						'compare' => $directoryMode ? '<=' : '<',
 					);
+					if ( $directoryMode ) {
+						$args['meta_query']['offline'] = array(
+							'relation' => 'OR',
+							$args['meta_query']['offline'],
+							array( 'key' => 'edate', 'compare' => 'NOT EXISTS' ),
+						);
+					}
 					break;
 			}
 
@@ -14073,6 +14181,12 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 
 			if ( $category ) {
 				$args['category'] = $category;
+			}
+			if ( $directoryMode ) {
+				$args['meta_query'][] = array(
+					'key' => 'groupMode',
+					'value' => $directoryMode,
+				);
 			}
 
 			if ( $tags ) {
@@ -14212,7 +14326,10 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 
 			if ($options['debugMode']) echo '<!--VideoWhisper Room List Query: '. json_encode($args) .' -->';
 
-			if (!$json) echo '<!--VideoWhisper Room List Start--><div id="videowhisperListings'. esc_attr($id) .'" class="videowhisper' . ucwords($layout) . '">';
+			if ( ! $json ) {
+				$list_class = $directoryMode ? 'vwppv-consultation-list vwppv-consultation-' . $layout : 'videowhisper' . ucwords( $layout );
+				echo '<!--VideoWhisper Room List Start--><div id="videowhisperListings' . esc_attr( $id ) . '" class="' . esc_attr( $list_class ) . '">';
+			}
 
 			// ! list cams
 			$listingsCount = 0;
@@ -14248,7 +14365,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					if (!$json)
 					{
 						$itemIndex = $k + 1;
-					 if ( $layout == 'grid' ) {
+					 if ( $layout == 'grid' && ! $directoryMode ) {
 						if ( $perRow ) {
 							if ( $itemIndex > 1 ) {
 								if ( ( $itemIndex - 1 ) % $perRow == 0 ) {
@@ -14317,7 +14434,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					switch ( $options['webcamLink'] ) {
 						case '':
 						case 'room':
-							$url = self::roomURL( $name );
+							$url = $directory ? get_post_permalink( $item ) : self::roomURL( $name );
 							break;
 
 						case 'custom':
@@ -14331,7 +14448,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 						case 'auto':
 							$url = get_post_meta( $item->ID, 'customRoomLink', true );
 							if ( ! $url ) {
-								$url = self::roomURL( $name );
+								$url = $directory ? get_post_permalink( $item ) : self::roomURL( $name );
 							}
 							break;
 
@@ -14361,7 +14478,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 
 						$roomLabel = get_post_meta( $item->ID, 'vw_roomLabel', true );
 					if ( ! $roomLabel ) {
-						$roomLabel = $name;
+						$roomLabel = $directory ? get_the_title( $item ) : $name;
 					}
 
 					$roomCategory = '';
@@ -14376,7 +14493,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					$roomDescription     = (string) $item->post_content;
 					$roomDescriptionText = trim( wp_strip_all_tags( $roomDescription ) );
 
-					$groupMode = get_post_meta( $item->ID, 'groupMode', true );
+					$groupMode = self::recipeRoomModeLabel( get_post_meta( $item->ID, 'groupMode', true ) );
 					if ( ! $groupMode ) {
 						$groupMode = 'Free';
 					}
@@ -14473,6 +14590,17 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					$urlCall = add_query_arg( 'vwsm', 'private', $url );
 
 					$requests_disable = self::is_true( get_post_meta( $item->ID, 'requests_disable', true ) );
+					$advisorRoom = Advisor_Requests::is_room( $item->ID );
+					$reading = $advisorRoom ? Advisor_Requests::presentation( $item, $options ) : array();
+					$readingActions = $reading['actions'] ?? array();
+					if ( $directoryMode && ! $json && $advisorRoom ) {
+						echo wp_kses_post( Advisor_Requests::directory_card( $item, $url, $reading, $roomCategory, $roomBrief ?: $roomDescriptionText ) );
+						continue;
+					}
+					if ( $advisorRoom ) {
+						$requests_disable = true;
+						$clientCPM = 0;
+					}
 
 					$enterLabel = __( 'Enter', 'ppv-live-webcams' );
 					$enterTriggerLabel = $enterLabel;
@@ -14509,6 +14637,10 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					{
 						$ritem['enterUrl'] = $url;
 						$ritem['enterLabel'] = $enterLabel;
+						if ( $advisorRoom ) {
+							$ritem['readingActions'] = $readingActions;
+							$ritem['consultationStatus'] = $reading['status'];
+						}
 					}
 
 					if (!$json)
@@ -14603,6 +14735,12 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					{
 					$enterCode .= '<a href="' . add_query_arg( 'view', 'content', $url ) . '">' . __( 'Profile', 'ppv-live-webcams' ) . '</a>';
 					$enterCode .= '</div></div>';
+					if ( ! empty( $reading['status'] ) ) {
+						$buttonCall = '<div class="videowhisperButtonCall videowhisperReadingActions">' . Advisor_Requests::availability_html( $reading['status'] ) . Advisor_Requests::links( $readingActions, 'videowhisperReadingAction', true ) . '</div>';
+						if ( ! str_contains( $listingTemplate, '#buttonCall#' ) ) {
+							$enterCode .= $buttonCall;
+						}
+					}
 
 					// replace
 					$roomBriefCode       = '' === trim( wp_strip_all_tags( $roomBrief ) ) ? '' : esc_html( $roomBrief );
@@ -14610,7 +14748,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 					$roomCategoryCode    = '' === $roomCategory ? '' : esc_html( $roomCategory );
 					$roomDescriptionCode = '' === $roomDescriptionText ? '' : wp_kses_post( $roomDescription );
 
-					$templateReplace = array( $roomLabel, $age, $clientCPM, $roomBriefCode, $roomTagsCode, $url, $snapshot, $thumbWidth, $thumbHeight, $banLink, $groupMode, $groupCPM, $performersCode, $options['currency'], $previewCode, $enterCode, $paidSessionsPrivate, $paidSessionsGroup, $ratingCode, $performerStatus, $roomCategoryCode, $featuredReview ?? '', $roomDescriptionCode, $featuredCode, $buttonChat, $buttonCall, $buttonMessage, $voteCode, $iconsCode );
+					$templateReplace = array( $directory ? esc_html( $roomLabel ) : $roomLabel, $age, $clientCPM, $roomBriefCode, $roomTagsCode, $url, $snapshot, $thumbWidth, $thumbHeight, $banLink, $groupMode, $groupCPM, $performersCode, $options['currency'], $previewCode, $enterCode, $paidSessionsPrivate, $paidSessionsGroup, $ratingCode, $performerStatus, $roomCategoryCode, $featuredReview ?? '', $roomDescriptionCode, $featuredCode, $buttonChat, $buttonCall, $buttonMessage, $voteCode, $iconsCode );
 
 					$listingCode = str_replace( $templateSearch, $templateReplace, $listingTemplate );
 					$cleanListingCode = preg_replace( '~<(div|span)\b(?=[^>]*\bclass="[^"]*\b(?:videowhisperCategory|videowhisperTags|videowhisperBrief|videowhisperDescription)\b[^"]*")[^>]*>(?:\s|&nbsp;|&#160;)*</\1>~i', '', $listingCode );
@@ -14650,13 +14788,17 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				//not empty
 			} else {
 
+				$empty = $directoryMode ? __( 'No profiles match these filters. Try another search or clear the filters.', 'ppv-live-webcams' ) : __( 'No rooms match the current filters.', 'ppv-live-webcams' );
+				if ( ! $directoryMode && ! $directory ) {
+					$empty = __( 'No rooms match current criteria. A room requires a picture or snapshot from live broadcast to get listed.', 'ppv-live-webcams' );
+				}
 				if ($json)
 				{
-					$result['warning'] = __( 'No rooms match current criteria. A room requires a picture or snapshot from live broadcast to get listed.', 'ppv-live-webcams' );
+					$result['warning'] = $empty;
 				}
 				else
 				{
-				echo __( 'No rooms match current criteria. A room requires a picture or snapshot from live broadcast to get listed.', 'ppv-live-webcams' );
+				echo $directory ? '<p class="vwppv-directory-empty" role="status">' . esc_html( $empty ) . '</p>' : esc_html( $empty );
 				if ( $debugMode ) {
 					echo esc_html__( 'Debug (no webcams found):', 'ppv-live-webcams' ) . '<br><textarea readonly cols="120" rows="4">';
 					var_dump( $args );
@@ -15436,7 +15578,12 @@ HTMLCODE;
 				}
 			}
 
-			if ( $options['profileCall'] ?? true ) $addCode .= '<div class="item"><h3 class="ui ' . $options['interfaceClass'] . ' header"></h3>' . do_shortcode( '[videowhisper_callnow roomid="' . $postID . '"]' ) . '</div>';
+			if ( Advisor_Requests::is_room( $postID ) ) {
+				$reading = Advisor_Requests::presentation( get_post( $postID ), $options );
+				$addCode .= '<div class="item">' . Advisor_Requests::availability_html( $reading['status'] ) . Advisor_Requests::links( $reading['actions'], 'ui button', true ) . '</div>';
+			} elseif ( $options['profileCall'] ?? true ) {
+				$addCode .= '<div class="item"><h3 class="ui ' . $options['interfaceClass'] . ' header"></h3>' . do_shortcode( '[videowhisper_callnow roomid="' . $postID . '"]' ) . '</div>';
+			}
 
 			$addCode .= '<div class="item">';
 			// ! show viewers
@@ -15883,6 +16030,11 @@ HTMLCODE;
 		$isPrivate = 0;
 
 		$specialMode = sanitize_file_name( $_GET['vwsm'] ?? '' );
+		$advisorRoom = Advisor_Requests::is_room( $postID );
+		if ( $advisorRoom && 'private' === $specialMode ) {
+			$channel = Advisor_Requests::query( 'calltype' );
+			return Advisor_Requests::render( get_post( $postID ), 'text' === $channel ? 'text' : 'audio', $options );
+		}
 
 		if ( $specialMode ) {
 			if ( is_user_logged_in() ) {
@@ -16010,6 +16162,13 @@ HTMLCODE;
 			}
 		}
 
+		if ( $advisorRoom && ! $isCall ) {
+			$simpleWaiting = ! $performer && ! Advisor_Requests::query( Advisor_Requests::PENDING ) && (
+				'webcamapp' === $roomInterface || 'Chat' === Advisor_Requests::query( 'view' )
+			) && ! Advisor_Requests::has_open_request( $postID, $uid );
+			$roomInterface = $simpleWaiting ? 'webcamapp' : 'html5app';
+		}
+
 
 		// HLS if iOS/Android detected
 		$agent   = $_SERVER['HTTP_USER_AGENT'];
@@ -16038,6 +16197,14 @@ HTMLCODE;
 					// Forward the page's requested view (e.g. ?view=PlayChat) so an owner previewing
 					// their own room as a viewer gets resolved/identified as PlayChat, not BroadcastChat.
 					$requestedWebcamView = isset( $_GET['view'] ) ? sanitize_text_field( wp_unslash( $_GET['view'] ) ) : '';
+					if ( $advisorRoom && ! $isCall ) {
+						$requestedWebcamView = 'Chat';
+						$actions = Advisor_Requests::links( Advisor_Requests::actions( get_post( $postID ), $options ), 'ui compact button' );
+						if ( $actions ) {
+							$htmlCode .= '<div class="vwppv-webcam-reading-actions">' . $actions . '</div>';
+							$htmlCode .= '<style>.vwppv-webcam-reading-actions{position:fixed;top:.75rem;right:.75rem;z-index:1000000;display:flex;gap:.25rem}.vwppv-webcam-reading-actions a{background:#fff;color:#171717;padding:.5rem .75rem;border-radius:.25rem}</style>';
+						}
+					}
 					$webcamView = $lockedCallWebcamView ? $lockedCallWebcamView : self::webcamAppResolveView( $postID, (bool) $performer, $requestedWebcamView );
 					$htmlCode .= do_shortcode( '[videowhisper_ppv_webcam_app room="' . $room . '" view="' . $webcamView . '" media="' . esc_attr( $lockedCallMedia ) . '" call_id="' . absint( $lockedCallID ) . '"]' );
 					$htmlCode .= apply_filters( 'vw_plw_videochat', '', $postID );

@@ -1,0 +1,287 @@
+.vwppv-recipe-directory {
+	--vwppv-border: #cbd5e1;
+	--vwppv-paper: #fff;
+	--vwppv-ink: #162338;
+	--vwppv-muted: #475569;
+	--vwppv-accent: #174e69;
+}
+
+.vwppv-recipe-directory .ui.form .inline.fields.vwppv-directory-filters {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: end;
+	gap: .75rem;
+	margin-bottom: 1rem;
+}
+
+.vwppv-recipe-directory .ui.form .inline.fields.vwppv-directory-filters > .field {
+	min-width: 0;
+	width: auto;
+	flex: 0 1 auto;
+	margin: 0;
+	padding: 0;
+}
+
+.vwppv-recipe-directory .ui.form .inline.fields.vwppv-directory-filters > .field > label {
+	display: block;
+	font-size: .85rem;
+	margin: 0 0 .3rem;
+}
+
+.vwppv-directory-filters select,
+.vwppv-directory-filters input[type="search"] {
+	min-height: 44px;
+}
+
+.vwppv-recipe-directory .ui.form .inline.fields.vwppv-directory-filters > .vwppv-directory-search {
+	flex: 1 1 20rem;
+}
+
+.vwppv-search-controls {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .35rem;
+}
+
+.vwppv-search-controls input[type="search"] {
+	flex: 1 1 9rem;
+	min-width: 0;
+	width: auto;
+}
+
+.vwppv-search-controls .button {
+	margin: 0;
+	min-height: 44px;
+}
+
+.vwppv-consultation-list {
+	display: grid;
+	gap: .75rem;
+}
+
+.vwppv-consultation-grid {
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+}
+
+.vwppv-consultation-horizontal {
+	grid-auto-flow: column;
+	grid-auto-columns: min(100%, 20rem);
+	overflow-x: auto;
+}
+
+.vwppv-consultation-card {
+	display: grid;
+	grid-template-columns: clamp(2.75rem, 10vw, 5rem) minmax(0, 1fr);
+	align-items: start;
+	gap: clamp(.65rem, 2vw, 1rem);
+	padding: clamp(.8rem, 2vw, 1.25rem);
+	border: 1px solid var(--vwppv-border);
+	border-radius: .75rem;
+	background: var(--vwppv-paper);
+	color: var(--vwppv-ink);
+}
+
+.vwppv-consultation-portrait {
+	display: grid;
+	place-items: center;
+	aspect-ratio: 1;
+	border-radius: .65rem;
+	overflow: hidden;
+	background: #dcebf0;
+	color: #174e69;
+	font-size: 1.35rem;
+	font-weight: 700;
+}
+
+.vwppv-consultation-photo {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+}
+
+.vwppv-consultation-details h3,
+.vwppv-consultation-details p {
+	margin: 0 0 .45rem;
+	overflow-wrap: anywhere;
+}
+
+.vwppv-consultation-details h3 {
+	font-size: 1.15rem;
+	line-height: 1.35;
+}
+
+.vwppv-consultation-details h3 a {
+	color: inherit;
+}
+
+.vwppv-consultation-details p {
+	font-size: .9rem;
+	color: var(--vwppv-muted);
+}
+
+.vwppv-consultation-details .videowhisperReadingAvailability {
+	display: inline-block;
+	border-radius: .3rem;
+	padding: .2rem .45rem;
+	background: #edf2f7;
+	color: #34465a;
+	font-size: .85rem;
+}
+
+.vwppv-consultation-details [data-consultation-status="available"] {
+	background: #e0f1e7;
+	color: #125738;
+}
+
+.vwppv-consultation-details [data-consultation-status="busy"] {
+	background: #fff0d1;
+	color: #623f09;
+}
+
+.vwppv-consultation-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .45rem;
+	margin-top: .75rem;
+}
+
+.vwppv-consultation-action {
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	min-height: 44px;
+	max-width: 100%;
+	padding: .4rem .7rem;
+	border: 1px solid var(--vwppv-accent);
+	border-radius: .45rem;
+	font-size: .92rem;
+	font-weight: 650;
+	line-height: 1.25;
+	color: var(--vwppv-accent);
+	text-decoration: none;
+}
+
+.vwppv-consultation-action small {
+	font-size: .78rem;
+	font-weight: 500;
+}
+
+.vwppv-consultation-action:first-child {
+	background: var(--vwppv-accent);
+	color: var(--vwppv-paper);
+}
+
+.vwppv-consultation-action:hover {
+	text-decoration: underline;
+}
+
+.vwppv-consultation-action:focus-visible,
+.vwppv-consultation-details h3 a:focus-visible,
+.vwppv-reading-quote a:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 3px;
+}
+
+.vwppv-directory-empty {
+	padding: 1rem;
+	border: 1px solid var(--vwppv-border);
+	border-radius: .5rem;
+}
+
+.vwppv-reading-quote.ui.segment {
+	width: min(calc(100% - 1.5rem), 38rem);
+	margin: 1rem auto 1.75rem;
+	padding: clamp(1rem, 4vw, 2rem);
+	border-radius: .75rem;
+	line-height: 1.5;
+}
+
+.vwppv-reading-quote .vwppv-quote-rate {
+	font-size: 1.15rem;
+	font-weight: 700;
+}
+
+.vwppv-reading-quote .vwppv-quote-primary {
+	display: inline-flex;
+	align-items: center;
+	border: 1px solid #174e69;
+	border-radius: .45rem;
+	padding: .55rem .9rem;
+	color: #fff;
+	background: #174e69;
+	min-height: 44px;
+	margin: .15rem .25rem .5rem 0;
+	font-weight: 650;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+.vwppv-reading-quote .vwppv-quote-primary:hover {
+	background: #123e54;
+	color: #fff;
+	text-decoration: underline;
+}
+
+.vwppv-recipe-directory .videowhisperWebcam.layoutGrid .videowhisperTitle {
+	width: auto !important;
+	max-width: calc(100% - 8px) !important;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+.vwppv-setup .vwppv-recipe-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: .75rem;
+	max-width: 62rem;
+	margin: .5rem 0 1rem;
+}
+
+.vwppv-setup .vwppv-recipe-choice {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: start;
+	gap: .5rem;
+	padding: .8rem;
+	border: 1px solid #a7aaad;
+	border-radius: .4rem;
+	background: #fff;
+}
+
+.vwppv-setup .vwppv-recipe-choice:has(input:checked) {
+	border-color: #2271b1;
+	box-shadow: 0 0 0 1px #2271b1;
+}
+
+.vwppv-setup .vwppv-recipe-choice strong {
+	display: block;
+	margin-bottom: .25rem;
+}
+
+.vwppv-setup .vwppv-setup-next {
+	margin: .75rem 0 1rem;
+}
+
+.vwppv-setup .vwppv-setup-next .button {
+	margin: 0 .35rem .35rem 0;
+}
+
+@media (max-width: 480px) {
+	.vwppv-recipe-directory .ui.form .inline.fields.vwppv-directory-filters > .field {
+		width: 100%;
+	}
+	.vwppv-directory-filters .vwppv-directory-select { width: 100%; }
+
+	.vwppv-recipe-directory .videowhisperWebcam {
+		max-width: 100%;
+	}
+}
+
+body[data-theme="dark"] .vwppv-recipe-directory,
+body.inverted .vwppv-recipe-directory {
+	--vwppv-border: #526178;
+	--vwppv-paper: #222d3c;
+	--vwppv-ink: #f1f5f9;
+	--vwppv-muted: #cfdae8;
+	--vwppv-accent: #91cde8;
+}

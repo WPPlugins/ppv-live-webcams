@@ -42,6 +42,52 @@ trait Consultations {
 		return array( 'description' => 'Private voice consultations with optional text chat. No public microphone, snapshots or recording.', 'consultation' => 1, 'room_audio' => 1, 'room_text' => 0, 'group_disabled' => 0, 'requests_disable' => 0, 'calls_only' => 0, 'room_private' => 0, 'room_conference' => 0, 'external_rtmp' => 0, 'stream_record' => 0, 'stream_record_all' => 0, 'stream_record_private' => 0, 'gifts' => 0, 'goals_panel' => 0, 'cpm' => 0 );
 	}
 
+	static function advisorRoomPreset() {
+		return array_replace( self::voiceConsultationPreset(), array(
+			'description' => '',
+			'advisor_recipe' => true,
+			'roomInterface' => 'html5app',
+			'room_private' => false,
+			'room_random' => 0,
+			'conference_auto' => 0,
+			'2way' => 0,
+			'voyeur' => 0,
+			'vw_presentationMode' => 0,
+		) );
+	}
+
+	static function advisorGoLiveOptions( $options ) {
+		$mode = Site_Setup::active_consultation_mode();
+		if ( ! $mode ) {
+			return $options;
+		}
+		$modes = self::prepare_configured_options( $options )['groupModes'];
+		if ( ! array_key_exists( $mode, $modes ) ) {
+			$preset = self::advisorRoomPreset();
+			if ( Site_Setup::EXPERT_MODE === $mode ) {
+				$preset['expert_recipe'] = true;
+			}
+			$options['groupModes'] = $modes + array( $mode => $preset );
+		}
+		return $options;
+	}
+
+	static function recipeRoomModeLabel( $key ) {
+		if ( Site_Setup::EXPERT_MODE === $key ) {
+			return __( 'Live Experts', 'ppv-live-webcams' );
+		}
+		return Site_Setup::ADVISOR_MODE === $key ? __( 'Psychic Readings', 'ppv-live-webcams' ) : $key;
+	}
+
+	static function roomModeDescription( $parameters ) {
+		if ( ! empty( $parameters['expert_recipe'] ) ) {
+			return esc_html__( 'Offer booked sessions and optional instant private consultations.', 'ppv-live-webcams' );
+		}
+		return ! empty( $parameters['advisor_recipe'] )
+			? esc_html__( 'Wait in text chat and accept private voice or text readings.', 'ppv-live-webcams' )
+			: stripslashes( $parameters['description'] ?? '' );
+	}
+
 	static function consultationEnabled( $postID ) {
 		$mode = get_post_meta( $postID, 'groupParameters', true );
 		return is_array( $mode ) && ! empty( $mode['consultation'] );
@@ -139,9 +185,12 @@ trait Consultations {
 	}
 
 	static function consultationRoom( $room, $postID, $options ) {
-		if ( ! self::consultationEnabled( $postID ) ) { return $room; }
+		$reading = ! empty( $room['advisorReading'] );
+		if ( ! $reading && ! self::consultationEnabled( $postID ) ) { return $room; }
 		$room['consultation'] = true;
-		$room['audioOnly'] = true;
+		if ( ! $reading ) {
+			$room['audioOnly'] = true;
+		}
 		$room['tips'] = false;
 		$room['snapshot'] = '';
 		$room['videoOffline'] = '';
@@ -149,7 +198,7 @@ trait Consultations {
 		// A provider waits privately until a request is accepted; no public microphone.
 		if ( empty( $room['privateUID'] ) ) { $room['screen'] = 'TextScreen'; }
 		$room['consultationRate'] = $room['sessionRate'] ?? self::clientCPM( '', $options, $postID, 'audio' );
-		$room['consultationUnit'] = (string) $options['currencypm'];
+		$room['consultationUnit'] = $room['consultationUnit'] ?? (string) $options['currencypm'];
 		$room['consultationGrace'] = $room['sessionGrace'] ?? (int) $options['ppvGraceTime'];
 		return $room;
 	}
