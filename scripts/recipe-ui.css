@@ -6,6 +6,125 @@
 	--vwppv-accent: #174e69;
 }
 
+.vwppv-settings-nav,
+.vwppv-settings-subnav {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .35rem;
+	margin: 1rem 0;
+}
+
+.vwppv-settings-nav a,
+.vwppv-settings-subnav a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	padding: 0 .75rem;
+	border: 1px solid #a7aaad;
+	border-radius: .35rem;
+	background: #fff;
+	text-decoration: none;
+}
+
+.vwppv-settings-nav a.is-active {
+	border-color: #174e69;
+	background: #174e69;
+	color: #fff;
+}
+
+.vwppv-settings-subnav a[aria-current="page"] {
+	border-color: #2271b1;
+	font-weight: 600;
+}
+
+.vwppv-listings-panel {
+	max-width: 78rem;
+	margin: 1rem 0 2rem;
+}
+
+.vwppv-listings-panel .vwppv-recipe-options {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+	gap: .75rem;
+}
+
+.vwppv-listing-profile {
+	display: flex;
+	flex-direction: column;
+	align-items: start;
+	gap: .5rem;
+	padding: 1rem;
+	border: 1px solid #c3c4c7;
+	border-radius: .4rem;
+	background: #fff;
+}
+
+.vwppv-listing-profile :is(h4, p) {
+	margin: 0;
+}
+
+.vwppv-listing-profile label {
+	width: 100%;
+	margin-top: auto;
+}
+
+.vwppv-skin-table {
+	max-width: 100%;
+	overflow-x: auto;
+}
+
+.vwppv-skin-table table {
+	min-width: 44rem;
+}
+
+.vwppv-demo-nav {
+	margin: 0 0 1.25rem;
+}
+
+.vwppv-demo-nav ul {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .45rem;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.vwppv-demo-nav a {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	padding: .15rem .7rem;
+	border: 1px solid currentColor;
+	border-radius: .4rem;
+}
+
+.vwppv-demo-nav [aria-current="page"] {
+	font-weight: 700;
+}
+
+.vwppv-demo-example {
+	margin: 1rem 0 2rem;
+}
+
+.vwppv-demo-example details {
+	margin: .4rem 0;
+}
+
+.vwppv-demo-example summary {
+	display: list-item;
+	min-height: 44px;
+	padding: .4rem .65rem;
+	border: 1px solid var(--vwppv-border);
+	border-radius: .45rem;
+	cursor: pointer;
+	font-weight: 650;
+}
+
+.vwppv-demo-example details p {
+	margin: .45rem .65rem;
+}
+
 .vwppv-recipe-directory .ui.form .inline.fields.vwppv-directory-filters {
 	display: flex;
 	flex-wrap: wrap;

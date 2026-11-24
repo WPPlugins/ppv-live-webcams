@@ -11,7 +11,7 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.1
-Stable tag: 8.1.0
+Stable tag: 8.1.3
 Build a WordPress site for live videochat, private readings or expert consultations with optional pay-per-minute calls.
 
 == Description ==
@@ -25,6 +25,8 @@ Launch a branded videochat site with your own domain, rooms and member accounts.
 * **Live Experts** organizes experts by area of expertise. Set a published booking page per expert and choose whether to offer instant consultations. The booking provider handles scheduling and payment for appointments.
 
 The recipes use the existing WordPress roles, room settings and optional wallet integrations. Compatible streaming infrastructure is required for live media.
+
+Open **PaidVideochat → Settings** to start with Site Setup. The other settings are grouped by task. In **Site & Listings → Listings**, copy a recipe's directory shortcode, open its draft or published directory for editing, or review the skins applied to classic room listings.
 
 = Free and Pro app migration =
 
@@ -49,7 +51,7 @@ Online advisors with positive rates for their enabled channels can offer Talk No
 
 For guest visitors, the plugin sets an essential HttpOnly browser-session cookie on frontend visits to protect HTML5 videochat sessions. It expires when the browser session ends; starting or resuming a guest videochat requires cookies.
 
-[Try the live demos](https://paidvideochat.com/demo/).
+[Try the three recipe demos](https://demo.paidvideochat.com/).
 
 =  Free Streaming Server Services = 
 This type of solution requires specific live streaming server services. For quickly testing own setup, try these options:
@@ -193,7 +195,8 @@ This plugin has [requirements](https://videowhisper.com/?p=Requirements "Live St
 Before trying to install, make sure you have all Hosting Requirements. Then see [Quick Setup Tutorial for a Paid Videochat Site](https://paidvideochat.com/features/quick-setup-tutorial/) .
 
 * Install and activate the PaidVideochat - PPV Live Webcams plugin by VideoWhisper. A wizard with installation steps should show to guide setup.
-* Open PaidVideochat → Site Setup to preview a recipe. Apply the reviewed setup and optionally create a directory draft.
+* Open PaidVideochat → Settings. The first tab is Site Setup. Preview and apply a recipe, then optionally create a directory draft.
+* Open Site & Listings → Listings to get a directory shortcode for each recipe and review the classic room skins.
 * Configure streaming settings from Live Webcams > Settings in WP backends. It's compulsory to fill HTML5 live streaming hosting settings to enable this core functionality.
 * From Settings > Permalinks enable a SEO friendly structure (ex. Post name)
 * For paid calls, install and configure a supported wallet such as MicroPayments, myCRED or TeraWallet. Check the rate, introduction time and minimum balance before opening the site.
@@ -213,13 +216,22 @@ Before trying to install, make sure you have all Hosting Requirements. Then see 
 11. Text-only participation without camera or microphone permission
 12. HTML5 voice consultation microphone controls and text chat (demo)
 13. Talk Now rate confirmation with the sample minimum balance and introduction time
-14. Site Setup recipe choices for rooms, readings and expert consultations
-15. Psychic Readings directory with specialties, availability and sample channel rates
-16. Live Experts directory with booking and optional instant consultations
+14. Site Setup is the first Settings tab, with recipe choices and grouped navigation
+15. Psychic Readings demo with a fictional profile and a sample Talk Now rate
+16. Live Experts demo with a fictional profile and a sample booking walkthrough
+17. Listings settings with recipe directory shortcodes and links to setup
+18. Generic Videochat demo with a room grid, category, status and name filters
 
 == Demos ==
-WordPress turnkey site demos on:
-* [PaidVideochat Turnkey Site Demo](https://paidvideochat.com/demo/ "PaidVideochat Turnkey Site Demo")
+Explore the three WordPress recipes:
+* [Generic Videochat Demo](https://demo.paidvideochat.com/generic-videochat-demo/) – browse live room listings and filters.
+* [Psychic Readings Demo](https://demo.paidvideochat.com/psychic-readings-demo/) – explore the advisor directory and sample rates.
+* [Live Experts Demo](https://demo.paidvideochat.com/live-experts-demo/) – explore the expert directory and preview an appointment or instant consultation.
+
+The fictional consultation profiles demonstrate the choices on each page. Their sample actions are previews.
+
+More demos:
+* [Paid Videochat Demo](https://demo.paidvideochat.com/)
 * [FansPaySite Demo](https://demo.fanspaysite.com "FansPaySite Demo")
 
 Simplified demonstrative setups for testing videochat app without registration:
@@ -233,6 +245,10 @@ Simplified demonstrative setups for testing videochat app without registration:
 
 
 == Frequently Asked Questions ==
+= How does the Live Experts booking link work? =
+
+Choose a published booking page in the expert's room settings. The booking provider handles appointment availability, checkout, changes, and refunds. Instant voice and text consultations use the existing Paid Videochat request flow. A confirmed appointment does not automatically grant private room access in this release.
+
 = Where do I report security bugs found in this plugin? =
 
 Please report security bugs found in the source code of the Paid Videochat Turnkey Site plugin through the [Patchstack Vulnerability Disclosure  Program](https://patchstack.com/database/vdp/9e5fc684-5821-4437-bf83-c5ad28ce57e7). The Patchstack team will assist you with verification, CVE assignment, and notify the developers of this plugin.
@@ -261,6 +277,17 @@ The native account connection can show trial deadlines, verification requirement
 After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
 
 == Changelog ==
+
+= 8.1.3 =
+* Keep titles, previews and room actions inside Full Row List cards on small screens.
+
+= 8.1.2 =
+* Fit the listing footer within narrow screens and label the layout controls for assistive technology.
+
+= 8.1.1 =
+* Open Settings on Site Setup and group the remaining settings into categories. Keep existing tab links and the original setup checklist.
+* Show recipe directory shortcodes and editing links in Listings.
+* Stack listing filters above the results on small screens and contain room previews and featured ribbons within the viewport.
 
 = 8.1.0 =
 * Add reviewed Site Setup recipes for Generic Videochat, Psychic Readings and Live Experts with optional directory drafts.
@@ -739,6 +766,9 @@ After consent, status/verification requests send the existing private account cr
 * Integrates VideoWhisper Video Messenger
 
 == Upgrade Notice ==
+
+= 8.1.3 =
+Open Settings to find Site Setup and the grouped tabs. Your existing tab links and listing options continue to work. Classic listing layouts fit smaller screens.
 
 = 8.1.0 =
 Site recipes are optional. Back up the site and complete active calls before updating. Preview and apply Site Setup only if you want a recipe.

@@ -855,153 +855,6 @@ trait Options {
 				color: #fff;
 			}
 
-			.vws-admin-tab-groups {
-				display: grid;
-				gap: 12px;
-				margin: 12px 0 0;
-			}
-
-			.vws-admin-tab-browser {
-				display: inline-block;
-				margin-top: 0;
-			}
-
-			.vws-admin-tab-browser[open] {
-				display: block;
-				flex-basis: 100%;
-				width: 100%;
-			}
-
-			.vws-admin-tab-browser summary {
-				align-items: center;
-				cursor: pointer;
-				display: inline-flex;
-				gap: 12px;
-				list-style: none;
-				padding: 0;
-			}
-
-			.vws-admin-tab-browser summary::-webkit-details-marker {
-				display: none;
-			}
-
-			.vws-admin-tab-browser summary.vws-admin-tab-browser__button::after {
-				color: inherit;
-				content: '+';
-				font-size: 16px;
-				font-weight: 600;
-				line-height: 1;
-				margin-left: 2px;
-			}
-
-			.vws-admin-tab-browser[open] summary.vws-admin-tab-browser__button::after {
-				content: '\2212';
-			}
-
-			.vws-admin-tab-browser__button {
-				align-items: center;
-				background: #f0f6fc;
-				border: 1px solid #d0e3f2;
-				border-radius: 999px;
-				color: #0a4b78;
-				display: inline-flex;
-				font-size: 12px;
-				font-weight: 600;
-				gap: 6px;
-				padding: 6px 12px;
-				text-decoration: none;
-			}
-
-			.vws-admin-tab-browser__button:hover,
-			.vws-admin-tab-browser[open] .vws-admin-tab-browser__button {
-				background: #2271b1;
-				border-color: #2271b1;
-				color: #fff;
-			}
-
-			.vws-admin-tab-browser__meta {
-				color: #50575e;
-				font-size: 12px;
-				margin-left: 10px;
-			}
-
-			.vws-admin-tab-browser__content {
-				padding-top: 12px;
-			}
-
-			.vws-admin-tab-group {
-				background: #fff;
-				border: 1px solid #dcdcde;
-				border-radius: 12px;
-				overflow: hidden;
-			}
-
-			.vws-admin-tab-group summary {
-				align-items: center;
-				cursor: pointer;
-				display: flex;
-				gap: 12px;
-				justify-content: space-between;
-				list-style: none;
-				padding: 14px 16px;
-			}
-
-			.vws-admin-tab-group summary::-webkit-details-marker {
-				display: none;
-			}
-
-			.vws-admin-tab-group summary::after {
-				color: #50575e;
-				content: '+';
-				font-size: 18px;
-				font-weight: 600;
-				line-height: 1;
-			}
-
-			.vws-admin-tab-group[open] summary {
-				background: #f8fbff;
-				border-bottom: 1px solid #dcdcde;
-			}
-
-			.vws-admin-tab-group[open] summary::after {
-				content: '\2212';
-			}
-
-			.vws-admin-tab-group-title {
-				font-size: 14px;
-				font-weight: 600;
-				margin: 0;
-			}
-
-			.vws-admin-tab-group-meta {
-				align-items: center;
-				display: inline-flex;
-				flex-wrap: wrap;
-				gap: 8px;
-				justify-content: flex-end;
-			}
-
-			.vws-admin-tab-group-count {
-				background: #f0f6fc;
-				border-radius: 999px;
-				color: #0a4b78;
-				display: inline-flex;
-				font-size: 11px;
-				font-weight: 700;
-				padding: 4px 10px;
-				text-transform: uppercase;
-			}
-
-			.vws-admin-tab-group-current {
-				color: #50575e;
-				font-size: 12px;
-			}
-
-			.vws-admin-tab-group .vws-admin-chip-list {
-				margin: 0;
-				padding: 14px 16px 16px;
-			}
-
 			.vws-admin-kpis {
 				display: grid;
 				gap: 12px;
@@ -1132,102 +985,90 @@ trait Options {
 	static function adminTabLabels()
 	{
 		return array(
-			'setup' => 'Setup',
-			'webrtc' => 'WebRTC',
-			'app' => 'HTML5 Videochat',
-			'webcamapp' => 'Webcam App',
-			'server' => 'RTMP / HLS',
-			'hls' => 'FFmpeg / Record / Push RTMP',
-			'restream' => 'ReStream RTSP',
-			'pages' => 'Pages & Menus',
-			'customize' => 'Customize',
-			'integration' => 'Integration',
-			'appearance' => 'Appearance',
-			'listings' => 'Listings',
-			'group' => 'Chat Modes',
-			'random' => 'Random Chat',
-			'performer' => 'Performer',
-			'record' => 'Account Records',
-			'features' => 'Features',
-			'profile' => 'Room Profile',
-			'locations' => 'Locations',
-			'categories' => 'Contest Categories',
-			'studio' => 'Studio',
-			'client' => 'Client',
-			'moderator' => 'Moderator',
-			'geofencing' => 'GeoFencing',
-			'sightengine' => 'SightEngine',
-			'billing' => 'Billing Wallets',
-			'ppv' => 'Pay Per Minute',
-			'messages' => 'Paid Messages',
-			'tips' => 'Gifts/Donations & Goals',
-			'payouts' => 'Payouts',
-			'sms' => 'SMS',
-			'lovense' => 'Lovense',
-			'video' => 'Videos Pictures Reviews',
-			'buddypress' => 'BuddyPress / BuddyBoss',
-			'translate' => 'DeepL / Translate',
-			'import' => 'Import Settings',
-			'videowhisper' => 'VideoWhisper',
-			'reset' => 'Reset',
-			'requirements' => 'Requirements & Troubleshooting',
-			'support' => 'Support',
+			Site_Setup::TAB => __( 'Site Setup', 'ppv-live-webcams' ),
+			'setup' => __( 'Setup checklist', 'ppv-live-webcams' ),
+			'webrtc' => __( 'WebRTC', 'ppv-live-webcams' ),
+			'app' => __( 'HTML5 Videochat', 'ppv-live-webcams' ),
+			'webcamapp' => __( 'Webcam App', 'ppv-live-webcams' ),
+			'server' => __( 'RTMP / HLS', 'ppv-live-webcams' ),
+			'hls' => __( 'FFmpeg / Record / Push RTMP', 'ppv-live-webcams' ),
+			'restream' => __( 'ReStream RTSP', 'ppv-live-webcams' ),
+			'pages' => __( 'Pages & Menus', 'ppv-live-webcams' ),
+			'customize' => __( 'Customize', 'ppv-live-webcams' ),
+			'integration' => __( 'Integration', 'ppv-live-webcams' ),
+			'appearance' => __( 'Appearance', 'ppv-live-webcams' ),
+			'listings' => __( 'Listings', 'ppv-live-webcams' ),
+			'group' => __( 'Chat Modes', 'ppv-live-webcams' ),
+			'random' => __( 'Random Chat', 'ppv-live-webcams' ),
+			'performer' => __( 'Performer', 'ppv-live-webcams' ),
+			'record' => __( 'Account Records', 'ppv-live-webcams' ),
+			'features' => __( 'Features', 'ppv-live-webcams' ),
+			'profile' => __( 'Room Profile', 'ppv-live-webcams' ),
+			'locations' => __( 'Locations', 'ppv-live-webcams' ),
+			'categories' => __( 'Contest Categories', 'ppv-live-webcams' ),
+			'studio' => __( 'Studio', 'ppv-live-webcams' ),
+			'client' => __( 'Client', 'ppv-live-webcams' ),
+			'moderator' => __( 'Moderator', 'ppv-live-webcams' ),
+			'geofencing' => __( 'GeoFencing', 'ppv-live-webcams' ),
+			'sightengine' => __( 'SightEngine', 'ppv-live-webcams' ),
+			'billing' => __( 'Billing Wallets', 'ppv-live-webcams' ),
+			'ppv' => __( 'Pay Per Minute', 'ppv-live-webcams' ),
+			'messages' => __( 'Paid Messages', 'ppv-live-webcams' ),
+			'tips' => __( 'Gifts/Donations & Goals', 'ppv-live-webcams' ),
+			'payouts' => __( 'Payouts', 'ppv-live-webcams' ),
+			'sms' => __( 'SMS', 'ppv-live-webcams' ),
+			'lovense' => __( 'Lovense', 'ppv-live-webcams' ),
+			'video' => __( 'Videos Pictures Reviews', 'ppv-live-webcams' ),
+			'buddypress' => __( 'BuddyPress / BuddyBoss', 'ppv-live-webcams' ),
+			'translate' => __( 'DeepL / Translate', 'ppv-live-webcams' ),
+			'import' => __( 'Import Settings', 'ppv-live-webcams' ),
+			'videowhisper' => __( 'VideoWhisper', 'ppv-live-webcams' ),
+			'reset' => __( 'Reset', 'ppv-live-webcams' ),
+			'requirements' => __( 'Requirements & Troubleshooting', 'ppv-live-webcams' ),
+			'support' => __( 'Support', 'ppv-live-webcams' ),
 		);
 	}
 
-	static function adminTabGroups()
-	{
-		return array(
-			'Core setup' => array( 'setup', 'webrtc', 'app', 'webcamapp', 'server', 'hls', 'restream' ),
-			'Experience & content' => array( 'pages', 'customize', 'appearance', 'listings', 'group', 'random', 'profile', 'locations', 'categories' ),
-			'Accounts & moderation' => array( 'performer', 'record', 'features', 'studio', 'client', 'moderator', 'geofencing', 'sightengine' ),
-			'Payments & messaging' => array( 'billing', 'ppv', 'messages', 'tips', 'payouts', 'sms' ),
-			'Integrations & tools' => array( 'integration', 'video', 'buddypress', 'lovense', 'translate', 'videowhisper', 'import', 'requirements', 'support', 'reset' ),
-		);
-	}
-
-	static function renderAdminTabGroups( $active_tab, $options )
-	{
+	static function renderAdminTabGroups( $active_tab, $options ) {
 		$labels = self::adminTabLabels();
-		$groups = self::adminTabGroups();
-
-		echo '<div class="vws-admin-tab-groups">';
-		foreach ( $groups as $group_label => $tabs ) {
-			$visible_tabs = array();
-			foreach ( $tabs as $tab ) {
-				if ( 'restream' === $tab && ( $options['rtmpServer'] ?? '' ) !== 'wowza' ) {
-					continue;
-				}
-
-				$visible_tabs[] = $tab;
-			}
-
-			if ( empty( $visible_tabs ) ) {
-				continue;
-			}
-
-			$has_active_tab = in_array( $active_tab, $visible_tabs, true );
-			echo '<details class="vws-admin-tab-group"' . ( $has_active_tab ? ' open' : '' ) . '>';
-			echo '<summary>';
-			echo '<span class="vws-admin-tab-group-title">' . esc_html( $group_label ) . '</span>';
-			echo '<span class="vws-admin-tab-group-meta">';
-			echo '<span class="vws-admin-tab-group-count">' . esc_html( count( $visible_tabs ) . ' tabs' ) . '</span>';
-			if ( $has_active_tab ) {
-				$active_label = $labels[ $active_tab ] ?? ucwords( str_replace( '-', ' ', $active_tab ) );
-				echo '<span class="vws-admin-tab-group-current">' . esc_html__( 'Current:', 'ppv-live-webcams' ) . ' ' . esc_html( $active_label ) . '</span>';
-			}
-			echo '</span>';
-			echo '</summary>';
-			echo '<div class="vws-admin-chip-list">';
-			foreach ( $visible_tabs as $tab ) {
-				$label = $labels[ $tab ] ?? ucwords( str_replace( '-', ' ', $tab ) );
-				$class = 'vws-admin-chip' . ( $active_tab === $tab ? ' is-active' : '' );
-				echo '<a class="' . esc_attr( $class ) . '" href="' . esc_url( admin_url( 'admin.php?page=live-webcams&tab=' . $tab ) ) . '">' . esc_html( $label ) . '</a>';
-			}
-			echo '</div>';
-			echo '</details>';
+		$extensions = \VWS_Videochat_Host_V1::tabs( self::videochatContext() );
+		foreach ( $extensions as $id => $extension ) {
+			$labels[ $id ] = $extension['label'];
 		}
-		echo '</div>';
+		$groups = array(
+			array( $labels[ Site_Setup::TAB ], array( Site_Setup::TAB ) ),
+			array( __( 'Streaming & apps', 'ppv-live-webcams' ), array( 'webrtc', 'app', 'webcamapp', 'server', 'hls', 'restream' ) ),
+			array( __( 'Site & listings', 'ppv-live-webcams' ), array( 'listings', 'appearance', 'pages', 'customize', 'group', 'random', 'profile', 'locations', 'categories' ) ),
+			array( __( 'Accounts & moderation', 'ppv-live-webcams' ), array( 'performer', 'client', 'studio', 'record', 'features', 'moderator', 'geofencing', 'sightengine' ) ),
+			array( __( 'Payments & messaging', 'ppv-live-webcams' ), array( 'billing', 'ppv', 'messages', 'tips', 'payouts', 'sms' ) ),
+			array( __( 'Integrations & tools', 'ppv-live-webcams' ), array( 'integration', 'video', 'buddypress', 'lovense', 'translate', 'videowhisper', 'import', 'setup', 'requirements', 'support', 'reset' ) ),
+		);
+		if ( $extensions ) {
+			$groups[] = array( __( 'Extensions', 'ppv-live-webcams' ), array_keys( $extensions ) );
+		}
+		$settings_url = admin_url( 'admin.php?page=live-webcams' );
+		$current_tabs = array();
+		?>
+		<nav class="vwppv-settings-nav" aria-label="<?php esc_attr_e( 'Settings categories', 'ppv-live-webcams' ); ?>">
+			<?php foreach ( $groups as list( $label, $tabs ) ) : ?>
+				<?php
+				$selected = in_array( $active_tab, $tabs, true );
+				if ( $selected ) {
+					$current_tabs = $tabs;
+				}
+				?>
+				<a class="vwppv-settings-category<?php echo $selected ? ' is-active' : ''; ?>" href="<?php echo esc_url( add_query_arg( 'tab', $tabs[0], $settings_url ) ); ?>"<?php echo $selected ? ' aria-current="true"' : ''; ?>><?php echo esc_html( $label ); ?></a>
+			<?php endforeach; ?>
+		</nav>
+		<?php if ( count( $current_tabs ) > 1 ) : ?>
+			<nav class="vwppv-settings-subnav" aria-label="<?php esc_attr_e( 'Settings in this category', 'ppv-live-webcams' ); ?>">
+				<?php foreach ( $current_tabs as $tab ) : ?>
+					<?php if ( 'restream' === $tab && 'restream' !== $active_tab && 'wowza' !== ( $options['rtmpServer'] ?? '' ) ) { continue; } ?>
+					<a href="<?php echo esc_url( add_query_arg( 'tab', $tab, $settings_url ) ); ?>"<?php echo $active_tab === $tab ? ' aria-current="page"' : ''; ?>><?php echo esc_html( $labels[ $tab ] ); ?></a>
+				<?php endforeach; ?>
+			</nav>
+		<?php endif; ?>
+		<?php
 	}
 
 	static function renderAdminTabIntro( $active_tab, $options )
@@ -1310,12 +1151,6 @@ trait Options {
 			}
 		}
 
-		echo '<details class="vws-admin-tab-browser">';
-		echo '<summary class="button button-secondary vws-admin-tab-browser__button">' . esc_html__( 'Expand full tabs list', 'ppv-live-webcams' ) . '</summary>';
-		echo '<div class="vws-admin-tab-browser__content">';
-		self::renderAdminTabGroups( $active_tab, $options );
-		echo '</div>';
-		echo '</details>';
 		echo '</div>';
 		echo '</section>';
 	}
@@ -6928,19 +6763,20 @@ CSS,
 
 	static function adminOptions()
 	{
-		$options = self::getAdminOptions();
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This query parameter selects which settings form is displayed.
+		$active_tab = isset( $_GET['tab'] ) && is_string( $_GET['tab'] ) ? sanitize_text_field( wp_unslash( $_GET['tab'] ) ) : Site_Setup::TAB;
+		// Recipe previews must not persist the legacy settings form's merged defaults.
+		$options = Site_Setup::TAB === $active_tab ? (array) get_option( 'VWliveWebcamsOptions' ) : self::getAdminOptions();
 		$old_custom_post = $options['custom_post'] ?? 'webcam';
 		$settings_saved = false;
 		$rewrite_flushed = false;
 
-		$active_tab = isset( $_GET['tab'] ) ? sanitize_text_field( $_GET['tab'] ) : 'setup';
-		
 		// Lazy-load $optionsDefault only when needed (not for requirements or other tabs that don't use it).
 		// This avoids massive unserialize() operations on every admin page load, which can exhaust memory.
 		$optionsDefault = null;
 
 
-		if ( isset( $_POST ) )
+		if ( Site_Setup::TAB !== $active_tab && isset( $_POST ) )
 		{
 			if ( ! empty( $_POST ) )
 			{
@@ -7154,79 +6990,21 @@ CSS,
 
 		// <span class="nav-tab dashicons dashicons-admin-generic"></span>
 		?>
-		<div class="wrap">
+		<div class="wrap vwppv-settings">
 			<?php self::renderAdminPageStyles(); ?>
 			<?php if ( $settings_saved ) : ?>
 				<div class="notice notice-success is-dismissible"><p><strong><?php esc_html_e( 'Settings saved.', 'ppv-live-webcams' ); ?></strong> <?php echo esc_html( $rewrite_flushed ? __( 'Room permalink rules were refreshed for the updated room slug.', 'ppv-live-webcams' ) : __( 'Changes were stored successfully.', 'ppv-live-webcams' ) ); ?></p></div>
 			<?php endif; ?>
-			<?php self::renderAdminTabIntro( $active_tab, $options ); ?>
-
-<nav class="nav-tab-wrapper wp-clearfix">
-	<a href="admin.php?page=live-webcams&tab=webrtc" class="nav-tab <?php echo $active_tab == 'webrtc' ? 'nav-tab-active' : ''; ?>">WebRTC</a>
-		<a href="admin.php?page=live-webcams&tab=app" class="nav-tab <?php echo $active_tab == 'app' ? 'nav-tab-active' : ''; ?>">HTML5 Videochat</a>
-		<a href="admin.php?page=live-webcams&tab=webcamapp" class="nav-tab <?php echo $active_tab == 'webcamapp' ? 'nav-tab-active' : ''; ?>">Webcam App</a>
-
-	<a href="admin.php?page=live-webcams&tab=server" class="nav-tab <?php echo $active_tab == 'server' ? 'nav-tab-active' : ''; ?>">RTMP / HLS</a>
-	<a href="admin.php?page=live-webcams&tab=hls" class="nav-tab <?php echo $active_tab == 'hls' ? 'nav-tab-active' : ''; ?>">FFmpeg / Record / Push RTMP</a>
-
-	<?php if ( $options['rtmpServer'] == 'wowza' ) : ?>
-	<a href="admin.php?page=live-webcams&tab=restream" class="nav-tab <?php echo $active_tab == 'restream' ? 'nav-tab-active' : ''; ?>">ReStream RTSP</a>
-	<?php endif; ?>
-
-	<a href="admin.php?page=live-webcams&tab=pages" class="nav-tab <?php echo $active_tab == 'pages' ? 'nav-tab-active' : ''; ?>">Pages & Menus</a>
-	<a href="admin.php?page=live-webcams&tab=customize" class="nav-tab <?php echo $active_tab == 'customize' ? 'nav-tab-active' : ''; ?>">Customize</a>
-
-	<a href="admin.php?page=live-webcams&tab=integration" class="nav-tab <?php echo $active_tab == 'integration' ? 'nav-tab-active' : ''; ?>">Integration</a>
-	<a href="admin.php?page=live-webcams&tab=appearance" class="nav-tab <?php echo $active_tab == 'appearance' ? 'nav-tab-active' : ''; ?>">Appearance</a>
-	<a href="admin.php?page=live-webcams&tab=listings" class="nav-tab <?php echo $active_tab == 'listings' ? 'nav-tab-active' : ''; ?>">Listings</a>
-
-
-	<a href="admin.php?page=live-webcams&tab=group" class="nav-tab <?php echo $active_tab == 'group' ? 'nav-tab-active' : ''; ?>">Chat Modes</a>
-	<a href="admin.php?page=live-webcams&tab=random" class="nav-tab <?php echo $active_tab == 'random' ? 'nav-tab-active' : ''; ?>">Random Chat</a>
-
-	<a href="admin.php?page=live-webcams&tab=performer" class="nav-tab <?php echo $active_tab == 'performer' ? 'nav-tab-active' : ''; ?>">Performer</a>
-	<a href="admin.php?page=live-webcams&tab=record" class="nav-tab <?php echo $active_tab == 'record' ? 'nav-tab-active' : ''; ?>">Account Records</a>
-	<a href="admin.php?page=live-webcams&tab=features" class="nav-tab <?php echo $active_tab == 'features' ? 'nav-tab-active' : ''; ?>">Features</a>
-	<a href="admin.php?page=live-webcams&tab=profile" class="nav-tab <?php echo $active_tab == 'profile' ? 'nav-tab-active' : ''; ?>">Room Profile</a>
-	<a href="admin.php?page=live-webcams&tab=locations" class="nav-tab <?php echo $active_tab == 'locations' ? 'nav-tab-active' : ''; ?>">Locations</a>
-
-	<a href="admin.php?page=live-webcams&tab=categories" class="nav-tab <?php echo $active_tab == 'categories' ? 'nav-tab-active' : ''; ?>">Contest Categories</a>
-
-	<a href="admin.php?page=live-webcams&tab=studio" class="nav-tab <?php echo $active_tab == 'studio' ? 'nav-tab-active' : ''; ?>">Studio</a>
-
-	<a href="admin.php?page=live-webcams&tab=client" class="nav-tab <?php echo $active_tab == 'client' ? 'nav-tab-active' : ''; ?>">Client</a>
-	<a href="admin.php?page=live-webcams&tab=moderator" class="nav-tab <?php echo $active_tab == 'moderator' ? 'nav-tab-active' : ''; ?>">Moderator</a>
-
-	<a href="admin.php?page=live-webcams&tab=geofencing" class="nav-tab <?php echo $active_tab == 'geofencing' ? 'nav-tab-active' : ''; ?>">GeoFencing</a>
-	<a href="admin.php?page=live-webcams&tab=sightengine" class="nav-tab <?php echo $active_tab == 'sightengine' ? 'nav-tab-active' : ''; ?>">SightEngine</a>
-
-
-	<a href="admin.php?page=live-webcams&tab=billing" class="nav-tab <?php echo $active_tab == 'billing' ? 'nav-tab-active' : ''; ?>">Billing Wallets</a>
-
-	<a href="admin.php?page=live-webcams&tab=ppv" class="nav-tab <?php echo $active_tab == 'ppv' ? 'nav-tab-active' : ''; ?>">Pay Per Minute</a>
-	<a href="admin.php?page=live-webcams&tab=messages" class="nav-tab <?php echo $active_tab == 'messages' ? 'nav-tab-active' : ''; ?>">Paid Messages</a>
-	<a href="admin.php?page=live-webcams&tab=tips" class="nav-tab <?php echo $active_tab == 'tips' ? 'nav-tab-active' : ''; ?>">Gifts/Donations &amp; Goals</a>
-	<a href="admin.php?page=live-webcams&tab=payouts" class="nav-tab <?php echo $active_tab == 'payouts' ? 'nav-tab-active' : ''; ?>">Payouts</a>
-
-	<a href="admin.php?page=live-webcams&tab=sms" class="nav-tab <?php echo $active_tab == 'sms' ? 'nav-tab-active' : ''; ?>">SMS</a>
-	<a href="admin.php?page=live-webcams&tab=lovense" class="nav-tab <?php echo $active_tab == 'lovense' ? 'nav-tab-active' : ''; ?>">Lovense</a>
-
-	<a href="admin.php?page=live-webcams&tab=video" class="nav-tab <?php echo $active_tab == 'video' ? 'nav-tab-active' : ''; ?>">Videos Pictures Reviews</a>
-	<a href="admin.php?page=live-webcams&tab=buddypress" class="nav-tab <?php echo $active_tab == 'buddypress' ? 'nav-tab-active' : ''; ?>">BuddyPress / BuddyBoss</a>
-
-	<a href="admin.php?page=live-webcams&tab=translate" class="nav-tab <?php echo $active_tab == 'translate' ? 'nav-tab-active' : ''; ?>">DeepL / Translate</a>
-
-	<a href="admin.php?page=live-webcams&tab=import" class="nav-tab <?php echo $active_tab == 'import' ? 'nav-tab-active' : ''; ?>">Import Settings</a>
-	<a href="admin.php?page=live-webcams&tab=videowhisper" class="nav-tab <?php echo $active_tab == 'videowhisper' ? 'nav-tab-active' : ''; ?>">VideoWhisper</a>
-	<a href="admin.php?page=live-webcams&tab=reset" class="nav-tab <?php echo $active_tab == 'reset' ? 'nav-tab-active' : ''; ?>">Reset</a>
-	<a href="admin.php?page=live-webcams&tab=requirements" class="nav-tab <?php echo $active_tab == 'requirements' ? 'nav-tab-active' : ''; ?>">Requirements & Troubleshooting</a>
-
-	<a href="admin.php?page=live-webcams&tab=support" class="nav-tab <?php echo $active_tab == 'support' ? 'nav-tab-active' : ''; ?>">Support</a>
-
-	<a href="admin.php?page=live-webcams&tab=setup" class="nav-tab <?php echo $active_tab == 'setup' ? 'nav-tab-active' : ''; ?>">Setup</a>
-
-<?php \VWS_Videochat_Host_V1::nav( self::videochatContext(), $active_tab ); ?>
-</nav>
+			<h1><?php esc_html_e( 'Paid Videochat Settings', 'ppv-live-webcams' ); ?></h1>
+			<?php
+			self::renderAdminTabGroups( $active_tab, $options );
+			if ( Site_Setup::TAB === $active_tab ) {
+				Site_Setup::screen( true );
+				echo '</div>';
+				return;
+			}
+			self::renderAdminTabIntro( $active_tab, $options );
+			?>
 
 <form method="post" action="<?php echo wp_nonce_url( sanitize_text_field( $_SERVER['REQUEST_URI'] ) , 'vwsec' ); ?>">
 		<?php
@@ -12128,7 +11906,9 @@ VideoWhisper developers can add additional options, settings to ease up customiz
 			$options['labelsConfig'] = stripslashes( $options['labelsConfig'] );
 
 ?>
-<h3>Webcam Room Listings</h3>
+<?php Site_Setup::listings_panel(); ?>
+<h3><?php esc_html_e( 'Classic room listings', 'ppv-live-webcams' ); ?></h3>
+<p><?php esc_html_e( 'Skins change classic room cards, including the Generic Videochat grid. Advisor and expert cards use their consultation layout and actions.', 'ppv-live-webcams' ); ?></p>
 Customize listings (mainly for [videowhisper_webcams] shortcode). Shortcode can be customized with parameters by editing <a href="post.php?post=<?php echo esc_attr( $options['p_videowhisper_webcams'] ); ?>&action=edit">Webcams page</a>, as <a href="admin.php?page=live-webcams-doc#shortcodes">documented</a>. Room profile filters to show can be <a href="admin.php?page=live-webcams&tab=profile">customized</a>.
 <BR><a href="edit.php?post_type=<?php echo esc_attr( $options['custom_post'] ); ?>">Webcam listings</a> are rooms created by performers: "Quick Edit" to set custom earning ratio, custom cost per minute for private show, featured listings.
 
@@ -12151,7 +11931,7 @@ Customize listings (mainly for [videowhisper_webcams] shortcode). Shortcode can 
 				<option value="1" <?php selected( (string) ( $options['listingSkinDemoMode'] ?? '1' ), '1' ); ?>><?php esc_html_e( 'Enabled', 'ppv-live-webcams' ); ?></option>
 				<option value="0" <?php selected( (string) ( $options['listingSkinDemoMode'] ?? '1' ), '0' ); ?>><?php esc_html_e( 'Disabled', 'ppv-live-webcams' ); ?></option>
 			</select>
-			<br><?php esc_html_e( 'Shows a floating frontend demo widget so visitors can preview listing skins. Changes are browser-local, last 24 hours, and then return to the current site defaults.', 'ppv-live-webcams' ); ?>
+			<br><?php esc_html_e( 'Shows a frontend control so visitors can preview listing skins. Changes are browser-local, last 24 hours, and then return to the current site defaults.', 'ppv-live-webcams' ); ?>
 		</td>
 	</tr>
 	<tr>
@@ -12164,6 +11944,7 @@ Customize listings (mainly for [videowhisper_webcams] shortcode). Shortcode can 
 	</tr>
 </table>
 
+<div class="vwppv-skin-table" role="region" aria-label="<?php esc_attr_e( 'Listing skins', 'ppv-live-webcams' ); ?>" tabindex="0">
 <table class="widefat striped">
 	<thead>
 		<tr>
@@ -12223,6 +12004,7 @@ Customize listings (mainly for [videowhisper_webcams] shortcode). Shortcode can 
 	<?php endforeach; ?>
 	</tbody>
 </table>
+</div>
 
 <h4>Default Listing Layout</h4>
 <select name="layoutDefault" id="layoutDefault">

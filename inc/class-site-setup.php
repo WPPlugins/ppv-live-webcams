@@ -7,6 +7,7 @@ final class Site_Setup {
 
 	const OPTION = 'vw_ppv_site_setup_v1';
 	const PAGE = 'live-webcams-site-setup';
+	const TAB = 'site-setup';
 	const ADVISOR_MODE = 'vw-ppv-psychic-readings';
 	const EXPERT_MODE = 'vw-ppv-live-experts';
 	const DRAFT_META = '_vw_ppv_site_recipe';
@@ -14,7 +15,7 @@ final class Site_Setup {
 	const INSTANT = '_vw_ppv_expert_instant';
 
 	public static function menu() {
-		add_submenu_page( 'live-webcams', __( 'Paid Videochat Site Setup', 'ppv-live-webcams' ), __( 'Site Setup', 'ppv-live-webcams' ), 'manage_options', self::PAGE, array( __CLASS__, 'screen' ) );
+		add_submenu_page( '', __( 'Paid Videochat Site Setup', 'ppv-live-webcams' ), __( 'Site Setup', 'ppv-live-webcams' ), 'manage_options', self::PAGE, array( __CLASS__, 'screen' ) );
 	}
 
 	public static function active_consultation_mode() {
@@ -38,9 +39,47 @@ final class Site_Setup {
 	}
 
 	public static function admin_ui() {
-		if ( isset( $_GET['page'] ) && self::PAGE === $_GET['page'] ) {
+		if ( in_array( $_GET['page'] ?? '', array( self::PAGE, 'live-webcams' ), true ) ) {
 			self::enqueue_ui();
 		}
+	}
+
+	public static function listings_panel() {
+		$state = self::state();
+		$profiles = self::directory_profiles();
+		?>
+		<section class="vwppv-listings-panel" aria-labelledby="vwppv-listings-heading">
+			<h3 id="vwppv-listings-heading"><?php esc_html_e( 'Recipe directories', 'ppv-live-webcams' ); ?></h3>
+			<p><?php esc_html_e( 'Each recipe sets its own directory scope and filters. Add its shortcode to a page or create a directory draft in Site Setup.', 'ppv-live-webcams' ); ?></p>
+			<div class="vwppv-recipe-options">
+				<?php foreach ( $profiles as $key => $profile ) : ?>
+					<div class="vwppv-listing-profile">
+						<h4><?php echo esc_html( $profile['label'] ); ?></h4>
+						<p><?php echo esc_html( $profile['listing'] ); ?></p>
+						<label>
+							<span class="screen-reader-text"><?php
+							/* translators: %s: site recipe name. */
+							echo esc_html( sprintf( __( '%s shortcode', 'ppv-live-webcams' ), $profile['label'] ) );
+							?></span>
+							<textarea class="large-text code" rows="3" readonly><?php echo esc_textarea( $profile['shortcode'] ); ?></textarea>
+						</label>
+						<?php $page_id = absint( $state['drafts'][ $key ] ?? 0 ); ?>
+						<?php if ( $page_id && $key === get_post_meta( $page_id, self::DRAFT_META, true ) && current_user_can( 'edit_post', $page_id ) && ( $edit = get_edit_post_link( $page_id, 'raw' ) ) ) : ?>
+							<a class="button" href="<?php echo esc_url( $edit ); ?>"><?php esc_html_e( 'Edit directory', 'ppv-live-webcams' ); ?></a>
+						<?php else : ?>
+							<a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'live-webcams', 'tab' => self::TAB, 'recipe' => $key ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Open in Site Setup', 'ppv-live-webcams' ); ?></a>
+						<?php endif; ?>
+					</div>
+				<?php endforeach; ?>
+			</div>
+		</section>
+		<?php
+	}
+
+	public static function directory_profiles() {
+		$recipes = self::recipes();
+		unset( $recipes['none'] );
+		return $recipes;
 	}
 
 	private static function mode_for_recipe( $recipe ) {
@@ -88,6 +127,7 @@ final class Site_Setup {
 			'generic_videochat' => array(
 				'label' => __( 'Generic Videochat', 'ppv-live-webcams' ),
 				'description' => __( 'Use a room directory with category and live status filters. Use your existing Chat Modes for broadcasting and private calls.', 'ppv-live-webcams' ),
+				'listing' => __( 'Room grid with category, live status and name filters. Uses your active room skin.', 'ppv-live-webcams' ),
 				'title' => __( 'Live Videochat Rooms', 'ppv-live-webcams' ),
 				'intro' => __( 'Browse rooms and check who is live.', 'ppv-live-webcams' ),
 				'shortcode' => '[videowhisper_webcams id="ppvGenericDirectory" directory="rooms" layout="grid" select_category="1" select_status="1" persistent_off="1"]',
@@ -95,6 +135,7 @@ final class Site_Setup {
 			'psychic_readings' => array(
 				'label' => __( 'Psychic Readings', 'ppv-live-webcams' ),
 				'description' => __( 'List advisors by specialty and availability. Add an advisor room mode with a text waiting area and private voice or text, using the channels enabled on your site.', 'ppv-live-webcams' ),
+				'listing' => __( 'Advisor cards with specialty filters, availability and rates for Talk Now and Chat Now.', 'ppv-live-webcams' ),
 				'title' => __( 'Psychic Advisors', 'ppv-live-webcams' ),
 				'intro' => __( 'Find an advisor by specialty and check their availability.', 'ppv-live-webcams' ),
 				'shortcode' => '[videowhisper_webcams id="ppvAdvisorDirectory" directory="advisors" layout="list" menu="0" select_category="1" select_status="1" select_tags="0" select_filters="0" persistent_off="1"]',
@@ -102,6 +143,7 @@ final class Site_Setup {
 			'live_experts' => array(
 				'label' => __( 'Live Experts', 'ppv-live-webcams' ),
 				'description' => __( 'List experts by area of expertise. Add a booking page to each expert’s room and offer instant voice or text consultations where enabled.', 'ppv-live-webcams' ),
+				'listing' => __( 'Expert cards with an expertise filter, a primary booking action and optional instant consultations.', 'ppv-live-webcams' ),
 				'title' => __( 'Live Experts', 'ppv-live-webcams' ),
 				'intro' => __( 'Browse areas of expertise and choose an expert to book a session.', 'ppv-live-webcams' ),
 				'shortcode' => '[videowhisper_webcams id="ppvExpertDirectory" directory="experts" layout="list" menu="0" select_category="1" select_status="1" select_tags="0" select_filters="0" persistent_off="1"]',
@@ -286,7 +328,7 @@ final class Site_Setup {
 		}
 	}
 
-	public static function screen() {
+	public static function screen( $embedded = false ) {
 		if ( ! self::allowed() ) {
 			wp_die( esc_html( self::denied()->get_error_message() ), '', array( 'response' => 403 ) );
 		}
@@ -295,11 +337,18 @@ final class Site_Setup {
 		$state = self::state();
 		$recipes = self::recipes();
 		$current = $state['recipe'] ?? 'none';
-		$selection = $data['selection']['recipe'] ?? ( 'none' === $current ? 'generic_videochat' : $current );
+		$requested = isset( $_GET['recipe'] ) && is_string( $_GET['recipe'] ) ? sanitize_key( wp_unslash( $_GET['recipe'] ) ) : '';
+		$default = 'none' === $current ? 'generic_videochat' : $current;
+		$selection = $data['selection']['recipe'] ?? ( isset( $recipes[ $requested ]['shortcode'] ) ? $requested : $default );
 		?>
-		<div class="wrap vwppv-setup">
-			<h1><?php esc_html_e( 'Paid Videochat Site Setup', 'ppv-live-webcams' ); ?></h1>
+		<div class="<?php echo $embedded ? 'vwppv-setup' : 'wrap vwppv-setup'; ?>">
+			<?php if ( $embedded ) : ?>
+				<h2><?php esc_html_e( 'Site Setup', 'ppv-live-webcams' ); ?></h2>
+			<?php else : ?>
+				<h1><?php esc_html_e( 'Paid Videochat Site Setup', 'ppv-live-webcams' ); ?></h1>
+			<?php endif; ?>
 			<p><?php esc_html_e( 'Choose a recipe and review its directory and room settings before applying it.', 'ppv-live-webcams' ); ?></p>
+			<p><a href="<?php echo esc_url( admin_url( 'admin.php?page=live-webcams&tab=setup' ) ); ?>"><?php esc_html_e( 'Open the setup checklist', 'ppv-live-webcams' ); ?></a></p>
 			<p><?php
 			/* translators: %s: active site recipe name. */
 			echo esc_html( sprintf( __( 'Active recipe: %s', 'ppv-live-webcams' ), $recipes[ $current ]['label'] ?? $recipes['none']['label'] ) );
@@ -370,6 +419,7 @@ JS
 			}
 		}
 		$links[ __( 'Manage rooms', 'ppv-live-webcams' ) ] = add_query_arg( 'post_type', $options['custom_post'], admin_url( 'edit.php' ) );
+		$links[ __( 'Review listing profiles', 'ppv-live-webcams' ) ] = admin_url( 'admin.php?page=live-webcams&tab=listings' );
 		if ( ! empty( $options['p_videowhisper_webcams_performer'] ) ) {
 			$links[ __( 'Open provider dashboard', 'ppv-live-webcams' ) ] = get_permalink( absint( $options['p_videowhisper_webcams_performer'] ) );
 		}

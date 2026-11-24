@@ -10947,13 +10947,13 @@ HTMLCODE;
 		$options = get_option( 'VWliveWebcamsOptions' );
 		$raw_atts = is_array( $atts ) ? $atts : array();
 		$directory = Site_Setup::directory_variant( $raw_atts['directory'] ?? '', $raw_atts['id'] ?? '' );
+	if ( '0' !== (string) ( $raw_atts['include_css'] ?? '1' ) ) {
+		Site_Setup::enqueue_ui();
+	}
 		if ( $directory ) {
 			$atts = $raw_atts + array( 'menu' => '0', 'select_filters' => '0', 'select_tags' => '0', 'select_order' => '0', 'select_layout' => '0', 'persistent_off' => '1' );
 			$atts['directory'] = $directory;
 			$raw_atts = $atts;
-			if ( '0' !== (string) ( $atts['include_css'] ?? '1' ) ) {
-				Site_Setup::enqueue_ui();
-			}
 		}
 		$explicit_layout = array_key_exists( 'layout', $raw_atts ) && '' !== trim( (string) $raw_atts['layout'] );
 		$explicit_menu = array_key_exists( 'menu', $raw_atts ) && '' !== trim( (string) $raw_atts['menu'] );
@@ -11551,11 +11551,43 @@ body.inverted .videowhisperDemoSkinNotice {
 }
 
 @media (max-width: 700px) {
-	.videowhisperDemoSkinSwitcher {
-		left: 10px;
-		right: 10px;
-		bottom: 10px;
-		max-width: none;
+	.videowhisperWebcams .videowhisperDemoSkinSwitcher {
+		position: static;
+		display: flex;
+		box-sizing: border-box;
+		width: min(100%, 320px);
+		margin-bottom: .75rem;
+	}
+
+	.videowhisperDemoSkinControls {
+		flex-wrap: wrap;
+	}
+
+	.videowhisperWebcams .videowhisperPreview {
+		max-width: 100%;
+	}
+
+	.videowhisperWebcams .videowhisperWebcam.layoutGrid,
+	.videowhisperWebcams .videowhisperWebcam2 {
+		box-sizing: border-box;
+		max-width: 100% !important;
+	}
+
+	.videowhisperWebcams .videowhisperWebcam.layoutGrid .videowhisperWrap,
+	.videowhisperWebcams .videowhisperWebcam2 .videowhisperWrap {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+
+	.videowhisperWebcams .ui.grid.vwppv-listing-footer {
+		margin-inline: 0;
+	}
+
+	.vwppv-listing-footer [data-tooltip]::before,
+	.vwppv-listing-footer [data-tooltip]::after {
+		display: none;
 	}
 }
 
@@ -13139,6 +13171,72 @@ body.inverted .videowhisperWebcam2.skinDirectory .videowhisperRating {
 	color: #eef6fb !important;
 }
 CSS;
+			$listing_css .= str_replace( '%listing%', '#videowhisperListings' . $id, <<<'CSS'
+
+@media (max-width: 700px) {
+	%listing% .videowhisperWebcam.layoutList {
+		grid-template-columns: minmax(0, 30%) minmax(0, 1fr) !important;
+		gap: .35rem .75rem !important;
+		box-sizing: border-box !important;
+		min-height: 0 !important;
+		margin-inline: 0 !important;
+	}
+
+	%listing% .videowhisperWebcam.layoutList > :not(.videowhisperPreviewLink) {
+		grid-column: 2 !important;
+		grid-row: auto !important;
+		min-width: 0 !important;
+		max-width: 100% !important;
+	}
+
+	%listing% .videowhisperWebcam.layoutList .videowhisperPreviewLink {
+		grid-column: 1 !important;
+		grid-row: 1 / span 5 !important;
+		width: 100% !important;
+		height: auto !important;
+		aspect-ratio: 4 / 3;
+	}
+
+	%listing% .videowhisperWebcam.layoutList :is(.videowhisperPreview, .videowhisperPreview2, .videowhisperSnap2) {
+		width: 100% !important;
+		height: 100% !important;
+		object-fit: cover;
+	}
+
+	%listing% .videowhisperWebcam.layoutList :is(.videowhisperTitle, .videowhisperTime, .videowhisperCPM, .videowhisperGroupMode) {
+		justify-self: start !important;
+		text-align: left !important;
+		white-space: normal !important;
+		overflow-wrap: anywhere;
+	}
+
+	%listing% .videowhisperWebcam.layoutList .videowhisperEnterDropdown {
+		justify-self: start !important;
+	}
+
+	%listing% .videowhisperWebcam.layoutList :is(.videowhisperButtonChat, .videowhisperButtonCall, .videowhisperButtonMessage) {
+		position: static !important;
+		inset: auto !important;
+		align-self: start;
+		justify-self: start;
+	}
+
+	%listing% .videowhisperWebcam.layoutList .videowhisperReadingActions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: .35rem;
+		overflow-wrap: anywhere;
+	}
+
+	%listing% .videowhisperWebcam.layoutList .videowhisperEnterDropdown-content {
+		left: 0 !important;
+		right: auto !important;
+		min-width: 0 !important;
+		width: min(180px, 50vw) !important;
+	}
+}
+CSS
+			);
 			echo '<style id="videowhisperListingsStyle' . esc_attr( $id ) . '">' . $listing_css . '</style>';
 		}
 
@@ -13158,13 +13256,15 @@ CSS;
     grid-area: content;
     position: relative;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
   }
 
 .vwRoomsWrapper {
 	position: relative;
     display: grid;
     grid-gap: 4px;
-    grid-template-columns: 120px  auto;
+    grid-template-columns: 120px minmax(0, 1fr);
     grid-template-areas: "sidebar content";
     color: #444;
   }
@@ -13172,6 +13272,21 @@ CSS;
   .ui .title { height: auto !important; background-color: inherit !important}
   .ui .content {margin: 0 !important; }
   .vwRoomsSidebar .menu { max-width: 120px !important;}
+
+  @media (max-width: 700px) {
+    .vwRoomsWrapper {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "sidebar" "content";
+    }
+
+    .vwRoomsSidebar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      gap: .25rem .75rem;
+      min-width: 0;
+    }
+  }
 
 	.videowhisperFilterInput.ui.input > input,
 	.videowhisperFilterInput.ui.labeled.input > input {
@@ -14833,7 +14948,7 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 
 			echo '<div class="ui clearing divider hidden tiny"></div>';
 			
-			echo '<div class="ui' . esc_attr( $options['interfaceClass'] ) . ' equal width grid">';
+			echo '<div class="ui ' . esc_attr( $options['interfaceClass'] ) . ' equal width grid vwppv-listing-footer">';
 
 			// pagination
 			if ( $selectPage ) {
@@ -14857,13 +14972,13 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 				echo '
 <div class="right floated column">
 <div class="ui icon buttons right floated">
-	<a class="ui button ' . ( $layout == 'grid' ? 'active' : '' ) . '" data-tooltip="' . __( 'Grid', 'ppv-live-webcams' ) . '"  href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLlay ) . '&layout=grid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading grid layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
+	<a class="ui button ' . ( $layout == 'grid' ? 'active' : '' ) . '" aria-label="' . esc_attr__( 'Grid', 'ppv-live-webcams' ) . '" data-tooltip="' . esc_attr__( 'Grid', 'ppv-live-webcams' ) . '"  href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLlay ) . '&layout=grid\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading grid layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
     <i class="th icon"></i>
   </a>
-	<a class="ui button ' . ( $layout == 'list' ? 'active' : '' ) . '" data-tooltip="' . __( 'Full Row List', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLlay ) . '&layout=list\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading list layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
+	<a class="ui button ' . ( $layout == 'list' ? 'active' : '' ) . '" aria-label="' . esc_attr__( 'Full Row List', 'ppv-live-webcams' ) . '" data-tooltip="' . esc_attr__( 'Full Row List', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLlay ) . '&layout=list\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading list layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
     <i class="th list icon"></i>
   </a>
- <a class="ui button ' . ( $layout == 'horizontal' ? 'active' : '' ) . '" data-tooltip="' . __( 'Horizontal Slider', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLlay ) . '&layout=horizontal\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading horizontal slider layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
+ <a class="ui button ' . ( $layout == 'horizontal' ? 'active' : '' ) . '" aria-label="' . esc_attr__( 'Horizontal Slider', 'ppv-live-webcams' ) . '" data-tooltip="' . esc_attr__( 'Horizontal Slider', 'ppv-live-webcams' ) . '" href="javascript:void(0);" onclick="aurl' . esc_attr( $id ) . '=\'' . self::listing_js_url_fragment( $ajaxURLlay ) . '&layout=horizontal\'; loadWebcams' . esc_attr( $id ) . '(\'<div class=\\\'ui active inline text large loader\\\'>' . esc_js( __( 'Loading horizontal slider layout...', 'ppv-live-webcams' ) ) . '</div>\'); return false;">
     <i class="alternate arrows horizontal icon"></i>
   </a>
 </div>
