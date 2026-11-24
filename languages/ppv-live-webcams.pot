@@ -2,47 +2,47 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 8.1.3\n"
+"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 8.1.4\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ppv-live-webcams\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-24T17:43:18+00:00\n"
+"POT-Creation-Date: 2026-11-24T20:31:52+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ppv-live-webcams\n"
 
 #. Plugin Name of the plugin
-#: ppv-live-webcams.php
+#: ppv-live-webcams.php:3
 msgid "Paid Videochat Turnkey Site - HTML5 PPV Live Webcams"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: ppv-live-webcams.php
+#: ppv-live-webcams.php:4
 msgid "https://paidvideochat.com"
 msgstr ""
 
 #. Description of the plugin
-#: ppv-live-webcams.php
+#: ppv-live-webcams.php:5
 msgid "<strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>"
 msgstr ""
 
 #. Author of the plugin
-#: ppv-live-webcams.php
+#: ppv-live-webcams.php:7
 msgid "VideoWhisper.com"
 msgstr ""
 
 #. Author URI of the plugin
-#: ppv-live-webcams.php
+#: ppv-live-webcams.php:8
 msgid "https://videowhisper.com/"
 msgstr ""
 
 #: inc/buddypress.php:20
 #: inc/h5videochat.php:4274
 #: inc/options.php:13402
-#: ppv-live-webcams.php:965
+#: ppv-live-webcams.php:966
 msgid "Webcams"
 msgstr ""
 
@@ -110,6 +110,7 @@ msgid "Busy"
 msgstr ""
 
 #: inc/class-advisor-requests.php:127
+#: inc/class-creator-live.php:163
 #: inc/shortcodes.php:13431
 #: inc/shortcodes.php:13713
 msgid "Offline"
@@ -334,13 +335,85 @@ msgstr ""
 msgid "%1$s requested %2$s"
 msgstr ""
 
+#. translators: %s: WordPress site time zone.
+#: inc/class-creator-live.php:94
+#, php-format
+msgid "Times shown in %s."
+msgstr ""
+
+#: inc/class-creator-live.php:153
+msgid "This creator room is unavailable."
+msgstr ""
+
+#: inc/class-creator-live.php:161
+msgid "In a private session"
+msgstr ""
+
+#: inc/class-creator-live.php:162
+msgid "Live now"
+msgstr ""
+
+#: inc/class-creator-live.php:171
+msgid "Creator live room"
+msgstr ""
+
+#: inc/class-creator-live.php:181
+msgid "Join live room"
+msgstr ""
+
+#: inc/class-creator-live.php:186
+msgid "Follow to save this creator to your account. Following does not send email alerts."
+msgstr ""
+
+#: inc/class-creator-live.php:190
+msgid "Sign in to follow"
+msgstr ""
+
+#: inc/class-creator-live.php:199
+msgid "Weekly live schedule"
+msgstr ""
+
+#: inc/class-creator-live.php:215
+msgid "Unfollow creator"
+msgstr ""
+
+#: inc/class-creator-live.php:215
+msgid "Follow creator"
+msgstr ""
+
+#: inc/class-creator-live.php:221
+msgid "Use the follow button to make this change."
+msgstr ""
+
+#: inc/class-creator-live.php:236
+msgid "Reload the creator page before changing your follow preference."
+msgstr ""
+
+#: inc/class-creator-live.php:241
+msgid "This creator is unavailable to follow."
+msgstr ""
+
+#: inc/class-creator-live.php:249
+msgid "Your follow preference could not be saved. Reload and try again."
+msgstr ""
+
+#: inc/class-creator-live.php:259
+#: inc/class-creator-live.php:267
+#: inc/class-creator-live.php:279
+msgid "Live creator follow preference"
+msgstr ""
+
+#: inc/class-creator-live.php:281
+msgid "Followed room and creator IDs"
+msgstr ""
+
 #: inc/class-site-setup.php:18
-#: inc/class-site-setup.php:348
+#: inc/class-site-setup.php:391
 msgid "Paid Videochat Site Setup"
 msgstr ""
 
 #: inc/class-site-setup.php:18
-#: inc/class-site-setup.php:346
+#: inc/class-site-setup.php:389
 #: inc/options.php:988
 msgid "Site Setup"
 msgstr ""
@@ -350,7 +423,7 @@ msgid "Recipe directories"
 msgstr ""
 
 #: inc/class-site-setup.php:53
-msgid "Each recipe sets its own directory scope and filters. Add its shortcode to a page or create a directory draft in Site Setup."
+msgid "Copy a recipe shortcode or create its page in Site Setup. Single-Creator Live Site shows the selected room and its schedule."
 msgstr ""
 
 #. translators: %s: site recipe name.
@@ -360,7 +433,12 @@ msgid "%s shortcode"
 msgstr ""
 
 #: inc/class-site-setup.php:68
-#: inc/class-site-setup.php:414
+#: inc/class-site-setup.php:497
+msgid "Edit creator landing page"
+msgstr ""
+
+#: inc/class-site-setup.php:68
+#: inc/class-site-setup.php:497
 msgid "Edit directory"
 msgstr ""
 
@@ -445,172 +523,245 @@ msgid "Browse areas of expertise and choose an expert to book a session."
 msgstr ""
 
 #: inc/class-site-setup.php:152
-msgid "No active recipe"
+msgid "Single-Creator Live Site"
 msgstr ""
 
 #: inc/class-site-setup.php:153
+msgid "Feature one public room on a branded landing page with live status, a weekly schedule and a follow action for offline visitors."
+msgstr ""
+
+#: inc/class-site-setup.php:154
+msgid "One creator landing page with room status, weekly start times and an optional account follow."
+msgstr ""
+
+#: inc/class-site-setup.php:158
+msgid "No active recipe"
+msgstr ""
+
+#: inc/class-site-setup.php:159
 msgid "Remove the recipe selection from Site Setup and Go Live. Keep previously created pages, specialties and room settings."
 msgstr ""
 
-#: inc/class-site-setup.php:160
+#: inc/class-site-setup.php:166
 msgid "Tarot"
 msgstr ""
 
-#: inc/class-site-setup.php:161
+#: inc/class-site-setup.php:167
 msgid "Astrology"
 msgstr ""
 
-#: inc/class-site-setup.php:162
+#: inc/class-site-setup.php:168
 msgid "Numerology"
 msgstr ""
 
-#: inc/class-site-setup.php:163
+#: inc/class-site-setup.php:169
 msgid "Mediumship"
 msgstr ""
 
-#: inc/class-site-setup.php:190
+#: inc/class-site-setup.php:201
+msgid "The creator landing page is missing, in the trash, or uses the same slug. Review Pages or apply without a landing draft."
+msgstr ""
+
+#: inc/class-site-setup.php:203
 msgid "A directory page is missing, in the trash, or uses the same slug. Review Pages or apply the recipe without a directory draft."
 msgstr ""
 
-#: inc/class-site-setup.php:201
+#: inc/class-site-setup.php:215
+msgid "Select a published public room with one approved creator."
+msgstr ""
+
+#: inc/class-site-setup.php:218
+msgid "Enter at least one valid weekly start time."
+msgstr ""
+
+#: inc/class-site-setup.php:225
 msgid "A custom Chat Mode already uses this recipe key. Review Chat Modes before applying the recipe."
 msgstr ""
 
-#: inc/class-site-setup.php:234
+#: inc/class-site-setup.php:259
 msgid "You do not have permission to apply this setup."
 msgstr ""
 
-#: inc/class-site-setup.php:238
+#: inc/class-site-setup.php:263
 msgid "This review has expired or the setup has changed. Preview the recipe again."
 msgstr ""
 
-#: inc/class-site-setup.php:242
+#: inc/class-site-setup.php:267
 msgid "Site Setup did not finish. Review the saved drafts or specialties, then preview again to resume."
 msgstr ""
 
-#: inc/class-site-setup.php:282
+#: inc/class-site-setup.php:314
 msgid "Another Site Setup is in progress. Preview again when it finishes."
 msgstr ""
 
-#: inc/class-site-setup.php:350
-msgid "Choose a recipe and review its directory and room settings before applying it."
+#. translators: %s: creator's public room name.
+#: inc/class-site-setup.php:349
+#, php-format
+msgid "%s Live"
 msgstr ""
 
-#: inc/class-site-setup.php:351
+#: inc/class-site-setup.php:393
+msgid "Choose a recipe and review its page and room settings before applying it."
+msgstr ""
+
+#: inc/class-site-setup.php:394
 msgid "Open the setup checklist"
 msgstr ""
 
 #. translators: %s: active site recipe name.
-#: inc/class-site-setup.php:354
+#: inc/class-site-setup.php:397
 #, php-format
 msgid "Active recipe: %s"
 msgstr ""
 
-#: inc/class-site-setup.php:359
+#: inc/class-site-setup.php:402
 msgid "Site setup saved."
 msgstr ""
 
-#: inc/class-site-setup.php:367
+#: inc/class-site-setup.php:410
 msgid "Site recipe"
 msgstr ""
 
-#: inc/class-site-setup.php:375
+#: inc/class-site-setup.php:418
 msgid "Create a directory page as a draft."
 msgstr ""
 
-#: inc/class-site-setup.php:376
+#: inc/class-site-setup.php:420
 msgid "Add starter specialties for Psychic Readings."
 msgstr ""
 
-#: inc/class-site-setup.php:378
+#: inc/class-site-setup.php:422
 msgid "Preview setup"
 msgstr ""
 
-#: inc/class-site-setup.php:416
-msgid "View directory"
+#: inc/class-site-setup.php:461
+msgid "Creator room and schedule"
 msgstr ""
 
-#: inc/class-site-setup.php:418
-msgid "Preview directory"
+#: inc/class-site-setup.php:462
+msgid "Public creator room"
 msgstr ""
 
-#: inc/class-site-setup.php:421
+#: inc/class-site-setup.php:464
+msgid "Choose a room"
+msgstr ""
+
+#: inc/class-site-setup.php:471
+#: inc/class-site-setup.php:504
 msgid "Manage rooms"
 msgstr ""
 
-#: inc/class-site-setup.php:422
+#. translators: %s: WordPress site time zone.
+#: inc/class-site-setup.php:474
+#, php-format
+msgid "Enter weekly start times in %s. Leave days without broadcasts blank."
+msgstr ""
+
+#: inc/class-site-setup.php:483
+msgid "Create a creator landing page as a draft."
+msgstr ""
+
+#: inc/class-site-setup.php:499
+msgid "View landing page"
+msgstr ""
+
+#: inc/class-site-setup.php:499
+msgid "View directory"
+msgstr ""
+
+#: inc/class-site-setup.php:501
+msgid "Preview landing page"
+msgstr ""
+
+#: inc/class-site-setup.php:501
+msgid "Preview directory"
+msgstr ""
+
+#: inc/class-site-setup.php:505
 msgid "Review listing profiles"
 msgstr ""
 
-#: inc/class-site-setup.php:424
+#: inc/class-site-setup.php:507
 msgid "Open provider dashboard"
 msgstr ""
 
-#: inc/class-site-setup.php:427
+#: inc/class-site-setup.php:510
 msgid "Review chat modes"
 msgstr ""
 
-#: inc/class-site-setup.php:429
+#: inc/class-site-setup.php:512
 msgid "Review call rates"
 msgstr ""
 
-#: inc/class-site-setup.php:432
+#: inc/class-site-setup.php:515
 msgid "Continue setup"
 msgstr ""
 
-#: inc/class-site-setup.php:434
+#: inc/class-site-setup.php:517
 msgid "Choose a published booking page in each expert room. Enable instant consultations for rooms that offer them."
 msgstr ""
 
-#: inc/class-site-setup.php:436
+#: inc/class-site-setup.php:519
 msgid "Have an approved advisor select Psychic Readings in Go Live and test both enabled call actions before publishing."
 msgstr ""
 
-#: inc/class-site-setup.php:438
+#: inc/class-site-setup.php:521
+msgid "Add a featured image and room description. Review the landing page, then publish it and choose it as your home page if desired. To test a paid private request, use HTML5 Videochat and set up the wallet and rates. The Free app uses the Simple layout."
+msgstr ""
+
+#: inc/class-site-setup.php:523
 msgid "Go live from one room and open the directory as a visitor to verify the first join."
 msgstr ""
 
-#: inc/class-site-setup.php:453
+#: inc/class-site-setup.php:538
 msgid "Review setup"
 msgstr ""
 
+#: inc/class-site-setup.php:544
+msgid "Keep the existing creator landing page and its edits."
+msgstr ""
+
+#: inc/class-site-setup.php:544
+msgid "Create an unpublished creator landing page."
+msgstr ""
+
 #. translators: %s: existing directory page title.
-#: inc/class-site-setup.php:459
+#: inc/class-site-setup.php:550
 #, php-format
 msgid "Keep existing directory: %s"
 msgstr ""
 
 #. translators: %s: proposed directory draft title.
-#: inc/class-site-setup.php:462
+#: inc/class-site-setup.php:553
 #, php-format
 msgid "Create directory draft: %s"
 msgstr ""
 
-#: inc/class-site-setup.php:466
+#: inc/class-site-setup.php:557
 msgid "Apply without creating a directory page."
 msgstr ""
 
 #. translators: %s: existing specialty category name.
-#: inc/class-site-setup.php:474
+#: inc/class-site-setup.php:565
 #, php-format
 msgid "Keep existing specialty: %s"
 msgstr ""
 
 #. translators: %s: proposed specialty category name.
-#: inc/class-site-setup.php:477
+#: inc/class-site-setup.php:568
 #, php-format
 msgid "Add specialty: %s"
 msgstr ""
 
-#: inc/class-site-setup.php:484
+#: inc/class-site-setup.php:575
 msgid "Have approved advisors select Psychic Readings in Go Live and assign specialties to their rooms. Review enabled call channels, rates and the wallet in Pay Per Minute settings."
 msgstr ""
 
-#: inc/class-site-setup.php:486
+#: inc/class-site-setup.php:577
 msgid "Have approved experts select Live Experts in Go Live and assign a room category for their expertise. Edit each room to select its booking page and choose whether to enable instant consultations."
 msgstr ""
 
-#: inc/class-site-setup.php:497
+#: inc/class-site-setup.php:594
 msgid "Apply reviewed setup"
 msgstr ""
 
@@ -883,7 +1034,7 @@ msgstr ""
 #: inc/h5videochat.php:257
 #: inc/options.php:13405
 #: inc/options.php:15768
-#: ppv-live-webcams.php:319
+#: ppv-live-webcams.php:320
 msgid "Performer Dashboard"
 msgstr ""
 
@@ -1009,7 +1160,7 @@ msgstr ""
 #: inc/shortcodes.php:14731
 #: inc/shortcodes.php:16083
 #: inc/shortcodes.php:16246
-#: ppv-live-webcams.php:1240
+#: ppv-live-webcams.php:1241
 msgid "Login"
 msgstr ""
 
@@ -1029,7 +1180,7 @@ msgstr ""
 #: inc/shortcodes.php:9845
 #: inc/shortcodes.php:16083
 #: inc/shortcodes.php:16246
-#: ppv-live-webcams.php:1240
+#: ppv-live-webcams.php:1241
 msgid "Register"
 msgstr ""
 
@@ -1086,7 +1237,7 @@ msgstr ""
 #: inc/h5videochat.php:1221
 #: inc/h5videochat.php:4271
 #: inc/h5videochat.php:4828
-#: ppv-live-webcams.php:2645
+#: ppv-live-webcams.php:2646
 msgid "You are banned from accessing this room!"
 msgstr ""
 
@@ -1196,7 +1347,7 @@ msgstr ""
 #: inc/h5videochat.php:1793
 #: inc/h5videochat.php:4267
 #: inc/shortcodes.php:8713
-#: ppv-live-webcams.php:1234
+#: ppv-live-webcams.php:1235
 msgid "Wallet"
 msgstr ""
 
@@ -1432,7 +1583,7 @@ msgstr ""
 #: inc/shortcodes.php:6296
 #: inc/shortcodes.php:6364
 #: inc/shortcodes.php:8464
-#: ppv-live-webcams.php:904
+#: ppv-live-webcams.php:905
 msgid "Default"
 msgstr ""
 
@@ -1471,7 +1622,7 @@ msgstr ""
 
 #: inc/h5videochat.php:1872
 #: inc/shortcodes.php:13454
-#: ppv-live-webcams.php:303
+#: ppv-live-webcams.php:304
 msgid "Not Available"
 msgstr ""
 
@@ -1775,7 +1926,7 @@ msgstr ""
 #: inc/streams.php:1344
 #: inc/streams.php:1406
 #: inc/streams.php:1432
-#: ppv-live-webcams.php:6383
+#: ppv-live-webcams.php:6384
 msgid "LIVE"
 msgstr ""
 
@@ -1940,12 +2091,12 @@ msgid "Cumulated gifts (including previous goals)"
 msgstr ""
 
 #: inc/h5videochat.php:3486
-#: ppv-live-webcams.php:4572
+#: ppv-live-webcams.php:4573
 msgid "Goal"
 msgstr ""
 
 #: inc/h5videochat.php:3487
-#: ppv-live-webcams.php:4573
+#: ppv-live-webcams.php:4574
 msgid "Default. No custom goals setup."
 msgstr ""
 
@@ -2055,8 +2206,8 @@ msgstr ""
 #: inc/h5videochat.php:4211
 #: inc/h5videochat.php:4488
 #: inc/h5videochat.php:4534
-#: ppv-live-webcams.php:2555
-#: ppv-live-webcams.php:2560
+#: ppv-live-webcams.php:2556
+#: ppv-live-webcams.php:2561
 msgid "Invalid session. Reload the page and try again."
 msgstr ""
 
@@ -2070,17 +2221,17 @@ msgstr ""
 
 #: inc/h5videochat.php:4260
 #: inc/shortcodes.php:16117
-#: ppv-live-webcams.php:2701
+#: ppv-live-webcams.php:2702
 msgid "Free chat daily visitor time limit reached: Register and login for more chat time today!"
 msgstr ""
 
 #: inc/h5videochat.php:4261
-#: ppv-live-webcams.php:2668
+#: ppv-live-webcams.php:2669
 msgid "Only registered and logged in users can access paid sessions."
 msgstr ""
 
 #: inc/h5videochat.php:4266
-#: ppv-live-webcams.php:2663
+#: ppv-live-webcams.php:2664
 msgid "Not enough funds left for client to continue group chat session."
 msgstr ""
 
@@ -2171,10 +2322,10 @@ msgstr ""
 #: inc/h5videochat.php:4844
 #: inc/h5videochat.php:4850
 #: inc/h5videochat.php:6755
-#: ppv-live-webcams.php:2029
-#: ppv-live-webcams.php:2049
-#: ppv-live-webcams.php:2104
-#: ppv-live-webcams.php:2125
+#: ppv-live-webcams.php:2030
+#: ppv-live-webcams.php:2050
+#: ppv-live-webcams.php:2105
+#: ppv-live-webcams.php:2126
 msgid "This private call action is not available to your session."
 msgstr ""
 
@@ -2447,12 +2598,12 @@ msgid "Only users can tip!"
 msgstr ""
 
 #: inc/h5videochat.php:6446
-#: ppv-live-webcams.php:2804
+#: ppv-live-webcams.php:2805
 msgid "Moderators can not tip!"
 msgstr ""
 
 #: inc/h5videochat.php:6448
-#: ppv-live-webcams.php:2807
+#: ppv-live-webcams.php:2808
 msgid "Your role is not allowed to donate!"
 msgstr ""
 
@@ -2768,7 +2919,7 @@ msgstr ""
 #: inc/videochat-host.php:27
 #: inc/webcamapp.php:994
 #: inc/webcamapp.php:1001
-#: ppv-live-webcams.php:1425
+#: ppv-live-webcams.php:1426
 msgid "No"
 msgstr ""
 
@@ -3305,7 +3456,7 @@ msgstr ""
 #: inc/options.php:11990
 #: inc/shortcodes.php:8457
 #: inc/shortcodes.php:14679
-#: ppv-live-webcams.php:1350
+#: ppv-live-webcams.php:1351
 msgid "Featured"
 msgstr ""
 
@@ -3602,8 +3753,8 @@ msgid "Verification"
 msgstr ""
 
 #: inc/options.php:15338
-#: ppv-live-webcams.php:1351
-#: ppv-live-webcams.php:1468
+#: ppv-live-webcams.php:1352
+#: ppv-live-webcams.php:1469
 msgid "Suspended"
 msgstr ""
 
@@ -3612,7 +3763,7 @@ msgstr ""
 #: inc/videochat-host.php:26
 #: inc/webcamapp.php:993
 #: inc/webcamapp.php:1000
-#: ppv-live-webcams.php:1425
+#: ppv-live-webcams.php:1426
 msgid "Yes"
 msgstr ""
 
@@ -3624,7 +3775,7 @@ msgstr ""
 #: inc/options.php:15339
 #: inc/options.php:15340
 #: inc/options.php:15475
-#: ppv-live-webcams.php:6387
+#: ppv-live-webcams.php:6388
 msgid "Never"
 msgstr ""
 
@@ -4358,7 +4509,7 @@ msgstr ""
 
 #: inc/shortcodes.php:807
 #: inc/shortcodes.php:819
-#: ppv-live-webcams.php:6453
+#: ppv-live-webcams.php:6454
 msgid "Settings"
 msgstr ""
 
@@ -4407,7 +4558,7 @@ msgid "Add external streams to room (re-stream), from RTSP IP cameras or similar
 msgstr ""
 
 #: inc/shortcodes.php:1293
-#: ppv-live-webcams.php:2801
+#: ppv-live-webcams.php:2802
 msgid "Invalid request."
 msgstr ""
 
@@ -5087,9 +5238,9 @@ msgstr ""
 
 #: inc/shortcodes.php:4354
 #: inc/shortcodes.php:4356
-#: ppv-live-webcams.php:227
-#: ppv-live-webcams.php:284
-#: ppv-live-webcams.php:979
+#: ppv-live-webcams.php:228
+#: ppv-live-webcams.php:285
+#: ppv-live-webcams.php:980
 msgid "Rooms"
 msgstr ""
 
@@ -5502,7 +5653,7 @@ msgstr ""
 
 #: inc/shortcodes.php:6066
 #: inc/shortcodes.php:8535
-#: ppv-live-webcams.php:319
+#: ppv-live-webcams.php:320
 msgid "Go Live"
 msgstr ""
 
@@ -5617,7 +5768,7 @@ msgstr ""
 #: inc/shortcodes.php:6271
 #: inc/shortcodes.php:6659
 #: inc/shortcodes.php:8538
-#: ppv-live-webcams.php:1398
+#: ppv-live-webcams.php:1399
 msgid "Setup"
 msgstr ""
 
@@ -6093,7 +6244,7 @@ msgstr ""
 
 #: inc/shortcodes.php:8340
 #: inc/shortcodes.php:8341
-#: ppv-live-webcams.php:1397
+#: ppv-live-webcams.php:1398
 msgid "Reports"
 msgstr ""
 
@@ -6549,7 +6700,7 @@ msgid "Your role(s)"
 msgstr ""
 
 #: inc/shortcodes.php:9700
-#: ppv-live-webcams.php:4405
+#: ppv-live-webcams.php:4406
 msgid "Role"
 msgstr ""
 
@@ -7093,7 +7244,7 @@ msgid "Can't load application: Missing room name!"
 msgstr ""
 
 #: inc/shortcodes.php:15342
-#: ppv-live-webcams.php:3421
+#: ppv-live-webcams.php:3422
 msgid "Webcam post not found!"
 msgstr ""
 
@@ -7156,7 +7307,7 @@ msgid "Warning: WebRTC will play directly where possible, depending on settings 
 msgstr ""
 
 #: inc/shortcodes.php:15586
-#: ppv-live-webcams.php:333
+#: ppv-live-webcams.php:334
 msgid "Room Page"
 msgstr ""
 
@@ -7240,12 +7391,12 @@ msgid "Only registered and logged in users can access rooms in paid mode. Requir
 msgstr ""
 
 #: inc/shortcodes.php:16110
-#: ppv-live-webcams.php:2695
+#: ppv-live-webcams.php:2696
 msgid "Free chat daily time limit reached: You can only access paid group rooms today."
 msgstr ""
 
 #: inc/shortcodes.php:16111
-#: ppv-live-webcams.php:2696
+#: ppv-live-webcams.php:2697
 msgid "Free chat daily time limit reached. You get unlimited free chat time if you add a minimum balance."
 msgstr ""
 
@@ -7629,15 +7780,15 @@ msgid "Show setting names"
 msgstr ""
 
 #: inc/streams.php:152
-#: ppv-live-webcams.php:2625
-#: ppv-live-webcams.php:5991
-#: ppv-live-webcams.php:6174
+#: ppv-live-webcams.php:2626
+#: ppv-live-webcams.php:5992
+#: ppv-live-webcams.php:6175
 msgid "This room was suspended."
 msgstr ""
 
 #. translators: %s: banned word found in the room name
 #: inc/streams.php:157
-#: ppv-live-webcams.php:6179
+#: ppv-live-webcams.php:6180
 #, php-format
 msgid "Room name banned (%s)!"
 msgstr ""
@@ -8211,449 +8362,449 @@ msgstr ""
 msgid "Legacy alias [videowhisper_webcam_app] is only used when no other plugin already registered that shortcode."
 msgstr ""
 
-#: ppv-live-webcams.php:214
-#: ppv-live-webcams.php:280
+#: ppv-live-webcams.php:215
+#: ppv-live-webcams.php:281
 msgid "Connect"
 msgstr ""
 
-#: ppv-live-webcams.php:242
-#: ppv-live-webcams.php:288
+#: ppv-live-webcams.php:243
+#: ppv-live-webcams.php:289
 msgid "Video Questions"
 msgstr ""
 
-#: ppv-live-webcams.php:316
+#: ppv-live-webcams.php:317
 msgid "My Conversations"
 msgstr ""
 
-#: ppv-live-webcams.php:337
+#: ppv-live-webcams.php:338
 msgid "My Video Messages"
 msgstr ""
 
-#: ppv-live-webcams.php:340
+#: ppv-live-webcams.php:341
 msgid "Error: Selected webcam room was not found!"
 msgstr ""
 
-#: ppv-live-webcams.php:379
+#: ppv-live-webcams.php:380
 msgid "Login to send questions!"
 msgstr ""
 
-#: ppv-live-webcams.php:408
+#: ppv-live-webcams.php:409
 msgid "User does not have rooms with questions open."
 msgstr ""
 
-#: ppv-live-webcams.php:902
+#: ppv-live-webcams.php:903
 msgid "Videochat Template"
 msgstr ""
 
-#: ppv-live-webcams.php:905
+#: ppv-live-webcams.php:906
 msgid "Full Page (App)"
 msgstr ""
 
-#: ppv-live-webcams.php:906
+#: ppv-live-webcams.php:907
 msgid "Minimal with Theme Header & Footer"
 msgstr ""
 
 #. translators: %s: link to the HTML5 Videochat App settings
-#: ppv-live-webcams.php:910
+#: ppv-live-webcams.php:911
 #, php-format
 msgid "Use content Update button to save changes. Full page app template is recommended for %s."
 msgstr ""
 
 #. translators: %s: link to the HTML5 Videochat App settings
-#: ppv-live-webcams.php:910
+#: ppv-live-webcams.php:911
 msgid "HTML5 Videochat App"
 msgstr ""
 
-#: ppv-live-webcams.php:963
+#: ppv-live-webcams.php:964
 msgctxt "Post Type General Name"
 msgid "Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:964
+#: ppv-live-webcams.php:965
 msgctxt "Post Type Singular Name"
 msgid "Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:966
+#: ppv-live-webcams.php:967
 msgid "Parent Webcam:"
 msgstr ""
 
-#: ppv-live-webcams.php:967
+#: ppv-live-webcams.php:968
 msgid "All Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:968
+#: ppv-live-webcams.php:969
 msgid "View Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:969
+#: ppv-live-webcams.php:970
 msgid "Add New Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:970
+#: ppv-live-webcams.php:971
 msgid "New Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:971
+#: ppv-live-webcams.php:972
 msgid "Edit Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:972
+#: ppv-live-webcams.php:973
 msgid "Update Webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:973
+#: ppv-live-webcams.php:974
 msgid "Search Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:974
+#: ppv-live-webcams.php:975
 msgid "No webcams found"
 msgstr ""
 
-#: ppv-live-webcams.php:975
+#: ppv-live-webcams.php:976
 msgid "No webcams found in Trash"
 msgstr ""
 
-#: ppv-live-webcams.php:978
+#: ppv-live-webcams.php:979
 msgid "New room created"
 msgstr ""
 
 #. translators: %1$s: user name, %2$s: room link
-#: ppv-live-webcams.php:981
+#: ppv-live-webcams.php:982
 #, php-format
 msgid "%1$s created a new <a href=\"%2$s\">room</a>"
 msgstr ""
 
 #. translators: %1$s: user name, %2$s: room link, %3$s: site name
-#: ppv-live-webcams.php:983
+#: ppv-live-webcams.php:984
 #, php-format
 msgid "%1$s created a new <a href=\"%2$s\">room</a>, on the site %3$s"
 msgstr ""
 
-#: ppv-live-webcams.php:992
+#: ppv-live-webcams.php:993
 msgid "webcam"
 msgstr ""
 
-#: ppv-live-webcams.php:993
+#: ppv-live-webcams.php:994
 msgid "Live Webcams"
 msgstr ""
 
-#: ppv-live-webcams.php:1104
+#: ppv-live-webcams.php:1105
 msgid "Access Forbidden!"
 msgstr ""
 
-#: ppv-live-webcams.php:1153
+#: ppv-live-webcams.php:1154
 msgid "This content is not available in your location!"
 msgstr ""
 
-#: ppv-live-webcams.php:1155
+#: ppv-live-webcams.php:1156
 msgid "This content is restricted for your location but you can access as performer."
 msgstr ""
 
-#: ppv-live-webcams.php:1234
+#: ppv-live-webcams.php:1235
 msgid "This is a paid room. A minimum balance required to access."
 msgstr ""
 
-#: ppv-live-webcams.php:1240
+#: ppv-live-webcams.php:1241
 msgid "This is a paid room. Login is required to access a paid room."
 msgstr ""
 
-#: ppv-live-webcams.php:1343
+#: ppv-live-webcams.php:1344
 msgid "Snapshot"
 msgstr ""
 
-#: ppv-live-webcams.php:1344
+#: ppv-live-webcams.php:1345
 msgid "Last Online"
 msgstr ""
 
-#: ppv-live-webcams.php:1345
+#: ppv-live-webcams.php:1346
 msgid "Custom CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1346
+#: ppv-live-webcams.php:1347
 msgid "Custom Group CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1347
+#: ppv-live-webcams.php:1348
 msgid "Custom Earning Ratio"
 msgstr ""
 
-#: ppv-live-webcams.php:1348
+#: ppv-live-webcams.php:1349
 msgid "Custom Link"
 msgstr ""
 
-#: ppv-live-webcams.php:1469
+#: ppv-live-webcams.php:1470
 msgid "Set 0 to remove suspension or suspension time."
 msgstr ""
 
-#: ppv-live-webcams.php:1474
+#: ppv-live-webcams.php:1475
 msgid "New Custom CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1475
+#: ppv-live-webcams.php:1476
 msgid "Custom cost per minute for private shows. Ex: 0.5"
 msgstr ""
 
-#: ppv-live-webcams.php:1480
+#: ppv-live-webcams.php:1481
 msgid "New Custom Group CPM"
 msgstr ""
 
-#: ppv-live-webcams.php:1481
+#: ppv-live-webcams.php:1482
 msgid "Custom cost per minute for group shows. Replaces paid group CPM. Ex: 0.5"
 msgstr ""
 
-#: ppv-live-webcams.php:1486
+#: ppv-live-webcams.php:1487
 msgid "New Custom Earning Ratio"
 msgstr ""
 
-#: ppv-live-webcams.php:1487
+#: ppv-live-webcams.php:1488
 msgid "Fraction earned by performer. Ex: 0.80 Min: 0 Max: 1"
 msgstr ""
 
-#: ppv-live-webcams.php:1492
+#: ppv-live-webcams.php:1493
 msgid "New Featured Level"
 msgstr ""
 
-#: ppv-live-webcams.php:1493
+#: ppv-live-webcams.php:1494
 msgid "Higher featured show first in listings. Ex: 1 Default: 0 (not featured)"
 msgstr ""
 
-#: ppv-live-webcams.php:1498
+#: ppv-live-webcams.php:1499
 msgid "New Custom Room Link"
 msgstr ""
 
-#: ppv-live-webcams.php:1499
+#: ppv-live-webcams.php:1500
 msgid "Define a custom link for room Enter button in listings."
 msgstr ""
 
-#: ppv-live-webcams.php:1920
+#: ppv-live-webcams.php:1921
 msgid "Broadcaster session missing or closed."
 msgstr ""
 
-#: ppv-live-webcams.php:1953
+#: ppv-live-webcams.php:1954
 msgid "Private call state could not be confirmed. Please reload."
 msgstr ""
 
-#: ppv-live-webcams.php:2025
-#: ppv-live-webcams.php:2100
+#: ppv-live-webcams.php:2026
+#: ppv-live-webcams.php:2101
 msgid "No session found to end!"
 msgstr ""
 
-#: ppv-live-webcams.php:2051
-#: ppv-live-webcams.php:2127
+#: ppv-live-webcams.php:2052
+#: ppv-live-webcams.php:2128
 msgid "Private call status expired. Reload before starting another call."
 msgstr ""
 
 #. translators: 1: minimum extra balance required, 2: session cost, 3: balance
-#: ppv-live-webcams.php:2074
+#: ppv-live-webcams.php:2075
 #, php-format
 msgid "Not enough funds left for performer to continue session. Minimum extra required: %1$s Session Cost: %2$s Balance: %3$s"
 msgstr ""
 
-#: ppv-live-webcams.php:2151
+#: ppv-live-webcams.php:2152
 msgid "Not enough funds left for client to continue session. Minimum required: "
 msgstr ""
 
-#: ppv-live-webcams.php:2179
+#: ppv-live-webcams.php:2180
 msgid "Session was already ended."
 msgstr ""
 
-#: ppv-live-webcams.php:2798
+#: ppv-live-webcams.php:2799
 msgid "Login is required to access balance and tip!"
 msgstr ""
 
-#: ppv-live-webcams.php:2813
+#: ppv-live-webcams.php:2814
 msgid "Already sent tip recently!"
 msgstr ""
 
-#: ppv-live-webcams.php:2829
+#: ppv-live-webcams.php:2830
 msgid "No message!"
 msgstr ""
 
-#: ppv-live-webcams.php:2832
+#: ppv-live-webcams.php:2833
 msgid "Invalid tip amount!"
 msgstr ""
 
-#: ppv-live-webcams.php:2913
+#: ppv-live-webcams.php:2914
 msgid "Tip amount greater than balance!"
 msgstr ""
 
 #. translators: 1: link to room, 2: tip message
-#: ppv-live-webcams.php:2921
+#: ppv-live-webcams.php:2922
 #, php-format
 msgid "Tip for %1$s. (%2$s)"
 msgstr ""
 
 #. translators: 1: user name, 2: tip message
-#: ppv-live-webcams.php:2927
+#: ppv-live-webcams.php:2928
 #, php-format
 msgid "Tip from %1$s (%2$s)"
 msgstr ""
 
-#: ppv-live-webcams.php:2973
+#: ppv-live-webcams.php:2974
 msgid "You are not logged in!"
 msgstr ""
 
 #. translators: 1: stream name, 2: video stream, 3: video path
-#: ppv-live-webcams.php:3389
+#: ppv-live-webcams.php:3390
 #, php-format
 msgid "Video missing for %1$s - Stream: %2$s Path: %3$s"
 msgstr ""
 
 #. translators: %s: stream name
-#: ppv-live-webcams.php:3401
+#: ppv-live-webcams.php:3402
 #, php-format
 msgid "No videos found for %s : playlist will not be added."
 msgstr ""
 
-#: ppv-live-webcams.php:3415
+#: ppv-live-webcams.php:3416
 msgid "No webcam post ID provided!"
 msgstr ""
 
-#: ppv-live-webcams.php:3429
+#: ppv-live-webcams.php:3430
 msgid "Access to playlist not permitted (different room owner)!"
 msgstr ""
 
 #. translators: %s: schedule ID
-#: ppv-live-webcams.php:3538
-#: ppv-live-webcams.php:3609
-#: ppv-live-webcams.php:3640
+#: ppv-live-webcams.php:3539
+#: ppv-live-webcams.php:3610
+#: ppv-live-webcams.php:3641
 #, php-format
 msgid "Schedule %s not found!"
 msgstr ""
 
 #. translators: %s: video post type
-#: ppv-live-webcams.php:3723
+#: ppv-live-webcams.php:3724
 #, php-format
 msgid "No video posts (type:%s) found for current user. Add some videos first!"
 msgstr ""
 
-#: ppv-live-webcams.php:3818
+#: ppv-live-webcams.php:3819
 msgid "Action not supported!"
 msgstr ""
 
-#: ppv-live-webcams.php:4124
+#: ppv-live-webcams.php:4125
 msgid "You Were Disconnected from Chat Room"
 msgstr ""
 
-#: ppv-live-webcams.php:4127
+#: ppv-live-webcams.php:4128
 msgid "You have been disconnected from server."
 msgstr ""
 
-#: ppv-live-webcams.php:4128
+#: ppv-live-webcams.php:4129
 msgid "Free daily time limit reached: Check paid rooms!"
 msgstr ""
 
-#: ppv-live-webcams.php:4129
+#: ppv-live-webcams.php:4130
 msgid "Free daily visitor time limit reached: Register for more!"
 msgstr ""
 
-#: ppv-live-webcams.php:4736
+#: ppv-live-webcams.php:4737
 msgid "Transfer to Active Balance"
 msgstr ""
 
-#: ppv-live-webcams.php:4736
-#: ppv-live-webcams.php:4740
+#: ppv-live-webcams.php:4737
+#: ppv-live-webcams.php:4741
 msgid "Transfer to"
 msgstr ""
 
-#: ppv-live-webcams.php:4740
+#: ppv-live-webcams.php:4741
 msgid "Transfer to Secondary Balance"
 msgstr ""
 
-#: ppv-live-webcams.php:4746
+#: ppv-live-webcams.php:4747
 msgid "Transferred to active balance."
 msgstr ""
 
-#: ppv-live-webcams.php:4752
+#: ppv-live-webcams.php:4753
 msgid "Transferred to secondary balance."
 msgstr ""
 
 #. translators: 1: source wallet, 2: destination wallet
-#: ppv-live-webcams.php:4805
+#: ppv-live-webcams.php:4806
 #, php-format
 msgid "Wallet balance transfer from %1$s to %2$s."
 msgstr ""
 
-#: ppv-live-webcams.php:5294
+#: ppv-live-webcams.php:5295
 msgid "PPM group"
 msgstr ""
 
-#: ppv-live-webcams.php:5294
+#: ppv-live-webcams.php:5295
 msgid "session in"
 msgstr ""
 
-#: ppv-live-webcams.php:5300
+#: ppv-live-webcams.php:5301
 msgid "Earning from PPM group"
 msgstr ""
 
-#: ppv-live-webcams.php:5300
+#: ppv-live-webcams.php:5301
 msgid " session with "
-msgstr ""
-
-#. translators: %d: private session ID
-#: ppv-live-webcams.php:5392
-#, php-format
-msgid "Private consultation payment #%d"
 msgstr ""
 
 #. translators: %d: private session ID
 #: ppv-live-webcams.php:5393
 #, php-format
-msgid "Private consultation provider fee #%d"
+msgid "Private consultation payment #%d"
 msgstr ""
 
 #. translators: %d: private session ID
 #: ppv-live-webcams.php:5394
 #, php-format
+msgid "Private consultation provider fee #%d"
+msgstr ""
+
+#. translators: %d: private session ID
+#: ppv-live-webcams.php:5395
+#, php-format
 msgid "Private consultation earnings #%d"
 msgstr ""
 
-#: ppv-live-webcams.php:5926
+#: ppv-live-webcams.php:5927
 msgid "WebRTC is disabled."
 msgstr ""
 
-#: ppv-live-webcams.php:5955
+#: ppv-live-webcams.php:5956
 msgid "No channel ID."
 msgstr ""
 
-#: ppv-live-webcams.php:5983
+#: ppv-live-webcams.php:5984
 msgid "WebRTC broadcast key mismatch."
 msgstr ""
 
-#: ppv-live-webcams.php:5987
+#: ppv-live-webcams.php:5988
 msgid "Channel post not found."
 msgstr ""
 
 #. translators: %s: banned word found in the room name
-#: ppv-live-webcams.php:5996
+#: ppv-live-webcams.php:5997
 #, php-format
 msgid "Room banned (%s)!"
 msgstr ""
 
 #. translators: 1: user name, 2: banned word
-#: ppv-live-webcams.php:6114
+#: ppv-live-webcams.php:6115
 #, php-format
 msgid "Name banned (%1$s,%2$s)!"
 msgstr ""
 
-#: ppv-live-webcams.php:6128
+#: ppv-live-webcams.php:6129
 msgid "FFMPEG timeout."
 msgstr ""
 
-#: ppv-live-webcams.php:6487
+#: ppv-live-webcams.php:6488
 msgid "User not found by email or login: "
 msgstr ""
 
-#: ppv-live-webcams.php:6495
+#: ppv-live-webcams.php:6496
 msgid "User not found by ID: "
 msgstr ""
 
-#: ppv-live-webcams.php:6518
+#: ppv-live-webcams.php:6519
 msgid "Studio not found: "
 msgstr ""
 
-#: ppv-live-webcams.php:6679
+#: ppv-live-webcams.php:6680
 msgid "RTMP access using room"
 msgstr ""
 

@@ -385,6 +385,116 @@
 	margin: 0 .35rem .35rem 0;
 }
 
+.vwppv-creator-schedule-fields {
+	display: grid;
+	max-width: 42rem;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 7rem), 1fr));
+	gap: .5rem;
+}
+
+.vwppv-creator-schedule-fields input {
+	display: block;
+	width: 100%;
+}
+
+.vwppv-creator-live {
+	--vwppv-creator-ink: #192c35;
+	--vwppv-creator-accent: #174e69;
+	color: var(--vwppv-creator-ink);
+	background: #f6f8fa;
+	border: 1px solid #c6d2da;
+	border-radius: .85rem;
+	overflow: hidden;
+	margin-block: 1.5rem;
+	overflow-wrap: anywhere;
+}
+
+.vwppv-creator-hero {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+	align-items: center;
+}
+
+.vwppv-creator-live .vwppv-creator-image {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 3 / 2;
+	object-fit: cover;
+}
+
+.vwppv-creator-intro,
+.vwppv-creator-times {
+	padding: clamp(.9rem, 3vw, 2rem);
+}
+
+.vwppv-creator-live :is(h2, h3) {
+	color: inherit;
+	margin-block: 0 .55rem;
+}
+
+.vwppv-creator-live .vwppv-creator-status {
+	display: inline-block;
+	padding: .18rem .65rem;
+	border-radius: 999px;
+	background: #e1e8ed;
+	font-weight: 700;
+}
+
+.vwppv-creator-live .vwppv-creator-status[data-creator-status="live"] {
+	background: #d5f0df;
+	color: #17472a;
+}
+
+.vwppv-creator-button:is(a, button) {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	border-radius: .4rem;
+	border: 0;
+	padding: .45rem .9rem;
+	background: var(--vwppv-creator-accent, #174e69);
+	color: #fff;
+	text-decoration: none;
+	font: inherit;
+	font-weight: 650;
+	cursor: pointer;
+}
+
+.vwppv-creator-button:is(a, button):hover,
+.vwppv-creator-button:is(a, button):focus-visible {
+	background: #113d52;
+	color: #fff;
+	text-decoration: underline;
+}
+
+.vwppv-creator-times {
+	border-top: 1px solid #c6d2da;
+}
+
+.vwppv-creator-schedule {
+	margin-block: .5rem;
+}
+
+.vwppv-creator-live .vwppv-creator-schedule {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+	gap: .5rem;
+	padding: 0;
+	list-style: none;
+}
+
+.vwppv-creator-live .vwppv-creator-schedule li {
+	display: grid;
+	background: #eaf0f4;
+	border-radius: .4rem;
+	padding: .6rem .8rem;
+}
+
+.vwppv-creator-live .vwppv-creator-follow {
+	margin-block: .35rem;
+}
+
 @media (max-width: 480px) {
 	.vwppv-recipe-directory .ui.form .inline.fields.vwppv-directory-filters > .field {
 		width: 100%;

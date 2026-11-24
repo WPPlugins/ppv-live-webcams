@@ -50,7 +50,7 @@ final class Site_Setup {
 		?>
 		<section class="vwppv-listings-panel" aria-labelledby="vwppv-listings-heading">
 			<h3 id="vwppv-listings-heading"><?php esc_html_e( 'Recipe directories', 'ppv-live-webcams' ); ?></h3>
-			<p><?php esc_html_e( 'Each recipe sets its own directory scope and filters. Add its shortcode to a page or create a directory draft in Site Setup.', 'ppv-live-webcams' ); ?></p>
+			<p><?php esc_html_e( 'Copy a recipe shortcode or create its page in Site Setup. Single-Creator Live Site shows the selected room and its schedule.', 'ppv-live-webcams' ); ?></p>
 			<div class="vwppv-recipe-options">
 				<?php foreach ( $profiles as $key => $profile ) : ?>
 					<div class="vwppv-listing-profile">
@@ -65,7 +65,7 @@ final class Site_Setup {
 						</label>
 						<?php $page_id = absint( $state['drafts'][ $key ] ?? 0 ); ?>
 						<?php if ( $page_id && $key === get_post_meta( $page_id, self::DRAFT_META, true ) && current_user_can( 'edit_post', $page_id ) && ( $edit = get_edit_post_link( $page_id, 'raw' ) ) ) : ?>
-							<a class="button" href="<?php echo esc_url( $edit ); ?>"><?php esc_html_e( 'Edit directory', 'ppv-live-webcams' ); ?></a>
+							<a class="button" href="<?php echo esc_url( $edit ); ?>"><?php echo esc_html( Creator_Live::RECIPE === $key ? __( 'Edit creator landing page', 'ppv-live-webcams' ) : __( 'Edit directory', 'ppv-live-webcams' ) ); ?></a>
 						<?php else : ?>
 							<a class="button" href="<?php echo esc_url( add_query_arg( array( 'page' => 'live-webcams', 'tab' => self::TAB, 'recipe' => $key ), admin_url( 'admin.php' ) ) ); ?>"><?php esc_html_e( 'Open in Site Setup', 'ppv-live-webcams' ); ?></a>
 						<?php endif; ?>
@@ -148,6 +148,12 @@ final class Site_Setup {
 				'intro' => __( 'Browse areas of expertise and choose an expert to book a session.', 'ppv-live-webcams' ),
 				'shortcode' => '[videowhisper_webcams id="ppvExpertDirectory" directory="experts" layout="list" menu="0" select_category="1" select_status="1" select_tags="0" select_filters="0" persistent_off="1"]',
 			),
+			Creator_Live::RECIPE => array(
+				'label' => __( 'Single-Creator Live Site', 'ppv-live-webcams' ),
+				'description' => __( 'Feature one public room on a branded landing page with live status, a weekly schedule and a follow action for offline visitors.', 'ppv-live-webcams' ),
+				'listing' => __( 'One creator landing page with room status, weekly start times and an optional account follow.', 'ppv-live-webcams' ),
+				'shortcode' => '[videowhisper_creator_live]',
+			),
 			'none' => array(
 				'label' => __( 'No active recipe', 'ppv-live-webcams' ),
 				'description' => __( 'Remove the recipe selection from Site Setup and Go Live. Keep previously created pages, specialties and room settings.', 'ppv-live-webcams' ),
@@ -173,9 +179,13 @@ final class Site_Setup {
 		return current_user_can( 'manage_options' ) && ( ! is_multisite() || is_user_member_of_blog( get_current_user_id() ) );
 	}
 
+	private static function draft_slug( $recipe ) {
+		return Creator_Live::RECIPE === $recipe ? 'ppv-single-creator-live' : 'ppv-' . str_replace( '_', '-', $recipe ) . '-directory';
+	}
+
 	private static function draft( $recipe, $state ) {
 		$id = absint( $state['drafts'][ $recipe ] ?? 0 );
-		$slug = 'ppv-' . str_replace( '_', '-', $recipe ) . '-directory';
+		$slug = self::draft_slug( $recipe );
 		$pages = $id ? array( get_post( $id ) ) : get_posts( array(
 			'post_type' => 'page',
 			'post_status' => array_values( get_post_stati() ),
@@ -187,6 +197,9 @@ final class Site_Setup {
 		}
 		$page = reset( $pages );
 		if ( 1 !== count( $pages ) || ! $page instanceof \WP_Post || 'page' !== $page->post_type || 'trash' === $page->post_status || ! current_user_can( 'edit_post', $page->ID ) || $recipe !== get_post_meta( $page->ID, self::DRAFT_META, true ) ) {
+			if ( Creator_Live::RECIPE === $recipe ) {
+				return new \WP_Error( 'ppv_recipe_page_conflict', __( 'The creator landing page is missing, in the trash, or uses the same slug. Review Pages or apply without a landing draft.', 'ppv-live-webcams' ) );
+			}
 			return new \WP_Error( 'ppv_recipe_page_conflict', __( 'A directory page is missing, in the trash, or uses the same slug. Review Pages or apply the recipe without a directory draft.', 'ppv-live-webcams' ) );
 		}
 		return $page;
@@ -195,6 +208,17 @@ final class Site_Setup {
 	private static function plan( $selection, $state ) {
 		$recipe = $selection['recipe'];
 		$mode = self::mode_for_recipe( $recipe );
+		$creator = null;
+		if ( Creator_Live::RECIPE === $recipe ) {
+			$room = ! empty( $selection['creator']['room'] ) ? get_post( $selection['creator']['room'] ) : null;
+			if ( ! Creator_Live::eligible( $room, Creator_Live::options() ) || ! current_user_can( 'edit_post', $room->ID ) ) {
+				return new \WP_Error( 'ppv_creator_room', __( 'Select a published public room with one approved creator.', 'ppv-live-webcams' ) );
+			}
+			if ( empty( $selection['creator']['schedule'] ) ) {
+				return new \WP_Error( 'ppv_creator_schedule', __( 'Enter at least one valid weekly start time.', 'ppv-live-webcams' ) );
+			}
+			$creator = array( 'room' => $room->ID, 'owner' => (int) $room->post_author, 'name' => Creator_Live::name( $room ), 'timezone' => wp_timezone_string() );
+		}
 		if ( $mode ) {
 			$options = \VWliveWebcams::prepare_configured_options( get_option( 'VWliveWebcamsOptions' ) );
 			if ( array_key_exists( $mode, $options['groupModes'] ) ) {
@@ -226,7 +250,8 @@ final class Site_Setup {
 		return array(
 			'page' => $page,
 			'terms' => $terms,
-			'revision' => hash( 'sha256', wp_json_encode( array( $state, $page ? array( $page->ID, $page->post_status, $page->post_title, $page->post_content ) : null, $terms, self::recipes()[ $recipe ] ) ) ),
+			'creator' => $creator,
+			'revision' => hash( 'sha256', wp_json_encode( array( $state, $page ? array( $page->ID, $page->post_status, $page->post_title, $page->post_content ) : null, $terms, self::recipes()[ $recipe ], $creator ) ) ),
 		);
 	}
 
@@ -258,6 +283,13 @@ final class Site_Setup {
 			return self::stale();
 		}
 		$selection = array( 'recipe' => $recipe, 'draft' => 'none' !== $recipe && '1' === $draft, 'specialties' => 'psychic_readings' === $recipe && '1' === $specialties );
+		if ( Creator_Live::RECIPE === $recipe ) {
+			$room = $fields['creator_room'] ?? '';
+			$selection['creator'] = array(
+				'room' => is_string( $room ) && ctype_digit( $room ) ? absint( $room ) : 0,
+				'schedule' => Creator_Live::schedule( $fields['creator_schedule'] ?? null ),
+			);
+		}
 		if ( 'preview' === $action ) {
 			$plan = self::plan( $selection, self::state() );
 			if ( is_wp_error( $plan ) ) {
@@ -293,6 +325,14 @@ final class Site_Setup {
 				return self::stale();
 			}
 			$recipe = $selection['recipe'];
+			$creator = $plan['creator'];
+			if ( $creator ) {
+				$state['creator'] = array(
+					'room' => $creator['room'],
+					'owner' => $creator['owner'],
+					'schedule' => $selection['creator']['schedule'],
+				);
+			}
 			foreach ( $plan['terms'] as $slug => $term ) {
 				if ( $term['id'] ) {
 					continue;
@@ -305,13 +345,16 @@ final class Site_Setup {
 			if ( $selection['draft'] ) {
 				$page = $plan['page'];
 				$details = self::recipes()[ $recipe ];
+				/* translators: %s: creator's public room name. */
+				$title = $creator ? sprintf( __( '%s Live', 'ppv-live-webcams' ), $creator['name'] ) : $details['title'];
+				$content = $creator ? $details['shortcode'] : '<p>' . esc_html( $details['intro'] ) . "</p>\n\n" . $details['shortcode'];
 				$id = $page ? $page->ID : wp_insert_post( wp_slash( array(
 					'post_type' => 'page',
 					'post_status' => 'draft',
 					'post_author' => get_current_user_id(),
-					'post_name' => 'ppv-' . str_replace( '_', '-', $recipe ) . '-directory',
-					'post_title' => $details['title'],
-					'post_content' => '<p>' . esc_html( $details['intro'] ) . "</p>\n\n" . $details['shortcode'],
+					'post_name' => self::draft_slug( $recipe ),
+					'post_title' => wp_strip_all_tags( $title ),
+					'post_content' => $content,
 					'meta_input' => array( self::DRAFT_META => $recipe ),
 				) ), true );
 				if ( is_wp_error( $id ) || ! $id || $recipe !== get_post_meta( $id, self::DRAFT_META, true ) ) {
@@ -347,7 +390,7 @@ final class Site_Setup {
 			<?php else : ?>
 				<h1><?php esc_html_e( 'Paid Videochat Site Setup', 'ppv-live-webcams' ); ?></h1>
 			<?php endif; ?>
-			<p><?php esc_html_e( 'Choose a recipe and review its directory and room settings before applying it.', 'ppv-live-webcams' ); ?></p>
+			<p><?php esc_html_e( 'Choose a recipe and review its page and room settings before applying it.', 'ppv-live-webcams' ); ?></p>
 			<p><a href="<?php echo esc_url( admin_url( 'admin.php?page=live-webcams&tab=setup' ) ); ?>"><?php esc_html_e( 'Open the setup checklist', 'ppv-live-webcams' ); ?></a></p>
 			<p><?php
 			/* translators: %s: active site recipe name. */
@@ -373,6 +416,7 @@ final class Site_Setup {
 					</div>
 				</fieldset>
 				<p id="vwppv-draft-choice"><label><input type="checkbox" name="draft" value="1" <?php checked( ! empty( $data['selection']['draft'] ) ); ?>> <?php esc_html_e( 'Create a directory page as a draft.', 'ppv-live-webcams' ); ?></label></p>
+				<?php self::creator_fields( $data['selection']['creator'] ?? $state['creator'] ?? array(), ! empty( $data['selection']['draft'] ) ); ?>
 				<p id="vwppv-specialties-choice"><label><input type="checkbox" name="specialties" value="1" <?php checked( ! empty( $data['selection']['specialties'] ) ); ?>> <?php esc_html_e( 'Add starter specialties for Psychic Readings.', 'ppv-live-webcams' ); ?></label></p>
 				<input type="hidden" name="setup_action" value="preview">
 				<?php submit_button( __( 'Preview setup', 'ppv-live-webcams' ) ); ?>
@@ -389,10 +433,10 @@ final class Site_Setup {
 	const form = document.getElementById('vwppv-recipe-form');
 	function showOptions() {
 		const recipe = form.querySelector('input[name="recipe"]:checked')?.value;
-		for (const [id, enabled] of [['vwppv-draft-choice', recipe !== 'none'], ['vwppv-specialties-choice', recipe === 'psychic_readings']]) {
+		for (const [id, enabled] of [['vwppv-draft-choice', recipe !== 'none' && recipe !== 'single_creator'], ['vwppv-specialties-choice', recipe === 'psychic_readings'], ['vwppv-creator-choice', recipe === 'single_creator']]) {
 			const choice = document.getElementById(id);
 			choice.hidden = !enabled;
-			choice.querySelector('input').disabled = !enabled;
+			choice.querySelectorAll('input, select').forEach(field => { field.disabled = !enabled; });
 		}
 	}
 	form.addEventListener('change', showOptions);
@@ -400,6 +444,45 @@ final class Site_Setup {
 })();
 JS
 		);
+	}
+
+	private static function creator_fields( $config, $draft ) {
+		$options = Creator_Live::options();
+		$rooms = get_posts( array(
+			'post_type' => $options['custom_post'],
+			'post_status' => 'publish',
+			'posts_per_page' => -1,
+			'orderby' => 'title',
+			'order' => 'ASC',
+			'update_post_term_cache' => false,
+		) );
+		?>
+		<fieldset id="vwppv-creator-choice">
+			<legend><strong><?php esc_html_e( 'Creator room and schedule', 'ppv-live-webcams' ); ?></strong></legend>
+			<p><label for="vwppv-creator-room"><?php esc_html_e( 'Public creator room', 'ppv-live-webcams' ); ?></label></p>
+			<select id="vwppv-creator-room" name="creator_room">
+				<option value=""><?php esc_html_e( 'Choose a room', 'ppv-live-webcams' ); ?></option>
+				<?php foreach ( $rooms as $room ) : ?>
+					<?php if ( Creator_Live::eligible( $room, $options ) && current_user_can( 'edit_post', $room->ID ) ) : ?>
+						<option value="<?php echo esc_attr( $room->ID ); ?>" <?php selected( $config['room'] ?? 0, $room->ID ); ?>><?php echo esc_html( get_the_title( $room ) ); ?></option>
+					<?php endif; ?>
+				<?php endforeach; ?>
+			</select>
+			<p><a href="<?php echo esc_url( add_query_arg( 'post_type', $options['custom_post'], admin_url( 'edit.php' ) ) ); ?>"><?php esc_html_e( 'Manage rooms', 'ppv-live-webcams' ); ?></a></p>
+			<p><?php
+			/* translators: %s: WordPress site time zone. */
+			echo esc_html( sprintf( __( 'Enter weekly start times in %s. Leave days without broadcasts blank.', 'ppv-live-webcams' ), wp_timezone_string() ) );
+			?></p>
+			<div class="vwppv-creator-schedule-fields">
+				<?php foreach ( Creator_Live::days() as $day => $label ) : ?>
+					<label><?php echo esc_html( $label ); ?>
+						<input type="time" name="creator_schedule[<?php echo esc_attr( $day ); ?>]" value="<?php echo esc_attr( $config['schedule'][ $day ] ?? '' ); ?>">
+					</label>
+				<?php endforeach; ?>
+			</div>
+			<p><label><input type="checkbox" name="draft" value="1" <?php checked( $draft ); ?>> <?php esc_html_e( 'Create a creator landing page as a draft.', 'ppv-live-webcams' ); ?></label></p>
+		</fieldset>
+		<?php
 	}
 
 	private static function next_steps( $recipe, $state ) {
@@ -411,11 +494,11 @@ JS
 		$options = \VWliveWebcams::prepare_configured_options( get_option( 'VWliveWebcamsOptions' ) );
 		$links = array();
 		if ( $page && $recipe === get_post_meta( $page_id, self::DRAFT_META, true ) && current_user_can( 'edit_post', $page_id ) ) {
-			$links[ __( 'Edit directory', 'ppv-live-webcams' ) ] = get_edit_post_link( $page_id, 'raw' );
+			$links[ Creator_Live::RECIPE === $recipe ? __( 'Edit creator landing page', 'ppv-live-webcams' ) : __( 'Edit directory', 'ppv-live-webcams' ) ] = get_edit_post_link( $page_id, 'raw' );
 			if ( 'publish' === $page->post_status ) {
-				$links[ __( 'View directory', 'ppv-live-webcams' ) ] = get_permalink( $page );
+				$links[ Creator_Live::RECIPE === $recipe ? __( 'View landing page', 'ppv-live-webcams' ) : __( 'View directory', 'ppv-live-webcams' ) ] = get_permalink( $page );
 			} else {
-				$links[ __( 'Preview directory', 'ppv-live-webcams' ) ] = get_preview_post_link( $page );
+				$links[ Creator_Live::RECIPE === $recipe ? __( 'Preview landing page', 'ppv-live-webcams' ) : __( 'Preview directory', 'ppv-live-webcams' ) ] = get_preview_post_link( $page );
 			}
 		}
 		$links[ __( 'Manage rooms', 'ppv-live-webcams' ) ] = add_query_arg( 'post_type', $options['custom_post'], admin_url( 'edit.php' ) );
@@ -434,6 +517,8 @@ JS
 				<p><?php esc_html_e( 'Choose a published booking page in each expert room. Enable instant consultations for rooms that offer them.', 'ppv-live-webcams' ); ?></p>
 			<?php elseif ( 'psychic_readings' === $recipe ) : ?>
 				<p><?php esc_html_e( 'Have an approved advisor select Psychic Readings in Go Live and test both enabled call actions before publishing.', 'ppv-live-webcams' ); ?></p>
+			<?php elseif ( Creator_Live::RECIPE === $recipe ) : ?>
+				<p><?php esc_html_e( 'Add a featured image and room description. Review the landing page, then publish it and choose it as your home page if desired. To test a paid private request, use HTML5 Videochat and set up the wallet and rates. The Free app uses the Simple layout.', 'ppv-live-webcams' ); ?></p>
 			<?php else : ?>
 				<p><?php esc_html_e( 'Go live from one room and open the directory as a visitor to verify the first join.', 'ppv-live-webcams' ); ?></p>
 			<?php endif; ?>
@@ -452,7 +537,13 @@ JS
 		<div class="notice notice-info inline">
 			<h2><?php esc_html_e( 'Review setup', 'ppv-live-webcams' ); ?></h2>
 			<p><strong><?php echo esc_html( $recipe['label'] ); ?></strong> <?php echo esc_html( $recipe['description'] ); ?></p>
-			<?php if ( $selection['draft'] ) : ?>
+			<?php if ( $plan['creator'] ) : ?>
+				<p><strong><?php echo esc_html( $plan['creator']['name'] ); ?></strong></p>
+				<?php echo Creator_Live::schedule_html( $selection['creator']['schedule'] ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Schedule HTML escapes its contents. ?>
+				<?php if ( $selection['draft'] ) : ?>
+					<p><?php echo esc_html( $plan['page'] ? __( 'Keep the existing creator landing page and its edits.', 'ppv-live-webcams' ) : __( 'Create an unpublished creator landing page.', 'ppv-live-webcams' ) ); ?></p>
+				<?php endif; ?>
+			<?php elseif ( $selection['draft'] ) : ?>
 				<p><?php
 				if ( $plan['page'] ) {
 					/* translators: %s: existing directory page title. */
@@ -491,6 +582,12 @@ JS
 				<input type="hidden" name="recipe" value="<?php echo esc_attr( $selection['recipe'] ); ?>">
 				<input type="hidden" name="draft" value="<?php echo esc_attr( (int) $selection['draft'] ); ?>">
 				<input type="hidden" name="specialties" value="<?php echo esc_attr( (int) $selection['specialties'] ); ?>">
+				<?php if ( $plan['creator'] ) : ?>
+					<input type="hidden" name="creator_room" value="<?php echo esc_attr( $selection['creator']['room'] ); ?>">
+					<?php foreach ( $selection['creator']['schedule'] as $day => $time ) : ?>
+						<input type="hidden" name="creator_schedule[<?php echo esc_attr( $day ); ?>]" value="<?php echo esc_attr( $time ); ?>">
+					<?php endforeach; ?>
+				<?php endif; ?>
 				<input type="hidden" name="revision" value="<?php echo esc_attr( $plan['revision'] ); ?>">
 				<input type="hidden" name="expires" value="<?php echo esc_attr( $expires ); ?>">
 				<input type="hidden" name="signature" value="<?php echo esc_attr( self::signature( $selection, $plan['revision'], $expires ) ); ?>">

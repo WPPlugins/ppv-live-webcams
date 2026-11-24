@@ -11,22 +11,25 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.1
-Stable tag: 8.1.3
+Stable tag: 8.1.4
 Build a WordPress site for live videochat, private readings or expert consultations with optional pay-per-minute calls.
 
 == Description ==
 
 = Set up your videochat site =
 
-Launch a branded videochat site with your own domain, rooms and member accounts. Use a site recipe to preview the setup and create an optional draft directory. Publish the directory after testing a room, checking permissions and configuring the channels you want to offer.
+Launch a branded videochat site with your own domain, rooms and member accounts. Preview a site recipe and create an optional draft directory or landing page. Publish it after testing a room, checking permissions and configuring the channels you want to offer.
 
 * **Generic Videochat** starts with a room directory visitors can search by category, name and live status.
 * **Psychic Readings** lets advisors appear by specialty and offer private microphone or text readings. **Talk Now** and **Chat Now** show the configured rate before the client requests a session.
 * **Live Experts** organizes experts by area of expertise. Set a published booking page per expert and choose whether to offer instant consultations. The booking provider handles scheduling and payment for appointments.
+* **Single-Creator Live Site** features one public room on an editable landing page with its featured image, live status and weekly start times. Offline visitors can sign in and choose to follow.
 
 The recipes use the existing WordPress roles, room settings and optional wallet integrations. Compatible streaming infrastructure is required for live media.
 
-Open **PaidVideochat → Settings** to start with Site Setup. The other settings are grouped by task. In **Site & Listings → Listings**, copy a recipe's directory shortcode, open its draft or published directory for editing, or review the skins applied to classic room listings.
+Open **PaidVideochat → Settings** to start with Site Setup. The other settings are grouped by task. In **Site & Listings → Listings**, copy a recipe shortcode, open its page for editing, or review the skins applied to classic room listings.
+
+[Preview Single-Creator Live Site](https://demo.paidvideochat.com/single-creator-demo/) with a fictional creator.
 
 = Free and Pro app migration =
 
@@ -221,12 +224,14 @@ Before trying to install, make sure you have all Hosting Requirements. Then see 
 16. Live Experts demo with a fictional profile and a sample booking walkthrough
 17. Listings settings with recipe directory shortcodes and links to setup
 18. Generic Videochat demo with a room grid, category, status and name filters
+19. Single-Creator Live Site landing page with a fictional host, offline follow and weekly start times
 
 == Demos ==
-Explore the three WordPress recipes:
+Explore the WordPress recipes:
 * [Generic Videochat Demo](https://demo.paidvideochat.com/generic-videochat-demo/) – browse live room listings and filters.
 * [Psychic Readings Demo](https://demo.paidvideochat.com/psychic-readings-demo/) – explore the advisor directory and sample rates.
 * [Live Experts Demo](https://demo.paidvideochat.com/live-experts-demo/) – explore the expert directory and preview an appointment or instant consultation.
+* [Single-Creator Live Site Demo](https://demo.paidvideochat.com/single-creator-demo/) – preview one creator's schedule and offline follow.
 
 The fictional consultation profiles demonstrate the choices on each page. Their sample actions are previews.
 
@@ -245,6 +250,10 @@ Simplified demonstrative setups for testing videochat app without registration:
 
 
 == Frequently Asked Questions ==
+
+= How does following a creator work? =
+
+Visitors sign in and explicitly choose Follow on the creator landing page. The plugin saves one room and creator reference on the visitor’s WordPress account for this site. Visitors can unfollow on that page. Following does not send messages, grant paid access or charge the visitor. The preference is included in WordPress personal data export and erasure. Exclude the landing page from full-page caches so room status and account controls stay current.
 = How does the Live Experts booking link work? =
 
 Choose a published booking page in the expert's room settings. The booking provider handles appointment availability, checkout, changes, and refunds. Instant voice and text consultations use the existing Paid Videochat request flow. A confirmed appointment does not automatically grant private room access in this release.
@@ -277,6 +286,11 @@ The native account connection can show trial deadlines, verification requirement
 After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
 
 == Changelog ==
+
+= 8.1.4 =
+* Add the Single-Creator Live Site recipe with one approved public room, a weekly schedule and an optional branded landing-page draft.
+* Let signed-in visitors follow or unfollow the creator. The preference stays on the site and is included in WordPress personal data export and erasure.
+* Reuse the room's configured app, access rules and billing. Paid private requests from the public room use the existing HTML5 Videochat pay-per-minute flow.
 
 = 8.1.3 =
 * Keep titles, previews and room actions inside Full Row List cards on small screens.
@@ -766,6 +780,9 @@ After consent, status/verification requests send the existing private account cr
 * Integrates VideoWhisper Video Messenger
 
 == Upgrade Notice ==
+
+= 8.1.4 =
+Open Site Setup to preview Single-Creator Live Site. Select a published creator room, enter weekly start times, and optionally create a draft to review before publishing.
 
 = 8.1.3 =
 Open Settings to find Site Setup and the grouped tabs. Your existing tab links and listing options continue to work. Classic listing layouts fit smaller screens.
