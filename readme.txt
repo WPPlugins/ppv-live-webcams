@@ -11,7 +11,7 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.1
-Stable tag: 8.1.4
+Stable tag: 8.1.4.1
 Build a WordPress site for live videochat, private readings or expert consultations with optional pay-per-minute calls.
 
 == Description ==
@@ -286,6 +286,9 @@ The native account connection can show trial deadlines, verification requirement
 After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
 
 == Changelog ==
+
+= 8.1.4.1 =
+* Load the registration form before submitting and retain the declared plugin, site, and answers.
 
 = 8.1.4 =
 * Add the Single-Creator Live Site recipe with one approved public room, a weekly schedule and an optional branded landing-page draft.

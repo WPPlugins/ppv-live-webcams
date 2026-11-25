@@ -9457,6 +9457,7 @@ submit_button( "Import");
 			var nonce = <?php echo wp_json_encode( wp_create_nonce( 'vws_remote_connect' ) ); ?>;
 			var state = { contact_id: 0, pin: '', token: '' };
 			var formFields = [];
+			var registrationReady = false;
 			var enforceReferrerMatch = false;
 			var streamUrl = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) . '?action=vmls_stream' ); ?>;
 			var notifyUrl = <?php echo wp_json_encode( admin_url( 'admin-ajax.php' ) . '?action=vmls_notify' ); ?>;
@@ -9491,6 +9492,9 @@ submit_button( "Import");
 				}
 
 				function loadConfig() {
+					registrationReady = false;
+					formFields = [];
+					$('#vws-form-fields, #vws-form-terms').empty();
 				var btn = $('#vws-connect-btn');
 				btn.prop('disabled', true).text('Connecting...');
 				$('#vws-connect-result').html('');
@@ -9505,7 +9509,8 @@ submit_button( "Import");
 						return;
 					}
 					enforceReferrerMatch = !!data.enforce_referrer_match;
-					if (data.form && data.fields) {
+					registrationReady = !!(data.form && Array.isArray(data.fields));
+					if (registrationReady) {
 						var html = '<table class="form-table">';
 						data.fields.forEach(function(f) {
 							formFields.push(f.name);
@@ -9584,23 +9589,27 @@ submit_button( "Import");
 
 			// Register
 			$('#vws-register-btn').on('click', function() {
+				if (!registrationReady) {
+					$('#vws-register-result').text(<?php echo wp_json_encode( __( 'Load the registration form before registering.', 'ppv-live-webcams' ) ); ?>);
+					return;
+				}
 				var btn = $(this);
 				btn.prop('disabled', true);
 				var fields = {};
 				formFields.forEach(function(name) {
-					var el = $('#vws-field-' + name.replace(/[^a-zA-Z0-9]/g, '\\$&'));
+					var el = $(document.getElementById('vws-field-' + name));
 					if (el.length) {
 						if (el.hasClass('vws-checkbox-group')) {
 							var checked = [];
 							el.find('input:checked').each(function() {
 								checked.push($(this).val());
 							});
-							fields[name] = checked.join(', ');
+							fields[name] = checked;
 						} else if (el.is(':checkbox')) {
 							fields[name] = el.is(':checked') ? '1' : '0';
 						} else if (el.is('select[multiple]')) {
 							var selected = el.val();
-							fields[name] = selected ? selected.join(', ') : '';
+							fields[name] = selected || [];
 						} else {
 							fields[name] = el.val();
 						}
