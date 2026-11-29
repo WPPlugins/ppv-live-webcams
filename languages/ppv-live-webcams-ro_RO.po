@@ -6917,3 +6917,34 @@ msgstr "Fără conținut: %s"
 msgid "We couldn't find any posts that matched your query. Please try again."
 msgstr "Nu am găsit nicio postare care să corespundă căutării tale. Încearcă din nou."
 
+#: inc/options.php:6765
+msgid "Paid Videochat: Language refresh"
+msgstr "Paid Videochat: Actualizarea listei de limbi"
+
+#: inc/options.php:6768
+msgid "You cannot refresh the language list."
+msgstr "Nu ai permisiunea de a actualiza lista de limbi."
+
+#: inc/options.php:6774
+msgid "Save a DeepL API key before refreshing the language list."
+msgstr "Salvează o cheie API DeepL înainte de a actualiza lista de limbi."
+
+#: inc/options.php:6785
+msgid "DeepL could not refresh the language list. Check the API key and try again."
+msgstr "DeepL nu a putut actualiza lista de limbi. Verifică cheia API și încearcă din nou."
+
+#: inc/options.php:11565
+msgid "Update Supported Languages"
+msgstr "Actualizează lista de limbi acceptate"
+
+#: server/translate.php:37
+msgid "Chat translation is unavailable."
+msgstr "Traducerea conversației nu este disponibilă."
+
+#: server/translate.php:47
+msgid "A chat message and target language are required."
+msgstr "Sunt necesare un mesaj din conversație și limba în care vrei să-l traduci."
+
+#: server/translate.php:56
+msgid "Chat translation failed. Try again later."
+msgstr "Traducerea conversației a eșuat. Încearcă din nou mai târziu."

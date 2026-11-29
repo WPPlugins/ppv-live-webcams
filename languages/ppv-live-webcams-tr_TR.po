@@ -6919,3 +6919,34 @@ msgstr "İçerik yok: %s"
 msgid "We couldn't find any posts that matched your query. Please try again."
 msgstr "Sorgunuzla eşleşen herhangi bir yayın bulamadık. Lütfen tekrar deneyin."
 
+#: inc/options.php:6765
+msgid "Paid Videochat: Language refresh"
+msgstr "Paid Videochat: Dil listesini yenileme"
+
+#: inc/options.php:6768
+msgid "You cannot refresh the language list."
+msgstr "Dil listesini yenileme yetkiniz yok."
+
+#: inc/options.php:6774
+msgid "Save a DeepL API key before refreshing the language list."
+msgstr "Dil listesini yenilemeden önce bir DeepL API anahtarı kaydedin."
+
+#: inc/options.php:6785
+msgid "DeepL could not refresh the language list. Check the API key and try again."
+msgstr "DeepL dil listesini yenileyemedi. API anahtarını kontrol edip yeniden deneyin."
+
+#: inc/options.php:11565
+msgid "Update Supported Languages"
+msgstr "Desteklenen dillerin listesini yenile"
+
+#: server/translate.php:37
+msgid "Chat translation is unavailable."
+msgstr "Sohbet çevirisi kullanılamıyor."
+
+#: server/translate.php:47
+msgid "A chat message and target language are required."
+msgstr "Bir sohbet iletisi ve hedef dil gereklidir."
+
+#: server/translate.php:56
+msgid "Chat translation failed. Try again later."
+msgstr "Sohbet iletisi çevrilemedi. Daha sonra yeniden deneyin."

@@ -3002,3 +3002,35 @@ msgstr "वीडियोकानाफूसी ऐप - पूरा पे�
 #, fuzzy
 msgid "VideoWhisper Full"
 msgstr "वीडियोकानाफूसी पूर्ण"
+
+#: inc/options.php:6765
+msgid "Paid Videochat: Language refresh"
+msgstr "Paid Videochat: भाषा सूची रीफ़्रेश करें"
+
+#: inc/options.php:6768
+msgid "You cannot refresh the language list."
+msgstr "आपको भाषा सूची रीफ़्रेश करने की अनुमति नहीं है।"
+
+#: inc/options.php:6774
+msgid "Save a DeepL API key before refreshing the language list."
+msgstr "भाषा सूची रीफ़्रेश करने से पहले DeepL API कुंजी सहेजें।"
+
+#: inc/options.php:6785
+msgid "DeepL could not refresh the language list. Check the API key and try again."
+msgstr "DeepL भाषा सूची रीफ़्रेश नहीं कर सका। API कुंजी जाँचें और फिर कोशिश करें।"
+
+#: inc/options.php:11565
+msgid "Update Supported Languages"
+msgstr "समर्थित भाषाओं की सूची अपडेट करें"
+
+#: server/translate.php:37
+msgid "Chat translation is unavailable."
+msgstr "चैट का अनुवाद उपलब्ध नहीं है।"
+
+#: server/translate.php:47
+msgid "A chat message and target language are required."
+msgstr "चैट संदेश और लक्ष्य भाषा ज़रूरी हैं।"
+
+#: server/translate.php:56
+msgid "Chat translation failed. Try again later."
+msgstr "चैट संदेश का अनुवाद नहीं हो सका। बाद में फिर कोशिश करें।"

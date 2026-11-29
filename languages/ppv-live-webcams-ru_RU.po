@@ -3035,3 +3035,35 @@ msgstr "VideoWhisper.com"
 #, fuzzy
 #~ msgid "https://videowhisper.com/?p=WordPress-PPV-Live-Webcams"
 #~ msgstr "https://videowhisper.com/?p=WordPress-PPV-Live-Webcams"
+
+#: inc/options.php:6765
+msgid "Paid Videochat: Language refresh"
+msgstr "Paid Videochat: Обновление списка языков"
+
+#: inc/options.php:6768
+msgid "You cannot refresh the language list."
+msgstr "У вас нет прав на обновление списка языков."
+
+#: inc/options.php:6774
+msgid "Save a DeepL API key before refreshing the language list."
+msgstr "Сохраните ключ API DeepL перед обновлением списка языков."
+
+#: inc/options.php:6785
+msgid "DeepL could not refresh the language list. Check the API key and try again."
+msgstr "DeepL не удалось обновить список языков. Проверьте ключ API и повторите попытку."
+
+#: inc/options.php:11565
+msgid "Update Supported Languages"
+msgstr "Обновить список поддерживаемых языков"
+
+#: server/translate.php:37
+msgid "Chat translation is unavailable."
+msgstr "Перевод чата недоступен."
+
+#: server/translate.php:47
+msgid "A chat message and target language are required."
+msgstr "Необходимо указать сообщение чата и язык перевода."
+
+#: server/translate.php:56
+msgid "Chat translation failed. Try again later."
+msgstr "Не удалось перевести сообщение чата. Повторите попытку позже."

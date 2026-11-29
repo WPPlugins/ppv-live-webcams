@@ -2858,3 +2858,35 @@ msgstr "VideoWhisper.com"
 #, fuzzy
 #~ msgid " Webcam Slug"
 #~ msgstr "网络摄像头"
+
+#: inc/options.php:6765
+msgid "Paid Videochat: Language refresh"
+msgstr "Paid Videochat：刷新语言列表"
+
+#: inc/options.php:6768
+msgid "You cannot refresh the language list."
+msgstr "你没有权限刷新语言列表。"
+
+#: inc/options.php:6774
+msgid "Save a DeepL API key before refreshing the language list."
+msgstr "请先保存 DeepL API 密钥，再刷新语言列表。"
+
+#: inc/options.php:6785
+msgid "DeepL could not refresh the language list. Check the API key and try again."
+msgstr "DeepL 无法刷新语言列表。请检查 API 密钥后重试。"
+
+#: inc/options.php:11565
+msgid "Update Supported Languages"
+msgstr "更新支持的语言列表"
+
+#: server/translate.php:37
+msgid "Chat translation is unavailable."
+msgstr "聊天翻译不可用。"
+
+#: server/translate.php:47
+msgid "A chat message and target language are required."
+msgstr "必须指定一条聊天消息和目标语言。"
+
+#: server/translate.php:56
+msgid "Chat translation failed. Try again later."
+msgstr "无法翻译聊天消息。请稍后重试。"

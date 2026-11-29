@@ -6919,3 +6919,34 @@ msgstr "Sin contenido: %s"
 msgid "We couldn't find any posts that matched your query. Please try again."
 msgstr "No pudimos encontrar ninguna publicación que coincida con su consulta. Inténtalo de nuevo."
 
+#: inc/options.php:6765
+msgid "Paid Videochat: Language refresh"
+msgstr "Paid Videochat: Actualización de la lista de idiomas"
+
+#: inc/options.php:6768
+msgid "You cannot refresh the language list."
+msgstr "No tienes permiso para actualizar la lista de idiomas."
+
+#: inc/options.php:6774
+msgid "Save a DeepL API key before refreshing the language list."
+msgstr "Guarda una clave de la API de DeepL antes de actualizar la lista de idiomas."
+
+#: inc/options.php:6785
+msgid "DeepL could not refresh the language list. Check the API key and try again."
+msgstr "DeepL no ha podido actualizar la lista de idiomas. Revisa la clave de la API e inténtalo de nuevo."
+
+#: inc/options.php:11565
+msgid "Update Supported Languages"
+msgstr "Actualizar la lista de idiomas disponibles"
+
+#: server/translate.php:37
+msgid "Chat translation is unavailable."
+msgstr "La traducción del chat no está disponible."
+
+#: server/translate.php:47
+msgid "A chat message and target language are required."
+msgstr "Se necesitan un mensaje del chat y un idioma de destino."
+
+#: server/translate.php:56
+msgid "Chat translation failed. Try again later."
+msgstr "No se ha podido traducir el chat. Inténtalo de nuevo más tarde."
