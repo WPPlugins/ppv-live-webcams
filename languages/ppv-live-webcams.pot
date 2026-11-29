@@ -2,14 +2,14 @@
 # This file is distributed under the GPLv2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 8.1.4.1\n"
+"Project-Id-Version: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams 8.1.4.2\n"
 "Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/ppv-live-webcams\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-25T15:14:57+00:00\n"
+"POT-Creation-Date: 2026-11-29T10:15:23+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: ppv-live-webcams\n"
@@ -41,7 +41,7 @@ msgstr ""
 
 #: inc/buddypress.php:20
 #: inc/h5videochat.php:4274
-#: inc/options.php:13411
+#: inc/options.php:13450
 #: ppv-live-webcams.php:966
 msgid "Webcams"
 msgstr ""
@@ -1032,8 +1032,8 @@ msgid "You are a performer. If you want to participate in random matches, go liv
 msgstr ""
 
 #: inc/h5videochat.php:257
-#: inc/options.php:13414
-#: inc/options.php:15777
+#: inc/options.php:13453
+#: inc/options.php:15816
 #: ppv-live-webcams.php:320
 msgid "Performer Dashboard"
 msgstr ""
@@ -1149,7 +1149,7 @@ msgstr ""
 #: inc/h5videochat.php:1171
 #: inc/h5videochat.php:1251
 #: inc/h5videochat.php:1258
-#: inc/options.php:13420
+#: inc/options.php:13459
 #: inc/shortcodes.php:49
 #: inc/shortcodes.php:1842
 #: inc/shortcodes.php:2212
@@ -1170,9 +1170,9 @@ msgstr ""
 #: inc/h5videochat.php:1251
 #: inc/h5videochat.php:1258
 #: inc/h5videochat.php:4262
-#: inc/options.php:13422
-#: inc/options.php:13423
-#: inc/options.php:13424
+#: inc/options.php:13461
+#: inc/options.php:13462
+#: inc/options.php:13463
 #: inc/shortcodes.php:2457
 #: inc/shortcodes.php:2461
 #: inc/shortcodes.php:2466
@@ -1563,7 +1563,7 @@ msgid "Open"
 msgstr ""
 
 #: inc/h5videochat.php:1858
-#: inc/options.php:12007
+#: inc/options.php:12038
 #: inc/shortcodes.php:10209
 msgid "Delete"
 msgstr ""
@@ -1573,7 +1573,7 @@ msgid "Media Displayed"
 msgstr ""
 
 #: inc/h5videochat.php:1861
-#: inc/options.php:7046
+#: inc/options.php:7077
 #: inc/shortcodes.php:1353
 #: inc/shortcodes.php:7152
 msgid "Remove"
@@ -2208,6 +2208,7 @@ msgstr ""
 #: inc/h5videochat.php:4534
 #: ppv-live-webcams.php:2556
 #: ppv-live-webcams.php:2561
+#: server/translate.php:30
 msgid "Invalid session. Reload the page and try again."
 msgstr ""
 
@@ -2321,7 +2322,7 @@ msgstr ""
 
 #: inc/h5videochat.php:4844
 #: inc/h5videochat.php:4850
-#: inc/h5videochat.php:6755
+#: inc/h5videochat.php:6756
 #: ppv-live-webcams.php:2030
 #: ppv-live-webcams.php:2050
 #: ppv-live-webcams.php:2105
@@ -2343,10 +2344,10 @@ msgstr ""
 #: inc/h5videochat.php:5539
 #: inc/h5videochat.php:5596
 #: inc/h5videochat.php:5633
-#: inc/h5videochat.php:6220
-#: inc/h5videochat.php:6270
-#: inc/h5videochat.php:6297
-#: inc/h5videochat.php:6333
+#: inc/h5videochat.php:6221
+#: inc/h5videochat.php:6271
+#: inc/h5videochat.php:6298
+#: inc/h5videochat.php:6334
 msgid "Denied visitor."
 msgstr ""
 
@@ -2389,7 +2390,7 @@ msgstr ""
 #: inc/h5videochat.php:5160
 #: inc/h5videochat.php:5652
 #: inc/h5videochat.php:5983
-#: inc/h5videochat.php:6981
+#: inc/h5videochat.php:6982
 msgid "Invalid room storage path."
 msgstr ""
 
@@ -2557,160 +2558,160 @@ msgstr ""
 msgid "No next room found with current criteria!"
 msgstr ""
 
-#: inc/h5videochat.php:6223
-#: inc/h5videochat.php:6275
-#: inc/h5videochat.php:6300
-#: inc/h5videochat.php:6336
+#: inc/h5videochat.php:6224
+#: inc/h5videochat.php:6276
+#: inc/h5videochat.php:6301
+#: inc/h5videochat.php:6337
 msgid "Only performer"
 msgstr ""
 
-#: inc/h5videochat.php:6315
+#: inc/h5videochat.php:6316
 msgid "Performer marked goal as complete"
 msgstr ""
 
-#: inc/h5videochat.php:6326
-#: inc/h5videochat.php:6355
+#: inc/h5videochat.php:6327
+#: inc/h5videochat.php:6356
 msgid "Goal index not found:"
 msgstr ""
 
-#: inc/h5videochat.php:6379
+#: inc/h5videochat.php:6380
 msgid "Only users can vote!"
 msgstr ""
 
-#: inc/h5videochat.php:6381
+#: inc/h5videochat.php:6382
 msgid "Moderators can not vote!"
 msgstr ""
 
-#: inc/h5videochat.php:6392
+#: inc/h5videochat.php:6393
 msgid "You already voted!"
 msgstr ""
 
-#: inc/h5videochat.php:6425
+#: inc/h5videochat.php:6426
 msgid "Vote for"
 msgstr ""
 
-#: inc/h5videochat.php:6432
+#: inc/h5videochat.php:6433
 msgid "Vote from"
 msgstr ""
 
-#: inc/h5videochat.php:6443
+#: inc/h5videochat.php:6444
 msgid "Only users can tip!"
 msgstr ""
 
-#: inc/h5videochat.php:6446
+#: inc/h5videochat.php:6447
 #: ppv-live-webcams.php:2805
 msgid "Moderators can not tip!"
 msgstr ""
 
-#: inc/h5videochat.php:6448
+#: inc/h5videochat.php:6449
 #: ppv-live-webcams.php:2808
 msgid "Your role is not allowed to donate!"
 msgstr ""
 
-#: inc/h5videochat.php:6458
+#: inc/h5videochat.php:6459
 msgid "Cooldown Required: Already sent tip recently. Try again in few seconds!"
 msgstr ""
 
-#: inc/h5videochat.php:6485
+#: inc/h5videochat.php:6486
 msgid "Invalid tip amount."
 msgstr ""
 
-#: inc/h5videochat.php:6493
+#: inc/h5videochat.php:6494
 msgid "No tip message!"
 msgstr ""
 
 #. translators: 1: tip amount, 2: available balance
-#: inc/h5videochat.php:6514
+#: inc/h5videochat.php:6515
 #, php-format
 msgid "Tip amount (%1$s) greater than available balance (%2$s)! Not processed."
 msgstr ""
 
-#: inc/h5videochat.php:6521
+#: inc/h5videochat.php:6522
 msgid "Tip in"
 msgstr ""
 
-#: inc/h5videochat.php:6543
+#: inc/h5videochat.php:6544
 msgid "checked in"
 msgstr ""
 
-#: inc/h5videochat.php:6552
-#: inc/h5videochat.php:6566
+#: inc/h5videochat.php:6553
+#: inc/h5videochat.php:6567
 msgid "Tip from"
 msgstr ""
 
-#: inc/h5videochat.php:6600
+#: inc/h5videochat.php:6601
 msgid "Completed goal"
 msgstr ""
 
-#: inc/h5videochat.php:6600
+#: inc/h5videochat.php:6601
 msgid "Starting new goal"
 msgstr ""
 
-#: inc/h5videochat.php:6640
+#: inc/h5videochat.php:6641
 msgid "Closed private session."
 msgstr ""
 
-#: inc/h5videochat.php:6643
+#: inc/h5videochat.php:6644
 msgid "You closed private call."
 msgstr ""
 
-#: inc/h5videochat.php:6688
+#: inc/h5videochat.php:6689
 msgid "Action not found, to answer:"
 msgstr ""
 
-#: inc/h5videochat.php:6714
+#: inc/h5videochat.php:6715
 msgid "This reading is no longer available."
 msgstr ""
 
-#: inc/h5videochat.php:6730
+#: inc/h5videochat.php:6731
 msgid "Accepted private session."
 msgstr ""
 
-#: inc/h5videochat.php:6733
+#: inc/h5videochat.php:6734
 msgid "Started private session."
 msgstr ""
 
-#: inc/h5videochat.php:6758
+#: inc/h5videochat.php:6759
 msgid "Confirm the reading rate on the advisor’s page before sending a request."
 msgstr ""
 
-#: inc/h5videochat.php:6775
+#: inc/h5videochat.php:6776
 msgid "Request private session."
 msgstr ""
 
-#: inc/h5videochat.php:6794
+#: inc/h5videochat.php:6795
 #: inc/shortcodes.php:8713
 msgid "You need cost of message in balance to send it."
 msgstr ""
 
-#: inc/h5videochat.php:6802
+#: inc/h5videochat.php:6803
 msgid "You just sent a paid message. Try again after 10s."
 msgstr ""
 
-#: inc/h5videochat.php:6830
+#: inc/h5videochat.php:6831
 #: inc/shortcodes.php:8885
 msgid "Paid Message to"
 msgstr ""
 
-#: inc/h5videochat.php:6907
+#: inc/h5videochat.php:6908
 #: inc/shortcodes.php:9419
 msgid "Paid Message Earning from "
 msgstr ""
 
-#: inc/h5videochat.php:7221
 #: inc/h5videochat.php:7222
+#: inc/h5videochat.php:7223
 msgid "Private call was closed."
 msgstr ""
 
-#: inc/h5videochat.php:7250
+#: inc/h5videochat.php:7251
 msgid "Following party to different room."
 msgstr ""
 
-#: inc/h5videochat.php:7276
+#: inc/h5videochat.php:7277
 msgid "Moved to different room with party."
 msgstr ""
 
-#: inc/h5videochat.php:7336
+#: inc/h5videochat.php:7337
 msgid "Error: Negative balance. Can be a result of enabling cache for user requests. Contact site administrator to review and fix balance."
 msgstr ""
 
@@ -2775,7 +2776,7 @@ msgid "Performer"
 msgstr ""
 
 #: inc/options.php:1004
-#: inc/options.php:16042
+#: inc/options.php:16081
 #: inc/shortcodes.php:3360
 #: inc/shortcodes.php:3697
 msgid "Account Records"
@@ -2835,8 +2836,8 @@ msgid "Gifts/Donations & Goals"
 msgstr ""
 
 #: inc/options.php:1018
-#: inc/options.php:15614
-#: inc/options.php:15643
+#: inc/options.php:15653
+#: inc/options.php:15682
 msgid "Payouts"
 msgstr ""
 
@@ -2914,7 +2915,7 @@ msgid "Settings in this category"
 msgstr ""
 
 #: inc/options.php:3949
-#: inc/options.php:15347
+#: inc/options.php:15386
 #: inc/shortcodes.php:8465
 #: inc/videochat-host.php:27
 #: inc/webcamapp.php:994
@@ -2956,7 +2957,7 @@ msgid "Current Site Default"
 msgstr ""
 
 #: inc/options.php:5619
-#: inc/options.php:12005
+#: inc/options.php:12036
 #: inc/shortcodes.php:11106
 msgid "Apply"
 msgstr ""
@@ -3040,99 +3041,115 @@ msgstr ""
 msgid "Mystic live expert gallery with glowing dark cards and specialist tags."
 msgstr ""
 
-#: inc/options.php:6943
+#: inc/options.php:6765
+msgid "Paid Videochat: Language refresh"
+msgstr ""
+
+#: inc/options.php:6768
+msgid "You cannot refresh the language list."
+msgstr ""
+
+#: inc/options.php:6774
+msgid "Save a DeepL API key before refreshing the language list."
+msgstr ""
+
+#: inc/options.php:6785
+msgid "DeepL could not refresh the language list. Check the API key and try again."
+msgstr ""
+
+#: inc/options.php:6974
 msgid "Saved Listing Skin"
 msgstr ""
 
-#: inc/options.php:6950
+#: inc/options.php:6981
 msgid "Saved from current listings settings."
 msgstr ""
 
-#: inc/options.php:6996
+#: inc/options.php:7027
 msgid "Settings saved."
 msgstr ""
 
-#: inc/options.php:6996
+#: inc/options.php:7027
 msgid "Room permalink rules were refreshed for the updated room slug."
 msgstr ""
 
-#: inc/options.php:6996
+#: inc/options.php:7027
 msgid "Changes were stored successfully."
 msgstr ""
 
-#: inc/options.php:6998
+#: inc/options.php:7029
 msgid "Paid Videochat Settings"
 msgstr ""
 
 #. translators: %d: line number
-#: inc/options.php:7024
+#: inc/options.php:7055
 #, php-format
 msgid "Line %d: section name is empty."
 msgstr ""
 
 #. translators: 1: line number, 2: section name
-#: inc/options.php:7026
+#: inc/options.php:7057
 #, php-format
 msgid "Line %1$d: section \"%2$s\" is duplicated."
 msgstr ""
 
 #. translators: %d: line number
-#: inc/options.php:7028
+#: inc/options.php:7059
 #, php-format
 msgid "Line %d: parameter found before any section header."
 msgstr ""
 
 #. translators: %d: line number
-#: inc/options.php:7030
+#: inc/options.php:7061
 #, php-format
 msgid "Line %d: expected key = value."
 msgstr ""
 
 #. translators: %d: line number
-#: inc/options.php:7032
+#: inc/options.php:7063
 #, php-format
 msgid "Line %d: parameter name is empty."
 msgstr ""
 
-#: inc/options.php:7033
+#: inc/options.php:7064
 msgid "Default configuration loaded below. Save Settings to keep it, or continue editing before saving."
 msgstr ""
 
-#: inc/options.php:7034
-#: inc/options.php:8193
+#: inc/options.php:7065
+#: inc/options.php:8224
 msgid "Save Settings"
 msgstr ""
 
-#: inc/options.php:7035
+#: inc/options.php:7066
 msgid "Valid configuration"
 msgstr ""
 
-#: inc/options.php:7036
+#: inc/options.php:7067
 msgid "Configuration needs attention"
 msgstr ""
 
-#: inc/options.php:7037
+#: inc/options.php:7068
 msgid "Syntax is valid and ready to save."
 msgstr ""
 
-#: inc/options.php:7038
+#: inc/options.php:7069
 msgid "Code contains INI syntax errors."
 msgstr ""
 
 #. translators: %d: number of active items
-#: inc/options.php:7040
+#: inc/options.php:7071
 #, php-format
 msgid "%d active"
 msgstr ""
 
 #. translators: %s: plural item type, e.g. rooms or modes
-#: inc/options.php:7042
+#: inc/options.php:7073
 #, php-format
 msgid "No %s configured yet."
 msgstr ""
 
-#: inc/options.php:7043
-#: inc/options.php:11941
+#: inc/options.php:7074
+#: inc/options.php:11972
 #: inc/shortcodes.php:4281
 #: inc/shortcodes.php:6551
 #: inc/shortcodes.php:7235
@@ -3145,237 +3162,241 @@ msgstr ""
 msgid "Disabled"
 msgstr ""
 
-#: inc/options.php:7044
+#: inc/options.php:7075
 msgid "Up"
 msgstr ""
 
-#: inc/options.php:7045
+#: inc/options.php:7076
 msgid "Down"
 msgstr ""
 
 #. translators: %s: item name
-#: inc/options.php:7048
+#: inc/options.php:7079
 #, php-format
 msgid "Remove \"%s\"?"
 msgstr ""
 
 #. translators: 1: item type, 2: item name
-#: inc/options.php:7050
+#: inc/options.php:7081
 #, php-format
 msgid "Removed %1$s \"%2$s\". Save changes to persist it."
 msgstr ""
 
-#: inc/options.php:7051
+#: inc/options.php:7082
 msgid "Advanced parameters"
 msgstr ""
 
-#: inc/options.php:7052
+#: inc/options.php:7083
 msgid "Use this area for legacy or uncommon parameters that are not listed in the visual form. One key = value pair per line."
 msgstr ""
 
-#: inc/options.php:7053
+#: inc/options.php:7084
 msgid "New Item"
 msgstr ""
 
-#: inc/options.php:7054
+#: inc/options.php:7085
 msgid "Configuration syntax is invalid."
 msgstr ""
 
 #. translators: %s: singular item type
-#: inc/options.php:7056
+#: inc/options.php:7087
 #, php-format
 msgid "New %s"
 msgstr ""
 
 #. translators: %s: singular item type
-#: inc/options.php:7058
+#: inc/options.php:7089
 #, php-format
 msgid "Added new %s. Save changes to persist it."
 msgstr ""
 
-#: inc/options.php:7059
+#: inc/options.php:7090
 msgid "View"
 msgstr ""
 
-#: inc/options.php:7060
+#: inc/options.php:7091
 #: inc/shortcodes.php:7787
 #: inc/shortcodes.php:7927
 msgid "Hide"
 msgstr ""
 
-#: inc/options.php:7061
+#: inc/options.php:7092
 msgid "Restore the default configuration text for this section?"
 msgstr ""
 
-#: inc/options.php:7062
+#: inc/options.php:7093
 msgid "Default configuration restored. Save changes to keep it."
 msgstr ""
 
-#: inc/options.php:7063
+#: inc/options.php:7094
 msgid "The current code contains syntax issues, so Visual mode stays disabled until the code is valid again."
 msgstr ""
 
-#: inc/options.php:7064
+#: inc/options.php:7095
 msgid "Untitled"
 msgstr ""
 
-#: inc/options.php:7896
+#: inc/options.php:7927
 msgid "Customize Features/Labels by Site Type"
 msgstr ""
 
-#: inc/options.php:8007
+#: inc/options.php:8038
 #: inc/shortcodes.php:6236
 msgid "Paid Questions and Messages"
 msgstr ""
 
-#: inc/options.php:8063
-#: inc/options.php:15914
+#: inc/options.php:8094
+#: inc/options.php:15953
 msgid "SMS Notifications"
 msgstr ""
 
-#: inc/options.php:8146
+#: inc/options.php:8177
 msgid "Random Video Chat"
 msgstr ""
 
-#: inc/options.php:8235
+#: inc/options.php:8266
 #: inc/requirements.php:54
 msgid "Setup Pages"
 msgstr ""
 
-#: inc/options.php:8266
+#: inc/options.php:8297
 msgid "Page content was reset to the default template."
 msgstr ""
 
-#: inc/options.php:8270
+#: inc/options.php:8301
 msgid "Select or create the page first, then reset its content."
 msgstr ""
 
-#: inc/options.php:8277
+#: inc/options.php:8308
 msgid "Invalid reset request."
 msgstr ""
 
-#: inc/options.php:8282
+#: inc/options.php:8313
 msgid "Update Pages"
 msgstr ""
 
-#: inc/options.php:8327
+#: inc/options.php:8358
 msgid "Disclaimer:"
 msgstr ""
 
-#: inc/options.php:8327
+#: inc/options.php:8358
 msgid "Each site owner or business is responsible for reviewing and adapting all pages, terms, policies, pricing, moderation rules, and user information published on the site based on the niche, location, and operating model."
 msgstr ""
 
-#: inc/options.php:8369
+#: inc/options.php:8400
 msgid "Reset this page content to the plugin default? This replaces the current page content."
 msgstr ""
 
-#: inc/options.php:8459
+#: inc/options.php:8490
 #: inc/requirements.php:231
 msgid "Setup Overview"
 msgstr ""
 
-#: inc/options.php:8469
+#: inc/options.php:8500
 msgid "Setup Checkpoints"
 msgstr ""
 
-#: inc/options.php:8812
-#: inc/options.php:9123
+#: inc/options.php:8843
+#: inc/options.php:9154
 msgid "Client IP"
 msgstr ""
 
-#: inc/options.php:8816
-#: inc/options.php:9127
+#: inc/options.php:8847
+#: inc/options.php:9158
 msgid "ERROR: Can not detect location. GeoIP extension is required on host for this functionality."
 msgstr ""
 
-#: inc/options.php:8820
-#: inc/options.php:9131
+#: inc/options.php:8851
+#: inc/options.php:9162
 #: inc/shortcodes.php:6991
 #: inc/shortcodes.php:13868
 msgid "Continent"
 msgstr ""
 
-#: inc/options.php:8821
-#: inc/options.php:9132
+#: inc/options.php:8852
+#: inc/options.php:9163
 #: inc/shortcodes.php:4686
 #: inc/shortcodes.php:7003
 #: inc/shortcodes.php:13881
 msgid "Country"
 msgstr ""
 
-#: inc/options.php:8822
-#: inc/options.php:9133
+#: inc/options.php:8853
+#: inc/options.php:9164
 #: inc/shortcodes.php:4701
 #: inc/shortcodes.php:7016
 #: inc/shortcodes.php:13897
 msgid "Region"
 msgstr ""
 
-#: inc/options.php:8823
-#: inc/options.php:9134
+#: inc/options.php:8854
+#: inc/options.php:9165
 msgid "City"
 msgstr ""
 
-#: inc/options.php:9182
+#: inc/options.php:9213
 msgid "Import Options"
 msgstr ""
 
-#: inc/options.php:9350
+#: inc/options.php:9381
 msgid "Update Settings pushes this plugin’s callback URLs to the connected account without importing local server settings. Sync Account retrieves/imports the latest account, server and plan settings, then pushes this plugin’s callbacks. Both actions intentionally replace another plugin/site’s callback selection for this account; other apps sharing it may need reconfiguration when reused."
 msgstr ""
 
-#: inc/options.php:9448
+#: inc/options.php:9479
 msgid "Save Changes"
 msgstr ""
 
 #. translators: %s: link to the terms of service
-#: inc/options.php:9467
+#: inc/options.php:9498
 #, php-format
 msgid "I agree to the %s"
 msgstr ""
 
 #. translators: %s: link to the terms of service
-#: inc/options.php:9467
+#: inc/options.php:9498
 msgid "terms of service"
 msgstr ""
 
 #. translators: %s: link to the terms of service
-#: inc/options.php:9468
+#: inc/options.php:9499
 msgid "Please agree to the terms of service."
 msgstr ""
 
-#: inc/options.php:9593
+#: inc/options.php:9624
 msgid "Load the registration form before registering."
 msgstr ""
 
-#: inc/options.php:10036
+#: inc/options.php:10067
 msgid "Reset Options"
 msgstr ""
 
-#: inc/options.php:10047
+#: inc/options.php:10078
 msgid "Security check failed! Invalid nonce."
 msgstr ""
 
 #. translators: %1$s: link to VideoWhisper support.
-#: inc/options.php:10531
+#: inc/options.php:10562
 #, php-format
 msgid "Wowza compatibility with this release has not been verified. The server module and configuration may need updates. For assistance, contact %1$s."
 msgstr ""
 
-#: inc/options.php:11919
+#: inc/options.php:11565
+msgid "Update Supported Languages"
+msgstr ""
+
+#: inc/options.php:11950
 msgid "Classic room listings"
 msgstr ""
 
-#: inc/options.php:11920
+#: inc/options.php:11951
 msgid "Skins change classic room cards, including the Generic Videochat grid. Advisor and expert cards use their consultation layout and actions."
 msgstr ""
 
-#: inc/options.php:11933
+#: inc/options.php:11964
 msgid "Custom / unsaved"
 msgstr ""
 
-#: inc/options.php:11940
+#: inc/options.php:11971
 #: inc/shortcodes.php:4273
 #: inc/shortcodes.php:6552
 #: inc/shortcodes.php:7235
@@ -3388,120 +3409,120 @@ msgstr ""
 msgid "Enabled"
 msgstr ""
 
-#: inc/options.php:11943
+#: inc/options.php:11974
 msgid "Shows a frontend control so visitors can preview listing skins. Changes are browser-local, last 24 hours, and then return to the current site defaults."
 msgstr ""
 
-#: inc/options.php:11950
+#: inc/options.php:11981
 msgid "Save Current as Skin"
 msgstr ""
 
-#: inc/options.php:11956
+#: inc/options.php:11987
 msgid "Listing skins"
 msgstr ""
 
-#: inc/options.php:11960
+#: inc/options.php:11991
 msgid "Skin"
 msgstr ""
 
-#: inc/options.php:11961
-#: inc/options.php:15974
+#: inc/options.php:11992
+#: inc/options.php:16013
 #: inc/shortcodes.php:498
 #: inc/shortcodes.php:3625
 msgid "Type"
 msgstr ""
 
-#: inc/options.php:11962
+#: inc/options.php:11993
 msgid "Layout"
 msgstr ""
 
-#: inc/options.php:11963
+#: inc/options.php:11994
 msgid "Menu"
 msgstr ""
 
-#: inc/options.php:11964
+#: inc/options.php:11995
 msgid "Items / Thumbs"
 msgstr ""
 
-#: inc/options.php:11965
+#: inc/options.php:11996
 msgid "Emphasis"
 msgstr ""
 
-#: inc/options.php:11966
+#: inc/options.php:11997
 #: inc/shortcodes.php:6583
 #: inc/shortcodes.php:8483
 #: inc/shortcodes.php:15742
 msgid "Description"
 msgstr ""
 
-#: inc/options.php:11967
-#: inc/options.php:15474
+#: inc/options.php:11998
+#: inc/options.php:15513
 msgid "Actions"
 msgstr ""
 
-#: inc/options.php:11976
+#: inc/options.php:12007
 msgid "Matches current settings"
 msgstr ""
 
-#: inc/options.php:11979
+#: inc/options.php:12010
 msgid "Included"
 msgstr ""
 
-#: inc/options.php:11979
+#: inc/options.php:12010
 msgid "Custom"
 msgstr ""
 
 #. translators: 1: items per page, 2: thumb width, 3: thumb height.
-#: inc/options.php:11987
+#: inc/options.php:12018
 #, php-format
 msgid "%1$s items / %2$sx%3$s px"
 msgstr ""
 
-#: inc/options.php:11999
+#: inc/options.php:12030
 #: inc/shortcodes.php:8457
 #: inc/shortcodes.php:14679
 #: ppv-live-webcams.php:1351
 msgid "Featured"
 msgstr ""
 
-#: inc/options.php:11999
+#: inc/options.php:12030
 msgid "No featured emphasis"
 msgstr ""
 
-#: inc/options.php:12009
+#: inc/options.php:12040
 msgid "Locked"
 msgstr ""
 
-#: inc/options.php:13412
+#: inc/options.php:13451
 msgid "Getting Started"
 msgstr ""
 
-#: inc/options.php:13413
-#: inc/options.php:15793
+#: inc/options.php:13452
+#: inc/options.php:15832
 msgid "Client Dashboard"
 msgstr ""
 
-#: inc/options.php:13415
-#: inc/options.php:15809
+#: inc/options.php:13454
+#: inc/options.php:15848
 msgid "Studio Dashboard"
 msgstr ""
 
-#: inc/options.php:13416
+#: inc/options.php:13455
 msgid "Chat Logout"
 msgstr ""
 
-#: inc/options.php:13417
+#: inc/options.php:13456
 msgid "Random Room"
 msgstr ""
 
-#: inc/options.php:13418
+#: inc/options.php:13457
 #: inc/shortcodes.php:1975
 #: inc/shortcodes.php:2287
 #: inc/shortcodes.php:2474
 msgid "Terms of Use"
 msgstr ""
 
-#: inc/options.php:13419
+#: inc/options.php:13458
 #: inc/shortcodes.php:1976
 #: inc/shortcodes.php:2288
 #: inc/shortcodes.php:2475
@@ -3509,11 +3530,11 @@ msgstr ""
 msgid "Privacy Policy"
 msgstr ""
 
-#: inc/options.php:13426
+#: inc/options.php:13465
 msgid "Register Activate"
 msgstr ""
 
-#: inc/options.php:13427
+#: inc/options.php:13466
 #: inc/shortcodes.php:1914
 #: inc/shortcodes.php:2116
 #: inc/shortcodes.php:2209
@@ -3521,81 +3542,81 @@ msgstr ""
 msgid "Change Password"
 msgstr ""
 
-#: inc/options.php:13429
+#: inc/options.php:13468
 #: inc/shortcodes.php:6105
 #: inc/shortcodes.php:9613
 msgid "Random Match"
 msgstr ""
 
-#: inc/options.php:13430
+#: inc/options.php:13469
 #: inc/shortcodes.php:9612
 msgid "Match Criteria"
 msgstr ""
 
-#: inc/options.php:13445
+#: inc/options.php:13484
 #: inc/shortcodes.php:31
 msgid "provider"
 msgstr ""
 
-#: inc/options.php:13446
+#: inc/options.php:13485
 #: inc/shortcodes.php:32
 msgid "client"
 msgstr ""
 
-#: inc/options.php:13447
+#: inc/options.php:13486
 msgid "studio"
 msgstr ""
 
-#: inc/options.php:14285
+#: inc/options.php:14324
 #: inc/shortcodes.php:3540
 msgid "Verified"
 msgstr ""
 
-#: inc/options.php:14287
-#: inc/options.php:15316
+#: inc/options.php:14326
+#: inc/options.php:15355
 #: inc/shortcodes.php:3540
 msgid "Rejected"
 msgstr ""
 
-#: inc/options.php:14289
+#: inc/options.php:14328
 msgid "Unverified"
 msgstr ""
 
-#: inc/options.php:14293
+#: inc/options.php:14332
 msgid "Confirmed"
 msgstr ""
 
-#: inc/options.php:14295
+#: inc/options.php:14334
 msgid "Unconfirmed"
 msgstr ""
 
-#: inc/options.php:14341
+#: inc/options.php:14380
 msgid "Verification: All"
 msgstr ""
 
-#: inc/options.php:14349
+#: inc/options.php:14388
 msgid "Filter"
 msgstr ""
 
-#: inc/options.php:14488
+#: inc/options.php:14527
 msgid "Payout Method"
 msgstr ""
 
-#: inc/options.php:14504
+#: inc/options.php:14543
 #: inc/shortcodes.php:469
 msgid "Start Date"
 msgstr ""
 
-#: inc/options.php:14514
+#: inc/options.php:14553
 #: inc/shortcodes.php:479
 msgid "End Date"
 msgstr ""
 
-#: inc/options.php:14524
+#: inc/options.php:14563
 msgid "Per Page"
 msgstr ""
 
-#: inc/options.php:14626
+#: inc/options.php:14665
 #: inc/shortcodes.php:2430
 #: inc/shortcodes.php:3040
 #: inc/shortcodes.php:3042
@@ -3604,165 +3625,165 @@ msgstr ""
 msgid "Username"
 msgstr ""
 
-#: inc/options.php:14627
+#: inc/options.php:14666
 msgid "Payout"
 msgstr ""
 
-#: inc/options.php:14628
+#: inc/options.php:14667
 msgid "Method"
 msgstr ""
 
-#: inc/options.php:14629
+#: inc/options.php:14668
 msgid "Date"
 msgstr ""
 
-#: inc/options.php:14630
+#: inc/options.php:14669
 msgid "CSV Fields"
 msgstr ""
 
-#: inc/options.php:15115
+#: inc/options.php:15154
 msgid "&laquo;"
 msgstr ""
 
-#: inc/options.php:15116
+#: inc/options.php:15155
 msgid "&raquo;"
 msgstr ""
 
-#: inc/options.php:15234
+#: inc/options.php:15273
 msgid "Records Review and User Approval"
 msgstr ""
 
-#: inc/options.php:15238
+#: inc/options.php:15277
 msgid "Backstage review"
 msgstr ""
 
-#: inc/options.php:15239
+#: inc/options.php:15278
 msgid "Administrative records and performer approval"
 msgstr ""
 
-#: inc/options.php:15240
+#: inc/options.php:15279
 msgid "Review private records submitted by performers or studios, approve or reject accounts, and check what is still missing before the account goes live."
 msgstr ""
 
-#: inc/options.php:15242
+#: inc/options.php:15281
 msgid "Configure record fields"
 msgstr ""
 
-#: inc/options.php:15243
-#: inc/options.php:15499
+#: inc/options.php:15282
+#: inc/options.php:15538
 msgid "Browse recently updated users"
 msgstr ""
 
-#: inc/options.php:15244
-#: inc/options.php:15461
+#: inc/options.php:15283
+#: inc/options.php:15500
 msgid "Pending review queue"
 msgstr ""
 
-#: inc/options.php:15249
+#: inc/options.php:15288
 msgid "Pending users"
 msgstr ""
 
-#: inc/options.php:15250
+#: inc/options.php:15289
 msgid "Active record fields"
 msgstr ""
 
-#: inc/options.php:15251
+#: inc/options.php:15290
 msgid "Required fields"
 msgstr ""
 
-#: inc/options.php:15252
+#: inc/options.php:15291
 msgid "Per-person fields"
 msgstr ""
 
-#: inc/options.php:15259
+#: inc/options.php:15298
 #: inc/shortcodes.php:3471
 msgid "User not found."
 msgstr ""
 
-#: inc/options.php:15270
+#: inc/options.php:15309
 msgid "Account Was Approved"
 msgstr ""
 
-#: inc/options.php:15270
+#: inc/options.php:15309
 msgid "Login to access:"
 msgstr ""
 
-#: inc/options.php:15273
+#: inc/options.php:15312
 msgid "User approved and notification email sent."
 msgstr ""
 
-#: inc/options.php:15273
+#: inc/options.php:15312
 msgid "User approved, but the notification email could not be sent. Check WordPress mail settings."
 msgstr ""
 
-#: inc/options.php:15284
+#: inc/options.php:15323
 msgid "Account suspended."
 msgstr ""
 
-#: inc/options.php:15284
+#: inc/options.php:15323
 msgid "Account suspension removed."
 msgstr ""
 
-#: inc/options.php:15296
+#: inc/options.php:15335
 msgid "Account Pending"
 msgstr ""
 
-#: inc/options.php:15296
+#: inc/options.php:15335
 msgid "Your account could not be approved. Login for details:"
 msgstr ""
 
-#: inc/options.php:15299
+#: inc/options.php:15338
 msgid "Account marked as rejected/pending and notification email sent."
 msgstr ""
 
-#: inc/options.php:15299
+#: inc/options.php:15338
 msgid "Account marked as rejected/pending, but the notification email could not be sent."
 msgstr ""
 
-#: inc/options.php:15310
+#: inc/options.php:15349
 #: inc/shortcodes.php:3540
 msgid "Not Verified"
 msgstr ""
 
-#: inc/options.php:15313
+#: inc/options.php:15352
 msgid "Approved"
 msgstr ""
 
-#: inc/options.php:15334
+#: inc/options.php:15373
 msgid "User review"
 msgstr ""
 
-#: inc/options.php:15338
+#: inc/options.php:15377
 msgid "Approve account"
 msgstr ""
 
-#: inc/options.php:15339
+#: inc/options.php:15378
 msgid "Remove suspension"
 msgstr ""
 
-#: inc/options.php:15339
+#: inc/options.php:15378
 msgid "Suspend account"
 msgstr ""
 
-#: inc/options.php:15340
+#: inc/options.php:15379
 msgid "Edit WordPress user"
 msgstr ""
 
-#: inc/options.php:15341
+#: inc/options.php:15380
 msgid "Back to queue"
 msgstr ""
 
-#: inc/options.php:15346
+#: inc/options.php:15385
 msgid "Verification"
 msgstr ""
 
-#: inc/options.php:15347
+#: inc/options.php:15386
 #: ppv-live-webcams.php:1352
 #: ppv-live-webcams.php:1469
 msgid "Suspended"
 msgstr ""
 
-#: inc/options.php:15347
+#: inc/options.php:15386
 #: inc/shortcodes.php:8465
 #: inc/videochat-host.php:26
 #: inc/webcamapp.php:993
@@ -3771,100 +3792,100 @@ msgstr ""
 msgid "Yes"
 msgstr ""
 
-#: inc/options.php:15348
-#: inc/options.php:15473
+#: inc/options.php:15387
+#: inc/options.php:15512
 msgid "Records updated"
 msgstr ""
 
-#: inc/options.php:15348
-#: inc/options.php:15349
-#: inc/options.php:15484
+#: inc/options.php:15387
+#: inc/options.php:15388
+#: inc/options.php:15523
 #: ppv-live-webcams.php:6388
 msgid "Never"
 msgstr ""
 
-#: inc/options.php:15349
+#: inc/options.php:15388
 msgid "Last verified"
 msgstr ""
 
-#: inc/options.php:15353
+#: inc/options.php:15392
 msgid "Review context"
 msgstr ""
 
 #. translators: 1: number of active fields, 2: number of required fields, 3: number of per-person fields
-#: inc/options.php:15354
+#: inc/options.php:15393
 #, php-format
 msgid "%1$d active fields are configured for review. %2$d are required and %3$d are per-person fields."
 msgstr ""
 
 #. translators: 1: number of active fields, 2: number of required fields, 3: number of per-person fields
-#: inc/options.php:15355
+#: inc/options.php:15394
 msgid "Registration IP:"
 msgstr ""
 
 #. translators: 1: number of active fields, 2: number of required fields, 3: number of per-person fields
-#: inc/options.php:15355
+#: inc/options.php:15394
 msgid "Unknown"
 msgstr ""
 
 #. translators: 1: number of active fields, 2: number of required fields, 3: number of per-person fields
-#: inc/options.php:15355
+#: inc/options.php:15394
 msgid "Password change IP:"
 msgstr ""
 
-#: inc/options.php:15357
+#: inc/options.php:15396
 msgid "Current rejection reason:"
 msgstr ""
 
-#: inc/options.php:15362
+#: inc/options.php:15401
 msgid "Reject with reason"
 msgstr ""
 
-#: inc/options.php:15363
+#: inc/options.php:15402
 msgid "Use this only when the account needs more information or should stay blocked. The reason is visible to the user from their dashboard."
 msgstr ""
 
-#: inc/options.php:15367
+#: inc/options.php:15406
 msgid "Reject / mark pending"
 msgstr ""
 
-#: inc/options.php:15372
+#: inc/options.php:15411
 msgid "No administrative record fields are configured yet."
 msgstr ""
 
-#: inc/options.php:15376
+#: inc/options.php:15415
 msgid "Per-person records"
 msgstr ""
 
 #. translators: %d: person number
-#: inc/options.php:15378
+#: inc/options.php:15417
 #, php-format
 msgid "Person %d"
 msgstr ""
 
-#: inc/options.php:15393
 #: inc/options.php:15432
+#: inc/options.php:15471
 msgid "Download file"
 msgstr ""
 
-#: inc/options.php:15395
 #: inc/options.php:15434
+#: inc/options.php:15473
 msgid "Required file missing."
 msgstr ""
 
-#: inc/options.php:15400
 #: inc/options.php:15439
+#: inc/options.php:15478
 msgid "Required value missing."
 msgstr ""
 
-#: inc/options.php:15406
 #: inc/options.php:15445
+#: inc/options.php:15484
 msgid "Required missing"
 msgstr ""
 
 #. translators: 1: requirement status (Done or Required), 2: last update date
-#: inc/options.php:15406
 #: inc/options.php:15445
+#: inc/options.php:15484
 #: inc/requirements.php:470
 #: inc/shortcodes.php:3040
 #: inc/shortcodes.php:3046
@@ -3879,23 +3900,23 @@ msgstr ""
 msgid "Required"
 msgstr ""
 
-#: inc/options.php:15417
+#: inc/options.php:15456
 msgid "Account-level records"
 msgstr ""
 
-#: inc/options.php:15455
+#: inc/options.php:15494
 msgid "Site admins can approve or reject performers here. Because users can later update these values, save any compliance snapshots you need outside this page."
 msgstr ""
 
-#: inc/options.php:15462
+#: inc/options.php:15501
 msgid "This list includes users who updated their records and were never approved yet."
 msgstr ""
 
-#: inc/options.php:15470
+#: inc/options.php:15509
 msgid "User"
 msgstr ""
 
-#: inc/options.php:15471
+#: inc/options.php:15510
 #: inc/shortcodes.php:2270
 #: inc/shortcodes.php:2271
 #: inc/shortcodes.php:3058
@@ -3906,169 +3927,169 @@ msgstr ""
 msgid "Email"
 msgstr ""
 
-#: inc/options.php:15472
+#: inc/options.php:15511
 msgid "Roles"
 msgstr ""
 
-#: inc/options.php:15485
+#: inc/options.php:15524
 #: inc/requirements.php:452
 #: inc/shortcodes.php:3303
 msgid "Review"
 msgstr ""
 
-#: inc/options.php:15485
+#: inc/options.php:15524
 msgid "Edit user"
 msgstr ""
 
-#: inc/options.php:15492
+#: inc/options.php:15531
 msgid "No records pending review found."
 msgstr ""
 
-#: inc/options.php:15500
+#: inc/options.php:15539
 msgid "Browse users pending review"
 msgstr ""
 
-#: inc/options.php:15501
+#: inc/options.php:15540
 msgid "Configure administrative fields"
 msgstr ""
 
-#: inc/options.php:15504
+#: inc/options.php:15543
 msgid "Administrative records are private fields defined by administrators and filled by users for identity verification, payout details, and other backstage checks."
 msgstr ""
 
-#: inc/options.php:15573
+#: inc/options.php:15612
 msgid "Add Plugins"
 msgstr ""
 
-#: inc/options.php:15582
+#: inc/options.php:15621
 msgid "Contact"
 msgstr ""
 
-#: inc/options.php:15605
-#: inc/options.php:15633
+#: inc/options.php:15644
+#: inc/options.php:15672
 msgid "Approve Performers"
 msgstr ""
 
-#: inc/options.php:15605
-#: inc/options.php:15633
+#: inc/options.php:15644
+#: inc/options.php:15672
 msgid "Approve Users"
 msgstr ""
 
-#: inc/options.php:15623
+#: inc/options.php:15662
 msgid "Payout Report"
 msgstr ""
 
-#: inc/options.php:15652
+#: inc/options.php:15691
 msgid "Session Reports"
 msgstr ""
 
-#: inc/options.php:15661
+#: inc/options.php:15700
 msgid "Session Logs"
 msgstr ""
 
-#: inc/options.php:15670
+#: inc/options.php:15709
 msgid "Stream Sessions"
 msgstr ""
 
-#: inc/options.php:15678
+#: inc/options.php:15717
 msgid "Webcam Posts"
 msgstr ""
 
-#: inc/options.php:15687
+#: inc/options.php:15726
 msgid "Settings Setup"
 msgstr ""
 
-#: inc/options.php:15696
+#: inc/options.php:15735
 msgid "Frontend Pages"
 msgstr ""
 
-#: inc/options.php:15705
+#: inc/options.php:15744
 msgid "Billing Setup"
 msgstr ""
 
-#: inc/options.php:15714
+#: inc/options.php:15753
 #: inc/requirements.php:134
 msgid "APF Optimizer"
 msgstr ""
 
-#: inc/options.php:15723
+#: inc/options.php:15762
 msgid "Documentation"
 msgstr ""
 
-#: inc/options.php:15732
+#: inc/options.php:15771
 msgid "Streaming Hosting"
 msgstr ""
 
-#: inc/options.php:15741
+#: inc/options.php:15780
 msgid "Turnkey Plans"
 msgstr ""
 
-#: inc/options.php:15750
+#: inc/options.php:15789
 msgid "Discuss WP Plugin"
 msgstr ""
 
-#: inc/options.php:15759
+#: inc/options.php:15798
 msgid "Review WP Plugin"
 msgstr ""
 
-#: inc/options.php:15918
+#: inc/options.php:15957
 #: inc/shortcodes.php:272
 msgid "SMS Mobile Number"
 msgstr ""
 
-#: inc/options.php:15921
+#: inc/options.php:15960
 msgid "Mobile number for SMS notifications."
 msgstr ""
 
-#: inc/options.php:15929
+#: inc/options.php:15968
 #: inc/shortcodes.php:3066
 msgid "Administrative Records"
 msgstr ""
 
-#: inc/options.php:15937
+#: inc/options.php:15976
 #: inc/shortcodes.php:3572
 msgid "No record fields defined by administrator!"
 msgstr ""
 
-#: inc/options.php:15963
+#: inc/options.php:16002
 #: inc/shortcodes.php:3614
 msgid "Persons"
 msgstr ""
 
-#: inc/options.php:15964
+#: inc/options.php:16003
 #: inc/shortcodes.php:3615
 msgid "Add New Person"
 msgstr ""
 
-#: inc/options.php:15969
+#: inc/options.php:16008
 #: inc/shortcodes.php:3620
 msgid "Personal Records"
 msgstr ""
 
-#: inc/options.php:16004
-#: inc/options.php:16067
+#: inc/options.php:16043
+#: inc/options.php:16106
 #: inc/shortcodes.php:3661
 #: inc/shortcodes.php:3735
 #: inc/shortcodes.php:13452
 msgid "Available"
 msgstr ""
 
-#: inc/options.php:16039
+#: inc/options.php:16078
 #: inc/shortcodes.php:3694
 msgid "Remove Last Person"
 msgstr ""
 
-#: inc/options.php:16344
+#: inc/options.php:16383
 #: inc/streaming-security.php:202
 msgid "POST required."
 msgstr ""
 
-#: inc/options.php:16348
+#: inc/options.php:16387
 #: inc/streaming-security.php:204
 msgid "Permission denied."
 msgstr ""
 
-#: inc/options.php:16367
+#: inc/options.php:16406
 msgid "Disconnected."
 msgstr ""
 
@@ -8810,6 +8831,18 @@ msgstr ""
 
 #: ppv-live-webcams.php:6680
 msgid "RTMP access using room"
+msgstr ""
+
+#: server/translate.php:37
+msgid "Chat translation is unavailable."
+msgstr ""
+
+#: server/translate.php:47
+msgid "A chat message and target language are required."
+msgstr ""
+
+#: server/translate.php:56
+msgid "Chat translation failed. Try again later."
 msgstr ""
 
 #. translators: %s: post ID

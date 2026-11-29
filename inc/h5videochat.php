@@ -6110,7 +6110,8 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				// if ($options['debugMode']) $userMeta['updateMediaMeta'] = $session->meta;
 
 				$userMeta['connected']       = $connected;
-				$userMeta['connectedUpdate'] = time();
+				// Existing players expect the first connected update to follow the session start.
+				$userMeta['connectedUpdate'] = $connected ? max( time(), (int) $session->sdate + 1 ) : time();
 
 				// also update external broadcast info on web media publishing
 				$webStatusInterval = $options['webStatusInterval'];

@@ -3,7 +3,7 @@
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
 Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 8.1.4.1
+Version: 8.1.4.2
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
@@ -6844,6 +6844,7 @@ if ( isset( $liveWebcams ) ) {
 	add_action( 'template_redirect', array( LiveWebcams\Advisor_Requests::class, 'dispatch' ) );
 	add_action( 'wp_ajax_vwppv_reading_status', array( LiveWebcams\Advisor_Requests::class, 'status_ajax' ) );
 	add_action( 'wp_ajax_vwppv_advisor_inbox', array( LiveWebcams\Advisor_Requests::class, 'inbox_ajax' ) );
+	add_action( 'admin_post_vwppv_refresh_languages', array( VWliveWebcams::class, 'refresh_translation_languages' ) );
 	add_action( 'videowhisper_ppv_managed_advisor_terminal_v1', array( LiveWebcams\Advisor_Requests::class, 'managed_closed' ) );
 	add_action( 'add_meta_boxes', array( LiveWebcams\Site_Setup::class, 'expert_box' ), 10, 2 );
 	add_action( 'admin_enqueue_scripts', array( LiveWebcams\Site_Setup::class, 'admin_ui' ) );

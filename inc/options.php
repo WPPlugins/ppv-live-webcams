@@ -6761,6 +6761,37 @@ CSS,
 		return $optionsDefault;
 	}
 
+	static function refresh_translation_languages() {
+		$error_title = __( 'Paid Videochat: Language refresh', 'ppv-live-webcams' );
+		// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compare the request method to a fixed verb.
+		if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) || ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You cannot refresh the language list.', 'ppv-live-webcams' ), esc_html( $error_title ), array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'vwppv_refresh_languages' );
+
+		$key = self::getOptions()['deepLkey'] ?? '';
+		if ( ! is_string( $key ) || '' === $key ) {
+			wp_die( esc_html__( 'Save a DeepL API key before refreshing the language list.', 'ppv-live-webcams' ), esc_html( $error_title ), array( 'response' => 400, 'back_link' => true ) );
+		}
+
+		require_once __DIR__ . '/../server/vendor/autoload.php';
+		try {
+			$languages  = array();
+			$translator = new \DeepL\Translator( $key );
+			foreach ( $translator->getTargetLanguages() as $language ) {
+				$languages[ sanitize_key( $language->code ) ] = sanitize_text_field( $language->name );
+			}
+		} catch ( \DeepL\DeepLException $error ) {
+			wp_die( esc_html__( 'DeepL could not refresh the language list. Check the API key and try again.', 'ppv-live-webcams' ), esc_html( $error_title ), array( 'response' => 502, 'back_link' => true ) );
+		}
+
+		if ( $languages ) {
+			update_option( 'VWdeepLlangs', $languages );
+		}
+		wp_safe_redirect( admin_url( 'admin.php?page=live-webcams&tab=translate' ), 303 );
+		exit;
+	}
+
 	static function adminOptions()
 	{
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- This query parameter selects which settings form is displayed.
@@ -11531,7 +11562,7 @@ if ( !$languages )
 }
 echo esc_html( wp_json_encode( $languages ) );
 ?>
-<br><a class="button secondary" target="_vw" href="<?php echo plugins_url('ppv-live-webcams/server/translate.php?update_languages=videowhisper'); ?>">Update Supported Languages</a>
+<br><button type="submit" class="button button-secondary" form="vwppv-refresh-languages"><?php esc_html_e( 'Update Supported Languages', 'ppv-live-webcams' ); ?></button>
 <br>This will retrieve latest list of supported languages from DeepL API, if a valid key is available.
 
 <h4>Translation for Solution Features, Pages, HTML5 Videochat</h4>
@@ -13323,6 +13354,14 @@ Configure paid solution features / pricing:
 		}
 
 		echo '</form>';
+		if ( 'translate' === $active_tab ) {
+			?>
+			<form id="vwppv-refresh-languages" method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>">
+				<input type="hidden" name="action" value="vwppv_refresh_languages">
+				<?php wp_nonce_field( 'vwppv_refresh_languages' ); ?>
+			</form>
+			<?php
+		}
 		\VWS_Videochat_Host_V1::section( self::videochatContext(), $active_tab );
 		echo '<style>
 .vwInfo

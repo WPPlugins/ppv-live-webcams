@@ -4,19 +4,16 @@ Author: VideoWhisper.com
 Author URI: https://videowhisper.com
 Plugin Name: PPV Live Webcams
 Plugin URI: https://paidvideochat.com/
-Donate link: https://consult.videowhisper.com 
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
-Tested up to: 7.1
-Stable tag: 8.1.4.1
+Tested up to: 7.2
+Stable tag: 8.1.4.2
 Build a WordPress site for live videochat, private readings or expert consultations with optional pay-per-minute calls.
 
 == Description ==
-
-= Set up your videochat site =
 
 Launch a branded videochat site with your own domain, rooms and member accounts. Preview a site recipe and create an optional draft directory or landing page. Publish it after testing a room, checking permissions and configuring the channels you want to offer.
 
@@ -31,18 +28,7 @@ Open **PaidVideochat → Settings** to start with Site Setup. The other settings
 
 [Preview Single-Creator Live Site](https://demo.paidvideochat.com/single-creator-demo/) with a fictional creator.
 
-= Free and Pro app migration =
-
-This release includes separate GPL Free app builds. Outgoing video targets 640 × 360 at up to 15 frames per second, with up to 750 kbps video and 32 kbps audio. CallChat supports video, microphone-only and text participation. Operators with eligible VideoWhisper access can install the optional Videochat Pro companion separately through VideoWhisper Updater. It supplies advanced capture controls and the classic Pro interfaces.
-
-Current VideoWhisper clients can connect VideoWhisper Updater to their account and install Videochat Pro. If you relied on full mode, connect Updater and test the companion on a staging site before updating. [Contact VideoWhisper Support](https://consult.videowhisper.com/) for help connecting Updater or to review an active legacy purchase for equivalent full-mode access.
-
-To continue using the previous app or to roll back, download [version 7.5.29](https://downloads.wordpress.org/plugin/ppv-live-webcams.7.5.29.zip) and upload it in Plugins → Add New → Upload Plugin. Choose to replace the installed version when WordPress prompts you. This version retains the legacy license check. Back up the site and complete active calls first. If you plan to stay on that version, review automatic updates for this plugin. See VIDEOCHAT-SOURCES.txt for source, build and rollback details.
-
-The update preserves existing settings and uses the Free app when the companion is unavailable.
-
-Existing HTML5 private pay-per-minute video, audio and text modes remain available.
-
+HTML5 Videochat supports private pay-per-minute video, audio and text. See VIDEOCHAT-SOURCES.txt for the included apps, source code, build instructions and rollback details.
 
 In Webcam App CallChat rooms, each participant can choose video with microphone, microphone only, or text only before joining. Text participation requests no camera or microphone and can still receive the other participant’s media.
 
@@ -54,12 +40,7 @@ Online advisors with positive rates for their enabled channels can offer Talk No
 
 For guest visitors, the plugin sets an essential HttpOnly browser-session cookie on frontend visits to protect HTML5 videochat sessions. It expires when the browser session ends; starting or resuming a guest videochat requires cookies.
 
-[Try the three recipe demos](https://demo.paidvideochat.com/).
-
-=  Free Streaming Server Services = 
-This type of solution requires specific live streaming server services. For quickly testing own setup, try these options:
-Use the optional account setup screen to connect a compatible streaming provider. Review its current service terms and account policy.
-* Install on own dedicated server or VPS the free open source [WebRTC Signaling Server](https://github.com/videowhisper/videowhisper-webrtc) for basic P2P live streaming using STUN/TURN (as alternative to WowzaSE live streaming)
+[Try the four recipe demos](https://demo.paidvideochat.com/).
 
 = HTML5 Videochat = 
 * responsive app, versatile, mobile friendly, 100% web based (no Flash, no downloads) room link 
@@ -159,11 +140,6 @@ For online site demos, detailed software requirements, installation and setup in
 [PaidVideoChat HomePage](https://paidvideochat.com/ "Paid VideoChat Homepage")
 [WordPress PPV Live Webcams Plugin HomePage](https://paidvideochat.com "PPV Live Webcams / Paid Videochat Plugin HomePage")
 
-= Consulting Services =
-Get complete consulting services to run your live streaming site:
-[Consult VideoWhisper](https://consult.videowhisper.com "Consult VideoWhisper") 
-
-
 = How it Works =
 Performers join to earn money. They turn on their webcams and hang out in public (presale) rooms  waiting for members to chat.  Performers are listed on a page (live performers show first) and site visitors can join them.
 
@@ -171,11 +147,9 @@ Paying clients can invite performers to do private video chat shows and pay per 
 
 Payments go from clients to site owner’s account depending on billing gateway (multiple supported).  Site owner can see earnings for each performer and send payments as necessary.
 
-= Billing =
-Clients can prepay credits that can be used for ppv chat. Billing is supported with TeraWallet (WooCommerce Wallet) and/or myCRED plugin that includes PayPal Standard, Skrill (Moneybookers), NETbilling, Zombaio, BitPay (bitcoin).  Other payment modules are available for extra: 2checkout, ComproPago, CoinBase, CoinPayments, PayFast, Payza, Robokassa, Stripe, WePay.
-WooWallet supports free and premium payment gateways: PayPal (Standard, Checkout), Stripe (CC, Apple Pay, Google Pay, SEPA, Bancontact, Sofort, Giropay, EPS, iDeal, Przelewy24, Alipay, Multibanco),  Square (CC U.S, Canada, Australia, Japan and the UK), Amazon Pay, PayFast, Venmo, eWay (SG, MY, HK, AU, NZ), Klarna (now, later, slice), Authorize.Net, SagePay (UK), WorldPay, 2 Checkout.
+= Wallet and billing requirements =
 
-Payouts can be made manually by site owner, with the Payout Tool that generates mass CSV payout lists (for processors like Paypal, Skrill) or with 3rd party plugins/addons. 
+Paid sessions need a compatible wallet such as MicroPayments, myCRED or TeraWallet. Select the wallet, configure the available rates and verify the payment methods supported by your gateway. Site owners can review earnings and export payout reports for their chosen payout process.
 
 = External Services =
 
@@ -189,6 +163,18 @@ Using Remote Connect is optional. Administrators can instead enter compatible st
 
 Terms of Use: https://consult.videowhisper.com/terms-of-use/
 Privacy Policy: https://consult.videowhisper.com/privacy-policy/
+
+= Optional Lovense browser integration =
+
+When enabled for compatible broadcaster sessions, the integration can load Lovense browser software or work with the broadcaster's Lovense extension. The browser connects to Lovense, which receives normal connection information. Enabled session notifications can include the configured broadcaster identifier, tip amount and sender display name. Review [Lovense developer documentation](https://developer.lovense.com/docs/cam-solutions/cam-extension-for-chrome.html), [privacy policy](https://www.lovense.com/privacy-policy) and [terms](https://www.lovense.com/terms-and-conditions) before enabling this feature.
+
+= Optional Google reCAPTCHA =
+
+When configured for frontend registration or login, the form loads [Google reCAPTCHA](https://developers.google.com/recaptcha). The browser sends connection and interaction information to Google. WordPress sends the generated response token and configured verification secret to Google's verification endpoint. See Google's [privacy policy](https://policies.google.com/privacy) and [terms](https://policies.google.com/terms).
+
+= Optional DeepL chat translation =
+
+If the administrator enables translations and configures a DeepL API key, a participant's translation request sends the selected chat message and language codes to DeepL. An administrator can also request DeepL's supported language list from the settings. Review the [DeepL API documentation](https://developers.deepl.com/api-reference/translate/request-translation), [privacy policy](https://www.deepl.com/en/privacy) and [terms](https://www.deepl.com/en/pro-license).
 
 == Installation ==
 This plugin has [requirements](https://videowhisper.com/?p=Requirements "Live Streaming Requirements") beyond regular WordPress hosting specifications: specific live streaming servers, certificates, licensing, tools and configuration for HTML5 live camera streaming. HTML5 live streaming is not possible without specific HTML5 live streaming server services and configuration.
@@ -287,6 +273,11 @@ After consent, status/verification requests send the existing private account cr
 
 == Changelog ==
 
+= 8.1.4.2 =
+* Require an active, authorized videochat session for DeepL chat translation and an administrator-approved form submission to refresh supported languages.
+* Start viewer playback reliably when a camera begins broadcasting as soon as the room opens.
+* Clarify site setup, optional integrations and wallet requirements.
+
 = 8.1.4.1 =
 * Load the registration form before submitting and retain the declared plugin, site, and answers.
 
@@ -313,7 +304,7 @@ After consent, status/verification requests send the existing private account cr
 * Add a booking page per expert and keep instant consultations optional.
 
 = 8.0.0 =
-* Bundle the GPL Free videochat builds and retain the optional local Pro provider.
+* Bundle the GPL videochat apps.
 * Use the fixed Developers capture profile for outgoing Free media.
 * Preserve the current host permissions, settings, and session behavior.
 
@@ -794,7 +785,7 @@ Open Settings to find Site Setup and the grouped tabs. Your existing tab links a
 Site recipes are optional. Back up the site and complete active calls before updating. Preview and apply Site Setup only if you want a recipe.
 
 = 8.0.0 =
-This update separates the Free and Pro apps. If you use full mode, connect VideoWhisper Updater and test Videochat Pro before upgrading. Your previous version is linked in the migration instructions.
+Includes updated browser videochat apps. Verify your streaming connection and test an existing room or channel after updating.
 
 
 = 7.5.19 =

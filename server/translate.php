@@ -1,160 +1,67 @@
 <?php
-// chat server for quick ajax requests
+/**
+ * Translate chat text for an active HTML5 Videochat session.
+ *
+ * @package PPVLiveWebcams
+ */
 
-define( 'VW_DEVMODE', 0 );
+require_once dirname( __DIR__, 4 ) . '/wp-load.php';
 
-if ( VW_DEVMODE ) {
-	ini_set( 'display_errors', 1 ); // debug only
-	error_reporting( E_ALL & ~E_NOTICE & ~E_STRICT );
+if ( ! class_exists( 'VWliveWebcams' ) ) {
+	status_header( 404 );
+	exit;
 }
 
-$time0 = microtime(true);
+( static function () {
+	// phpcs:ignore WordPress.Security.ValidatedSanitizedInput -- Compare the request method to a fixed verb.
+	if ( 'POST' !== ( $_SERVER['REQUEST_METHOD'] ?? '' ) ) {
+		header( 'Allow: POST' );
+		status_header( 405 );
+		exit;
+	}
 
-define( 'SHORTINIT', true );
-include_once '../../../../wp-load.php';
+	// phpcs:disable WordPress.Security.NonceVerification.Missing -- The existing app bearer key and WordPress/guest ownership bind this request to an active session.
+	$session_data = isset( $_POST['VideoWhisper'] ) && is_array( $_POST['VideoWhisper'] ) ? wp_unslash( $_POST['VideoWhisper'] ) : array();
+	$user_id      = $session_data['userID'] ?? null;
+	$session_id   = $session_data['sessionID'] ?? null;
+	$session_key  = $session_data['sessionKey'] ?? '';
+	if ( ! is_string( $user_id ) || ! ctype_digit( $user_id ) || ! is_string( $session_id ) || ! ctype_digit( $session_id ) ||
+		! VWliveWebcams::h5v_app_session_valid( (int) $session_id, (int) $user_id, $session_key ) ) {
+		wp_send_json( array( 'error' => __( 'Invalid session. Reload the page and try again.', 'ppv-live-webcams' ) ) );
+	}
 
-$response = [];
+	$options = VWliveWebcams::getOptions();
+	$key     = $options['deepLkey'] ?? '';
+	$access  = $options['translations'] ?? '';
+	if ( ! is_string( $key ) || '' === $key || ( 'all' !== $access && ! ( 'registered' === $access && is_user_logged_in() ) ) ) {
+		wp_send_json( array( 'error' => __( 'Chat translation is unavailable.', 'ppv-live-webcams' ) ) );
+	}
 
-//global $wpdb;
-$options = get_option( 'VWliveWebcamsOptions' );
+	$message  = isset( $_POST['message'] ) && is_array( $_POST['message'] ) ? wp_unslash( $_POST['message'] ) : array();
+	$text     = isset( $message['text'] ) && is_string( $message['text'] ) ? sanitize_textarea_field( $message['text'] ) : '';
+	$source   = isset( $message['language'] ) && is_string( $message['language'] ) ? substr( sanitize_key( $message['language'] ), 0, 2 ) : '';
+	$language = isset( $_POST['language'] ) && is_string( $_POST['language'] ) ? sanitize_key( wp_unslash( $_POST['language'] ) ) : '';
+	$flag     = isset( $_POST['flag'] ) && is_string( $_POST['flag'] ) ? sanitize_key( wp_unslash( $_POST['flag'] ) ) : '';
+	// phpcs:enable WordPress.Security.NonceVerification.Missing
+	if ( '' === $text || '' === $language ) {
+		wp_send_json( array( 'error' => __( 'A chat message and target language are required.', 'ppv-live-webcams' ) ) );
+	}
 
+	require_once __DIR__ . '/vendor/autoload.php';
 
-			if ( $options['corsACLO'] ) {
-				$http_origin = ( isset($_SERVER['HTTP_ORIGIN']) &&$_SERVER['HTTP_ORIGIN'] )  ? $_SERVER['HTTP_ORIGIN'] : $_SERVER['HTTP_REFERER'];
-				$response['HTTP_ORIGIN'] = $http_origin;
+	try {
+		$translator  = new \DeepL\Translator( $key );
+		$translation = $translator->translateText( $text, '' !== $source ? $source : null, $language );
+	} catch ( \DeepL\DeepLException $error ) {
+		wp_send_json( array( 'error' => __( 'Chat translation failed. Try again later.', 'ppv-live-webcams' ) ) );
+	}
 
-				$found   = 0;
-				$domains = explode( ',', $options['corsACLO'] );
-				foreach ( $domains as $domain ) {
-					if ( $http_origin == trim( $domain ) ) {
-						$found = 1;
-					}
-				}
-
-				if ( $found ) {
-					header( 'Access-Control-Allow-Origin: ' . $http_origin );
-					header( 'Access-Control-Allow-Methods: POST, GET, OPTIONS, PUT, DELETE, HEAD' ); // POST, GET, OPTIONS, PUT, DELETE, HEAD
-					header( 'Access-Control-Allow-Credentials: true' );
-					header( 'Access-Control-Allow-Headers: Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With' ); // Content-Type, Access-Control-Allow-Headers, Authorization, X-Requested-With
-
-					if ( 'OPTIONS' == $_SERVER['REQUEST_METHOD'] ) {
-						status_header( 200 );
-						exit();
-					}
-				}
-			}
-			
-//https://github.com/DeepLcom/deepl-php 
-//https://www.deepl.com/account/summary
-
-$authKey =  $options['deepLkey']; 
-
-
-if (!$authKey) 
-{
-	$response['error'] = 'Missing DeepL key from plugin settings.';
-	
-	echo json_encode( $response );
-	die();	
-}
-
-
-// session info received through VideoWhisper POST var
-$VideoWhisper = isset($_POST['VideoWhisper']) && is_array($_POST['VideoWhisper']) ? $_POST['VideoWhisper'] : [];
-
-if ($VideoWhisper) {
-    $userID     = intval($VideoWhisper['userID']);
-    $sessionID  = intval($VideoWhisper['sessionID']);
-    $sessionKey = intval($VideoWhisper['sessionKey']);
-}
-
-$message = isset($_POST['message']) && is_array($_POST['message']) ? $_POST['message'] : []; // array elements sanitized individually
-if ($message){
-    $m_text = sanitize_textarea_field($message['text']);
-    $m_language = sanitize_text_field($message['language']);
-    $m_flag = sanitize_text_field($message['flag']);
-}
-    
-// target language
-$language = sanitize_text_field($_POST['language'] ?? '');
-$flag = sanitize_text_field($_POST['flag'] ?? '');
-
-	
-
-if ( (!$message || !$VideoWhisper || !$language) && !$_GET['update_languages']) 
-{
-	$response['error'] = 'Missing required parameters.';
-	echo json_encode( $response );
-	die();	
-}
-
-
-if ( $_GET['update_languages'] )
-{
-	//administrative request	
-}
-else
-{
-	//check if session is valid
-			global $wpdb;
-			$table_sessions = $wpdb->prefix . 'vw_vmls_sessions';
-
-			$sqlS    = "SELECT * FROM $table_sessions WHERE id='$sessionID' AND uid='$userID' AND status=0 LIMIT 1";
-			$session = $wpdb->get_row( $sqlS );
-
-			if ( !$session ) 	
-			{
-				$response['error'] = 'Invalid session!';
-				echo json_encode( $response );
-				die();			
-			}
-}
-
-//DeepL API
-include_once 'vendor/autoload.php';
-$translator = new \DeepL\Translator($authKey);
-
-
-//update supported langues
-if ($_GET['update_languages'] == 'videowhisper' )
-{
-	$sources = [];
-	$sourceLanguages = $translator->getTargetLanguages();;
-foreach ($sourceLanguages as $sourceLanguage) 
-    $sources [ strtolower($sourceLanguage->code) ]= $sourceLanguage->name ; // Example: 'English (en)'
-    
-    update_option('VWdeepLlangs', $sources );
-    
-	echo 'Languages Updated: ' . esc_html( serialize($sources) ) . '<br>';
-	var_dump($sources);
-	
-	die();	
-}
-
-//translate
-if ($message && $language && $VideoWhisper) 
-{
-
-try {	
- 
- $translation = $translator->translateText( $m_text, substr($m_language, 0, 2) , $language );
- $response['translation'] = $translation->text;
- $response['detectedSourceLang'] = $translation->detectedSourceLang;
- 
-} catch (\DeepL\DocumentTranslationException $error) {
-	    $response['error'] = ( $error->getMessage() ?? 'unknown error' );
-    }
-
-$response['language'] = $language;
-$response['flag'] = $flag;
-
-$time1 = microtime(true);
-
-$response['duration'] = $time1 - $time0;
-
-echo json_encode( $response );
-die();
-}
-
-
-?>
+	wp_send_json(
+		array(
+			'translation'        => $translation->text,
+			'detectedSourceLang' => $translation->detectedSourceLang,
+			'language'           => $language,
+			'flag'               => $flag,
+		)
+	);
+} )();
