@@ -10,7 +10,7 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.2
-Stable tag: 8.1.4.3
+Stable tag: 8.1.4.7
 Build a WordPress site for live videochat, private readings or expert consultations with optional pay-per-minute calls.
 
 == Description ==
@@ -19,10 +19,10 @@ Launch a branded videochat site with your own domain, rooms and member accounts.
 
 * **Generic Videochat** starts with a room directory visitors can search by category, name and live status.
 * **Psychic Readings** lets advisors appear by specialty and offer private microphone or text readings. **Talk Now** and **Chat Now** show the configured rate before the client requests a session.
-* **Live Experts** organizes experts by area of expertise. Set a published booking page per expert and choose whether to offer instant consultations. The booking provider handles scheduling and payment for appointments.
+* **Live Experts** organizes experts by specialty. With optional VideoWhisper Appointment Booking, offer scheduled video, audio or text calls for free or at pay-per-minute rates through MicroPayments.
 * **Single-Creator Live Site** features one public room on an editable landing page with its featured image, live status and weekly start times. Offline visitors can sign in and choose to follow.
 
-The recipes use the existing WordPress roles, room settings and optional wallet integrations. Compatible streaming infrastructure is required for live media.
+The recipes use the existing WordPress roles, room settings and optional wallet integrations. Live broadcasts and regular video calls require compatible streaming infrastructure.
 
 Open **PaidVideochat → Settings** to start with Site Setup. The other settings are grouped by task. In **Site & Listings → Listings**, copy a recipe shortcode, open its page for editing, or review the skins applied to classic room listings.
 
@@ -37,6 +37,14 @@ For voice consultations, add the optional Voice consultations preset under Chat 
 Site Setup can add starter specialties for Psychic Readings. Approved advisors and experts can select the relevant room mode from Go Live and choose a room category. Review call channels and prices before publishing the directory.
 
 Online advisors with positive rates for their enabled channels can offer Talk Now for private voice and Chat Now for private text. Clients review the channel's rate and minimum balance before sending a request. Eligible voice readings can open in Webcam App after advisor acceptance on sites with a configured managed consultation bridge. Text readings and other paid readings use HTML5 Videochat.
+
+= Scheduled Live Experts bookings =
+
+Install [VideoWhisper Appointment Booking](https://wordpress.org/plugins/videowhisper-appointment-booking/), publish Booking and My Bookings, and create the services on the expert’s calendar. Open **Scheduled bookings** in the appointment-only room’s editor, Listings or Performer Dashboard. Select the services and preview the client links. A site can connect one Live Experts room.
+
+Use the **Performer Dashboard** to connect services, see appointments and edit availability. Clients book from the directory or room profile and use **My Bookings** in the **Client Dashboard** to join, reschedule, cancel or export appointments. Both dashboards show these sections when the plugins are active. Exclude these pages from full-page caching.
+
+Use Appointment Booking 0.9.9 or later for all three free call modes. For paid calls, use Appointment Booking 0.10.0 or later with compatible native MicroPayments. Set the rates and provider share under **Pay Per Minute**. Both participants receive a warning before the call ends at the scheduled cutoff.
 
 For guest visitors, the plugin sets an essential HttpOnly browser-session cookie on frontend visits to protect HTML5 videochat sessions. It expires when the browser session ends; starting or resuming a guest videochat requires cookies.
 
@@ -211,6 +219,10 @@ Before trying to install, make sure you have all Hosting Requirements. Then see 
 17. Listings settings with recipe directory shortcodes and links to setup
 18. Generic Videochat demo with a room grid, category, status and name filters
 19. Single-Creator Live Site landing page with a fictional host, offline follow and weekly start times
+20. A Live Experts room owner selects text and audio booking services and previews client links
+21. Scheduled booking setup inside the frontend Performer Dashboard with links to appointments and availability
+22. Connect free video, audio and text services and review the pay-per-minute setup in the Performer Dashboard.
+23. Open scheduled calls and manage appointments from the Client Dashboard’s My Bookings section.
 
 == Demos ==
 Explore the WordPress recipes:
@@ -242,7 +254,13 @@ Simplified demonstrative setups for testing videochat app without registration:
 Visitors sign in and explicitly choose Follow on the creator landing page. The plugin saves one room and creator reference on the visitor’s WordPress account for this site. Visitors can unfollow on that page. Following does not send messages, grant paid access or charge the visitor. The preference is included in WordPress personal data export and erasure. Exclude the landing page from full-page caches so room status and account controls stay current.
 = How does the Live Experts booking link work? =
 
-Choose a published booking page in the expert's room settings. The booking provider handles appointment availability, checkout, changes, and refunds. Instant voice and text consultations use the existing Paid Videochat request flow. A confirmed appointment does not automatically grant private room access in this release.
+With Appointment Booking active, open **Scheduled bookings** in the room and select the assigned provider’s services. Clients can book those services from the directory or profile and join their scheduled call from My Bookings. For another scheduler, choose a published page in the room editor. That scheduler handles the appointment and any checkout. Instant voice and text consultations use the Paid Videochat request flow.
+
+= How are scheduled calls delivered and billed? =
+
+Scheduled audio and low-resolution video use the same-site Appointment Booking relay. Paid Videochat checks the room’s access rules as well as the appointment. The client sees and accepts the rate before joining. MicroPayments holds credits for connected time and returns unused credits at settlement. Configure reliable WordPress scheduled jobs so abandoned calls can settle.
+
+In the Appointment Booking 0.13.0, confirm **Paid Videochat** is enabled under **VideoWhisper → Appointment Booking → Integrations**. Scheduled call rates remain under **Pay Per Minute** in Paid Videochat. WooCommerce ticket checkout applies to events.
 
 = Where do I report security bugs found in this plugin? =
 
@@ -272,6 +290,20 @@ The native account connection can show trial deadlines, verification requirement
 After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
 
 == Changelog ==
+
+= 8.1.4.7 =
+* Add optional scheduled pay-per-minute video, audio and text services to the Live Experts room workflow.
+
+= 8.1.4.6 =
+* Add a free video call service and client booking links to the Live Experts room and Performer Dashboard when Appointment Booking 0.9.9 or later is active.
+
+= 8.1.4.5 =
+* Add Live Experts setup, appointment management and calendar settings to the frontend Performer Dashboard.
+* Show My Bookings inside the frontend Client Dashboard when the Booking integration is active.
+
+= 8.1.4.4 =
+* Add scheduled text and audio booking setup to the Live Experts room workflow when VideoWhisper Appointment Booking is active.
+* Show service-specific booking links on eligible room profiles and listings.
 
 = 8.1.4.3 =
 * Translate the DeepL chat translation messages and language refresh controls in the bundled locale catalogs.

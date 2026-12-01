@@ -4800,6 +4800,8 @@ background-color: #EEE;
 		.performerOverviewActions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1rem;}
 		.performerOverviewActions .ui.button{margin:0;}
 		.performerOverviewRoomUrl{display:block;margin-top:.6rem;word-break:break-all;font-size:.92rem;}
+		.vwppv-performer-bookings .vwppv-booking-links{display:flex;flex-wrap:wrap;gap:.4rem;margin:.75rem 0;}
+		.vwppv-performer-bookings .vwppv-booking-links .ui.button{margin:0;}
 		@media (max-width: 767px){
 			.performerDashboardToolbar{position:static;}
 			.performerDashboardToolbar .performerDashboardActions{justify-content:flex-start;}
@@ -8537,6 +8539,18 @@ $content['files'] = $contentCode;
 			if ( isset( $header['setup'] ) ) {
 				$dashboardToolbar .= '<a href="#" class="ui button" data-dashboard-tab="setup"><i class="sliders horizontal icon"></i>' . __( 'Setup', 'ppv-live-webcams' ) . '</a>';
 			}
+			$bookingDashboard = Expert_Booking::performer_dashboard( (int) $postID );
+			if ( $bookingDashboard ) {
+				$header['scheduled-bookings'] = esc_html( $bookingDashboard['label'] );
+				$content['scheduled-bookings'] = $bookingDashboard['content'];
+				if ( Expert_Booking::dashboard_view() ) {
+					$active = 'scheduled-bookings';
+				}
+			}
+			$scheduledBookings = $bookingDashboard['url'] ?? Expert_Booking::owner_url( $postID );
+			if ( $scheduledBookings ) {
+				$dashboardToolbar .= '<a href="' . esc_url( $scheduledBookings ) . '" class="ui button"><i class="calendar icon" aria-hidden="true"></i>' . esc_html__( 'Scheduled bookings', 'ppv-live-webcams' ) . '</a>';
+			}
 			if ( isset( $header['calls'] ) ) {
 				$dashboardToolbar .= '<a href="#" class="ui button" data-dashboard-tab="calls"><i class="phone volume icon"></i>' . __( 'Calls', 'ppv-live-webcams' ) . '</a>';
 			}
@@ -8553,12 +8567,13 @@ $content['files'] = $contentCode;
 			$dashboardSections = array(
 				'title' => '',
 				'toolbar' => $dashboardToolbar,
-				'primary' => array( 'overview', 'setup', 'profile', 'calls', 'messages', 'reports' ),
+				'primary' => array( 'overview', 'setup', 'profile', 'scheduled-bookings', 'calls', 'messages', 'reports' ),
 				'secondary' => array( 'match', 'streams', 'videos', 'teaser', 'pictures', 'assets', 'products', 'files', 'bans', 'categories', 'MicroPayments', 'woowallet', 'mycred' ),
 				'icons' => array(
 					'overview' => 'home',
 					'setup' => 'sliders horizontal',
 					'profile' => 'id badge',
+					'scheduled-bookings' => 'calendar',
 					'calls' => 'phone volume',
 					'messages' => 'mail',
 					'reports' => 'chart bar',
@@ -9595,6 +9610,7 @@ $content['files'] = $contentCode;
 		$this_page    = self::getCurrentURL();
 
 		$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' header">' . $current_user->user_login . ( $options['loginFrontend'] ? ' <a class="ui tiny button" href="' . wp_nonce_url( add_query_arg( 'logout', $current_user->ID, get_permalink( $options['p_videowhisper_login'] ) ), 'logout' . $current_user->ID, 'verify' ) . '"> <i class="sign out icon"></i>' . __( 'Log Out', 'ppv-live-webcams' ) . '</a>' : '' ) . '</div>';
+		$htmlCode .= Expert_Booking::client_dashboard();
 
 		if ( $options['clientWallet'] ?? false) {
 			$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' green segment form">';

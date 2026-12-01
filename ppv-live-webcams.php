@@ -3,7 +3,7 @@
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
 Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 8.1.4.3
+Version: 8.1.4.7
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
@@ -26,6 +26,8 @@ require_once __DIR__ . '/inc/consultations.php';
 require_once __DIR__ . '/inc/class-site-setup.php';
 require_once __DIR__ . '/inc/class-creator-live.php';
 require_once __DIR__ . '/inc/class-advisor-requests.php';
+require_once __DIR__ . '/inc/class-expert-booking.php';
+require_once __DIR__ . '/inc/class-scheduled-payments.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/shortcodes.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/streams.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/webcamapp.php';
@@ -6840,6 +6842,8 @@ if ( isset( $liveWebcams ) ) {
 
 	add_action( 'init', array( &$liveWebcams, 'init' ) );
 	LiveWebcams\Creator_Live::boot();
+	LiveWebcams\Expert_Booking::register();
+	LiveWebcams\Scheduled_Payments::register();
 	add_action( 'init', array( &$liveWebcams, 'h5v_guest_cookie_init' ), 1 );
 	add_action( 'template_redirect', array( LiveWebcams\Advisor_Requests::class, 'dispatch' ) );
 	add_action( 'wp_ajax_vwppv_reading_status', array( LiveWebcams\Advisor_Requests::class, 'status_ajax' ) );

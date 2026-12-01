@@ -98,6 +98,10 @@ final class Site_Setup {
 	}
 
 	public static function expert_fields( $post ) {
+		$bookings = Expert_Booking::owner_url( $post->ID );
+		if ( $bookings ) {
+			printf( '<p><a class="button" href="%s">%s</a></p>', esc_url( $bookings ), esc_html__( 'Manage scheduled bookings', 'ppv-live-webcams' ) );
+		}
 		wp_nonce_field( 'vwppv_expert_' . $post->ID, 'vwppv_expert_nonce', false );
 		?>
 		<p><label for="vwppv_expert_booking_page"><?php esc_html_e( 'Public booking page', 'ppv-live-webcams' ); ?></label></p>

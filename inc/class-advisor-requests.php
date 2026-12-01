@@ -97,6 +97,12 @@ final class Advisor_Requests {
 		return self::presentation( $post, $options )['actions'];
 	}
 
+	/** Apply current Paid Videochat access rules to a booked client. */
+	public static function allows_scheduled_client_v1( $post, $options ) {
+		return self::is_expert( $post->ID ) && self::provider( $post->ID, $options ) &&
+			self::can_visit( $post, wp_get_current_user(), $options );
+	}
+
 	public static function presentation( $post, $options ) {
 		$provider = self::provider( $post->ID, $options );
 		if ( ! $provider || ! self::is_room( $post->ID ) || ! self::can_visit( $post, wp_get_current_user(), $options ) ) {
@@ -104,9 +110,37 @@ final class Advisor_Requests {
 		}
 		$actions = array();
 		if ( self::is_expert( $post->ID ) ) {
-			$page = Site_Setup::booking_page( absint( get_post_meta( $post->ID, Site_Setup::BOOKING_PAGE, true ) ) );
-			if ( $page ) {
-				$actions['booking'] = array( 'label' => __( 'Book a Session', 'ppv-live-webcams' ), 'url' => get_permalink( $page ) );
+			$bookings = Expert_Booking::links( $post->ID, $provider->ID );
+			if ( null === $bookings ) {
+				$page = Site_Setup::booking_page( absint( get_post_meta( $post->ID, Site_Setup::BOOKING_PAGE, true ) ) );
+				if ( $page ) {
+					$actions['booking'] = array( 'label' => __( 'Book a Session', 'ppv-live-webcams' ), 'url' => get_permalink( $page ) );
+				}
+			} elseif ( $bookings ) {
+				$free = array_intersect_key( $bookings, array( 'text' => true, 'audio' => true, 'video' => true ) );
+				if ( $free ) {
+					$actions['booking'] = array( 'label' => __( 'Book a Session', 'ppv-live-webcams' ), 'url' => reset( $free ) );
+				}
+				if ( isset( $bookings['text'], $bookings['audio'] ) ) {
+					$actions['booking_audio'] = array( 'label' => __( 'Book an audio session', 'ppv-live-webcams' ), 'url' => $bookings['audio'] );
+				}
+				if ( isset( $bookings['video'] ) ) {
+					if ( 1 === count( $free ) ) {
+						$actions['booking']['label'] = __( 'Book a video call', 'ppv-live-webcams' );
+					} else {
+						$actions['booking_video'] = array( 'label' => __( 'Book a video call', 'ppv-live-webcams' ), 'url' => $bookings['video'] );
+					}
+				}
+				$paid = array(
+					'paid_video' => __( 'Book a paid video call', 'ppv-live-webcams' ),
+					'paid_audio' => __( 'Book a paid audio call', 'ppv-live-webcams' ),
+					'paid_text' => __( 'Book a paid text chat', 'ppv-live-webcams' ),
+				);
+				foreach ( $paid as $channel => $label ) {
+					if ( isset( $bookings[ $channel ] ) ) {
+						$actions[ 'booking_' . $channel ] = array( 'label' => $label, 'url' => $bookings[ $channel ] );
+					}
+				}
 			}
 		}
 		$status = self::availability( $post->ID, $provider->ID );
