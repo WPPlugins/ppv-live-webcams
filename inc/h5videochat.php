@@ -16,11 +16,15 @@ define( 'VW_H5V_DEVMODE_CLIENT', 0 );
 
 trait H5Videochat {
     /** Issue a five-minute socket credential only after application session validation. */
-    static function h5SocketAuth( $username, $session_id, $options ) {
+    static function h5SocketAuth( $username, $session_id, $options, $room_id = 0, $member = 0 ) {
+        $meeting = $room_id ? Meeting_Sessions::room( (int) $room_id ) : array();
+        $claim = $meeting ? Meeting_Sessions::credential( (int) $room_id, $meeting, (int) $member ) : array();
+        if ( $meeting && ( 'html5' !== $meeting['interface'] || ! $claim ) ) return array();
         $pin = wp_generate_password( 64, false, false );
         set_transient( 'vmls_h5_socket_' . hash( 'sha256', $pin ), array(
             'users' => array( (string) $username, $username . '_play' ),
             'session_id' => (int) $session_id,
+            'meeting' => $claim,
         ), 5 * MINUTE_IN_SECONDS );
         return array( 'account' => $options['vwsAccount'] ?? '', 'pin' => $pin );
     }
@@ -31,7 +35,8 @@ trait H5Videochat {
             return false;
         }
         $credential = get_transient( 'vmls_h5_socket_' . hash( 'sha256', $pin ) );
-        return is_array( $credential ) && in_array( $user, $credential['users'], true );
+        return is_array( $credential ) && in_array( $user, $credential['users'], true ) &&
+            ( empty( $credential['meeting'] ) || Meeting_Sessions::credential_valid( $credential['meeting'] ) );
     }
 
 
@@ -1075,6 +1080,10 @@ $debugInfo .= 'matchAdvanced='. $options['matchAdvanced'] . ' ';
 		}
 
 		$post = get_post( $postID );
+		$meeting = $post ? Meeting_Sessions::room( $post->ID ) : array();
+		if ( $meeting && ( 'html5' !== $meeting['interface'] || ! Meeting_Sessions::access( $post->ID, $meeting, get_current_user_id() ) ) ) {
+			return '<p>' . esc_html__( 'A current session reservation or invitation is required.', 'ppv-live-webcams' ) . '</p>';
+		}
 
 		// only wecam_id provided
 		if ( ! $room ) {
@@ -2751,7 +2760,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 
 		$user = get_userdata( $userID );
 		// $broadcaster = self::isPerformer($userID, $post->ID)
-		$streamName = $user->user_nicename;
+		$streamName = Meeting_Sessions::room( $post->ID ) ? $post->post_title . '-' . $userID : $user->user_nicename;
 
 		return self::webrtcStreamQuery( $userID, $post->ID, 1, $streamName, $options, 0, $post->post_title, 0 );
 	}
@@ -2760,7 +2769,7 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 	static function appStreamPlayback( $userID, $performerID, $post, $options ) {
 		$user = get_userdata( $performerID );
 		// $broadcaster = self::isPerformer($userID, $post->ID);
-		$streamName = $user->user_nicename;
+		$streamName = Meeting_Sessions::room( $post->ID ) ? $post->post_title . '-' . $performerID : $user->user_nicename;
 
 		return self::webrtcStreamQuery( $userID, $post->ID, 0, $streamName, $options, 0, $post->post_title, 0 );
 	}
@@ -2925,7 +2934,8 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 		// only performer receives broadcast keys in public room
 		if ( $session->broadcaster ) {
 			$room['streamBroadcast'] = self::appStreamBroadcast( $session->uid, $post, $options );
-			$room['streamNameBroadcast'] = $session->username;
+			$room['streamNameBroadcast'] = Meeting_Sessions::room( $post->ID )
+				? $post->post_title . '-' . $session->uid : $session->username;
 		} else {
 			$room['streamBroadcast'] = '';
 			$room['streamNameBroadcast'] = '';
@@ -4198,6 +4208,16 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 		if ( ! $post ) {
 			self::appFail( 'Room post not found: ' . $roomID . ' Server DEVMODE? VideoWhisper:' .  json_encode($VideoWhisper) );
 		}
+		$meeting = Meeting_Sessions::room( (int) $roomID );
+		if ( $meeting && ( 'html5' !== $meeting['interface'] || (int) $session->rid !== $roomID ||
+			! Meeting_Sessions::access( (int) $roomID, $meeting, get_current_user_id() ) ) ) {
+			self::appFail( __( 'A current session reservation or invitation is required.', 'ppv-live-webcams' ) );
+		}
+		if ( $meeting && ( $privateUID || $requestUID || $roomActionID || ! in_array( $task, array(
+			'login', 'tick', 'socket_auth', 'update', 'message', 'user_presentation', 'presentation_remove', 'user_kick',
+		), true ) ) ) {
+			self::appFail( __( 'This action is unavailable in a managed meeting session.', 'ppv-live-webcams' ) );
+		}
 		$roomName    = $post->post_title;
 		$changedRoom = 0;
 
@@ -4210,7 +4230,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
             if ( (int) $session->rid !== $roomID ) {
                 self::appFail( __( 'Invalid session. Reload the page and try again.', 'ppv-live-webcams' ) );
             }
-            wp_send_json( array( 'vwsAuth' => self::h5SocketAuth( sanitize_file_name( $session->username ), $sessionID, $options ) ) );
+            wp_send_json( array( 'vwsAuth' => self::h5SocketAuth( sanitize_file_name( $session->username ), $sessionID, $options, $roomID, $userID ) ) );
             return;
         }
 
@@ -4656,7 +4676,7 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					$response['config'] = array(
 						'serverType' => $options['webrtcServer'], //wowza/videowhisper/auto (auto will use videowhisper in privates, wowza in group streams)
 						'vwsSocket' => $options['vwsSocket'],
-						'vwsAuth' => self::h5SocketAuth( $userName, $sessionID, $options ),
+						'vwsAuth' => self::h5SocketAuth( $userName, $sessionID, $options, $roomID, $userID ),
 						'wss'              => $options['wsURLWebRTC'],
 						'application'      => $options['applicationWebRTC'],
 						'videoCodec'       => $options['webrtcVideoCodec'],

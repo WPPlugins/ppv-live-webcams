@@ -150,7 +150,24 @@ trait WebcamApp {
 			}
 		}
 
-		$view = self::webcamAppResolveView( $postID, $isPerformer, $view );
+		$meeting = $postID ? Meeting_Sessions::room( (int) $postID ) : array();
+		if ( $meeting ) {
+			$credentials = 'webrtc' === $meeting['interface'] ? Meeting_Sessions::webcam_pin( (int) $postID, $meeting, $userID ) : array();
+			if ( ! $credentials || ! empty( $_GET['call_id'] ) ) {
+				wp_send_json( array( 'deny' => __( 'A current session reservation or invitation is required.', 'ppv-live-webcams' ) ), 403 );
+			}
+			// A browser may renew only its own current session credential.
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only request selector after the signed-in member's room access check.
+			if ( isset( $_GET['meeting_auth'] ) && is_string( $_GET['meeting_auth'] ) && '1' === sanitize_key( wp_unslash( $_GET['meeting_auth'] ) ) ) {
+				wp_send_json( array( 'vwsAuth' => array(
+					'account' => $options['vwsAccount'] ?? '',
+					'pin' => $credentials[1],
+				) ) );
+			}
+			$view = 'CallChat';
+		} else {
+			$view = self::webcamAppResolveView( $postID, $isPerformer, $view );
+		}
 		
 		// Validate BroadcastChat view - check broadcast permissions and room ownership
 		if ( $view === 'BroadcastChat' || $view === 'Broadcast' ) {
@@ -198,7 +215,9 @@ trait WebcamApp {
 		}
 
 		// Get PIN (for logged-in users from user meta, for guests extracted from username)
-		if ( $userID ) {
+		if ( $meeting ) {
+			list( $username, $pin ) = $credentials;
+		} elseif ( $userID ) {
 			$pin = self::getUserPin( $userID, $username );
 		} else {
 			// Guest: extract PIN from username (Guest12345 -> 12345)
@@ -257,10 +276,10 @@ trait WebcamApp {
 			'username'            => $username,
 			'view'                => $view,
 			'configLock'          => array( 'channel', 'room', 'view' ),
-			'media'               => array( 'mode' => $mediaMode, 'allowedModes' => $allowedMedia, 'allowInvite' => ! $callID ),
+			'media'               => array( 'mode' => $mediaMode, 'allowedModes' => $allowedMedia, 'allowInvite' => ! $callID && ! $meeting ),
 			'text'                => self::webcamAppMediaText(),
-			'enableGET'           => true, // Always enabled for integration
-			'showURL'             => (bool) ( $options['webcamAppShowURL'] ?? true ),
+			'enableGET'           => ! $meeting,
+			'showURL'             => ! $meeting && (bool) ( $options['webcamAppShowURL'] ?? true ),
 			'exitUrl'             => $exitUrl,
 
 			'videowhisperServer' => array(
@@ -280,7 +299,7 @@ trait WebcamApp {
 			),
 
 			'snapshots' => array(
-				'enabled'   => ! empty( $options['webcamAppSnapshotsEnabled'] ),
+				'enabled'   => ! $meeting && ! empty( $options['webcamAppSnapshotsEnabled'] ),
 				'url'       => admin_url( 'admin-ajax.php?action=vmls_webcamapp_snapshot' ),
 				'timeout'   => $snapshotTimeout,
 				'interval'  => $snapshotInterval,
@@ -298,6 +317,13 @@ trait WebcamApp {
 
 		// Send raw JSON (not wrapped in success/data structure)
 		header( 'Content-Type: application/json' );
+		if ( $meeting ) {
+			$config['videowhisperServer']['credentialsURL'] = add_query_arg( array(
+				'action' => 'vmls_webcamapp_config',
+				'room' => $room,
+				'meeting_auth' => '1',
+			), admin_url( 'admin-ajax.php' ) );
+		}
 		// The current bundled mixed app still reads the old spelling. New app inputs normalize this mirror.
 		$config['stream'] = \VideoWhisper_Streaming_Properties_V1::for_legacy_client( $config['stream'] );
 		echo wp_json_encode( $config );
@@ -325,6 +351,10 @@ trait WebcamApp {
 		if ( self::h5SocketLoginValid( $user, $pin ) ) {
 			wp_send_json( array( 'login' => true, 'site' => trailingslashit( home_url() ) ) );
 			return;
+		}
+		$meeting = Meeting_Sessions::webcam_auth( $user, $pin );
+		if ( $meeting !== null ) {
+			wp_send_json( array( 'login' => $meeting && ! empty( $options['webcamAppEnabled'] ), 'site' => trailingslashit( home_url() ) ) );
 		}
 
 		if ( ! $options['webcamAppEnabled'] ) {

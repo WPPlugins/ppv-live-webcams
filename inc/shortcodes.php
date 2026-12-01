@@ -4864,6 +4864,10 @@ background-color: #EEE;
 				if ( $selectWebcam && $webcamSelected->post_type != $options['custom_post'] ) {
 					$selectWebcam = '';
 					$warnCode     .= esc_html__( 'This post is not a valid room type:', 'ppv-live-webcams' ) . ' #' . $selectWebcam . ': ' . $webcamSelected->post_type . '/' . $options['custom_post'] ; }
+				if ( $selectWebcam && Meeting_Sessions::room( $webcamSelected->ID ) ) {
+					$selectWebcam = '';
+					$warnCode .= esc_html__( 'Open this room from Meeting sessions.', 'ppv-live-webcams' );
+				}
 			}
 
 			if ( $selectWebcam ) {
@@ -5027,7 +5031,7 @@ HTMLCODE;
 				$webcamsAssigned = get_posts( $args );
 
 				$webcams = array_merge( $webcamsOwned, $webcamsAssigned );
-				$webcams = array_unique( $webcams, SORT_REGULAR );
+				$webcams = array_filter( array_unique( $webcams, SORT_REGULAR ), static fn( $room ) => ! Meeting_Sessions::room( $room->ID ) );
 
 				$webcamsCount = count( $webcams );
 
@@ -8508,7 +8512,7 @@ $content['files'] = $contentCode;
 			$roomUrl = get_permalink( $postID );
 			$roomModeLabel = self::recipeRoomModeLabel( get_post_meta( $postID, 'groupMode', true ) );
 			$roomInterfaceMeta = get_post_meta( $postID, 'roomInterface', true );
-			$roomInterfaceLabel = ( 'webcamapp' === $roomInterfaceMeta ) ? __( 'Simple', 'ppv-live-webcams' ) : __( 'Advanced', 'ppv-live-webcams' );
+			$roomInterfaceLabel = ( 'webcamapp' === $roomInterfaceMeta ) ? __( 'Webcam WebRTC', 'ppv-live-webcams' ) : __( 'HTML5 Videochat', 'ppv-live-webcams' );
 			$previewReady = get_post_meta( $postID, 'hasSnapshot', true ) || get_post_meta( $postID, 'hasPicture', true );
 			$roomVisibilityLabel = self::is_true( get_post_meta( $postID, 'room_private', true ) ) ? __( 'Hidden', 'ppv-live-webcams' ) : __( 'Listed', 'ppv-live-webcams' );
 			$roomThumbToolbar = get_the_post_thumbnail( $postID, array( 88, 88 ), array( 'class' => 'ui small rounded bordered image performerDashboardThumb' ) );
@@ -8551,6 +8555,15 @@ $content['files'] = $contentCode;
 			if ( $scheduledBookings ) {
 				$dashboardToolbar .= '<a href="' . esc_url( $scheduledBookings ) . '" class="ui button"><i class="calendar icon" aria-hidden="true"></i>' . esc_html__( 'Scheduled bookings', 'ppv-live-webcams' ) . '</a>';
 			}
+			$meetingSessions = Meeting_Sessions::dashboard( (int) $postID );
+			if ( $meetingSessions ) {
+				$header['meeting-sessions'] = esc_html__( 'Meeting sessions', 'ppv-live-webcams' );
+				$content['meeting-sessions'] = $meetingSessions;
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Read-only tab selection.
+				if ( isset( $_GET['vwppv_meetings'] ) ) {
+					$active = 'meeting-sessions';
+				}
+			}
 			if ( isset( $header['calls'] ) ) {
 				$dashboardToolbar .= '<a href="#" class="ui button" data-dashboard-tab="calls"><i class="phone volume icon"></i>' . __( 'Calls', 'ppv-live-webcams' ) . '</a>';
 			}
@@ -8567,13 +8580,14 @@ $content['files'] = $contentCode;
 			$dashboardSections = array(
 				'title' => '',
 				'toolbar' => $dashboardToolbar,
-				'primary' => array( 'overview', 'setup', 'profile', 'scheduled-bookings', 'calls', 'messages', 'reports' ),
+				'primary' => array( 'overview', 'setup', 'profile', 'scheduled-bookings', 'meeting-sessions', 'calls', 'messages', 'reports' ),
 				'secondary' => array( 'match', 'streams', 'videos', 'teaser', 'pictures', 'assets', 'products', 'files', 'bans', 'categories', 'MicroPayments', 'woowallet', 'mycred' ),
 				'icons' => array(
 					'overview' => 'home',
 					'setup' => 'sliders horizontal',
 					'profile' => 'id badge',
 					'scheduled-bookings' => 'calendar',
+					'meeting-sessions' => 'users',
 					'calls' => 'phone volume',
 					'messages' => 'mail',
 					'reports' => 'chart bar',
@@ -11261,7 +11275,7 @@ var loader$id;
 <div style="clear:both"></div>
 HTMLCODE;
 
-		return $htmlCode;
+		return $htmlCode . ( $directory ? '' : Meeting_Sessions::listings() );
 	}
 
 
@@ -15999,7 +16013,7 @@ HTMLCODE;
 			}
 		}
 		$profileCode .= '</div>';
-		return $profileCode;
+		return $profileCode . Meeting_Sessions::listings( (int) $postID );
 
 	}
 

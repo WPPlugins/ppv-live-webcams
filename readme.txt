@@ -10,7 +10,7 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.2
-Stable tag: 8.1.4.7
+Stable tag: 8.1.4.8
 Build a WordPress site for live videochat, private readings or expert consultations with optional pay-per-minute calls.
 
 == Description ==
@@ -289,7 +289,15 @@ The native account connection can show trial deadlines, verification requirement
 
 After consent, status/verification requests send the existing private account credential in the HTTPS body to https://consult.videowhisper.com/ . A public proof endpoint returns only a fresh, site-bound HMAC; support links prefill the public site URL and plugin name. Status refresh can run at most hourly when WordPress cron runs. Notice snooze/hide preferences apply only to the current administrator and account; service enforcement remains on the server. Service terms: https://www.videowhisper.com/view.php?p=Terms+of+Use . Privacy: https://www.videowhisper.com/view.php?p=Privacy+Policy . New trial-status strings currently use English fallback; existing bundled locales need those new entries translated/reviewed for these additions.
 
+= Free scheduled meeting sessions =
+
+Eligible performers can open **Performer Dashboard → Meeting sessions** to create an immediate meeting or schedule one with free named reservations using [Appointment Booking](https://wordpress.org/plugins/videowhisper-appointment-booking/) 0.14.0 or later. Select [Video Conference](https://wordpress.org/plugins/videowhisper-video-conference/) 0.8.1 or later for a four-person conference with up to three attendee seats. The existing HTML5 Videochat and Webcam WebRTC interfaces support one booked attendee per session. Share the Registration link, optionally list the event on the site, and use Manage seats to view or cancel a confirmed reservation. Attendees open their room from My Bookings during the booked window.
+
 == Changelog ==
+
+= 8.1.4.8 =
+* Add Meeting sessions to the Performer Dashboard for immediate rooms and scheduled sessions with free reservations.
+* Share registration links, manage individual seats, and optionally list scheduled sessions on performer profiles and in the directory.
 
 = 8.1.4.7 =
 * Add optional scheduled pay-per-minute video, audio and text services to the Live Experts room workflow.
