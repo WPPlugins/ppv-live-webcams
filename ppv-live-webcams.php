@@ -3,7 +3,7 @@
 Plugin Name: Paid Videochat Turnkey Site - HTML5 PPV Live Webcams
 Plugin URI: https://paidvideochat.com
 Description: <strong>Paid Videochat Turnkey Site - HTML5 PPV Live Webcams</strong>: pay per view / minute (PPV/PPM) videochat sites.  Includes custom registration (performers, clients, studios), live streaming webcams list, public lobby for each performer with live stream, mult-performer in show checkin, custom tips/gifts with notification, pay per minute private 2 way calls and group videochat shows, HTML5 WebRTC live video streaming, adaptive interface for mobile browsers, snapshots/pictures and videos profile, video conference mode with split view streaming, presentation/collaboration mode with file sharing and image/video display, paid questions/messages.  <a href='https://consult.videowhisper.com/'>Contact Support</a> | <a href='admin.php?page=live-webcams&tab=setup'>Setup</a>
-Version: 8.1.4.8
+Version: 8.1.4.10
 Author: VideoWhisper.com
 Author URI: https://videowhisper.com/
 Contributors: videowhisper
@@ -24,11 +24,15 @@ require_once plugin_dir_path( __FILE__ ) . '/inc/requirements.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/h5videochat.php';
 require_once __DIR__ . '/inc/consultations.php';
 require_once __DIR__ . '/inc/class-site-setup.php';
+require_once __DIR__ . '/inc/class-room-import.php';
+require_once __DIR__ . '/inc/class-adult-marketplace.php';
 require_once __DIR__ . '/inc/class-creator-live.php';
 require_once __DIR__ . '/inc/class-advisor-requests.php';
 require_once __DIR__ . '/inc/class-expert-booking.php';
 require_once __DIR__ . '/inc/class-meeting-sessions.php';
 require_once __DIR__ . '/inc/class-scheduled-payments.php';
+require_once __DIR__ . '/inc/class-account-record-files.php';
+require_once __DIR__ . '/inc/class-studio-collection.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/shortcodes.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/streams.php';
 require_once plugin_dir_path( __FILE__ ) . '/inc/webcamapp.php';
@@ -2026,7 +2030,7 @@ KEY `ptime` (`ptime`)
 
 				if ( ! $pSession ) { //create
 					if ( $end ) {
-						$disconnect = __( 'No session found to end!', 'ppv-live-webcams' );
+						return __( 'No session found to end!', 'ppv-live-webcams' );
 					}
 
 					if ($call) return; //calls need to be setup externally, not on access
@@ -2053,6 +2057,13 @@ KEY `ptime` (`ptime`)
 					return __( 'This private call action is not available to your session.', 'ppv-live-webcams' );
 				}
 				if ( self::privatePresenceExpired( $pSession, $ztime ) ) { return __( 'Private call status expired. Reload before starting another call.', 'ppv-live-webcams' ); }
+				if ( ! $pSession ) {
+					return __( 'No session found to end!', 'ppv-live-webcams' );
+				}
+				if ( ! $end && ! self::privateSessionFunded( $pSession, $privateUID, $options, $ztime, true ) ) {
+					self::closeUnfundedPrivateSession( $pSession );
+					return __( 'You do not have enough credits to request a private show.', 'ppv-live-webcams' );
+				}
 				$options['wallet'] = self::privateTerms( $pSession, $options )['wallet'];
 				$balance = self::balance( $session->uid, false, $options );
 
@@ -2101,7 +2112,7 @@ KEY `ptime` (`ptime`)
 
 				if ( ! $pSession ) {
 					if ( $end ) {
-						$disconnect = __( 'No session found to end!', 'ppv-live-webcams' );
+						return __( 'No session found to end!', 'ppv-live-webcams' );
 					}
 
 					if ($call) return; //calls need to be setup by performer
@@ -2129,6 +2140,13 @@ KEY `ptime` (`ptime`)
 					return __( 'This private call action is not available to your session.', 'ppv-live-webcams' );
 				}
 				if ( self::privatePresenceExpired( $pSession, $ztime ) ) { return __( 'Private call status expired. Reload before starting another call.', 'ppv-live-webcams' ); }
+				if ( ! $pSession ) {
+					return __( 'No session found to end!', 'ppv-live-webcams' );
+				}
+				if ( ! $end && ! self::privateSessionFunded( $pSession, $session->uid, $options, $ztime ) ) {
+					self::closeUnfundedPrivateSession( $pSession );
+					return __( 'You do not have enough credits to request a private show.', 'ppv-live-webcams' );
+				}
 				$options['wallet'] = self::privateTerms( $pSession, $options )['wallet'];
 				$balance = self::balance( $session->uid, false, $options );
 
@@ -2146,20 +2164,6 @@ KEY `ptime` (`ptime`)
 				$timeUsed = $ztime - $sdate;
 
 
-				//balance check
-				if ( ! $freeCall ) {
-					$cost         = self::clientCost( $pSession );
-					$ppvMinInShow = self::balanceLimit( self::privateTerms( $pSession, $options )['rate'], 2, $options['ppvMinInShow'], $options );
-					if ( $cost > 0 ) {
-						if ( $cost + $ppvMinInShow > $balance ) {
-							$disconnect = __( 'Not enough funds left for client to continue session. Minimum required: ', 'ppv-live-webcams' ) . $ppvMinInShow;
-						}
-					}
-				} else {
-					$cost = 0;
-				}
-				
-				
 				$other = $pSession->performer;
 
 			}
@@ -6846,6 +6850,7 @@ if ( isset( $liveWebcams ) ) {
 
 	add_action( 'init', array( &$liveWebcams, 'init' ) );
 	LiveWebcams\Creator_Live::boot();
+	LiveWebcams\Adult_Marketplace::register();
 	LiveWebcams\Expert_Booking::register();
 	LiveWebcams\Meeting_Sessions::register();
 	LiveWebcams\Scheduled_Payments::register();

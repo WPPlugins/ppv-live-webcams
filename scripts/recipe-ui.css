@@ -18,12 +18,33 @@
 .vwppv-settings-subnav a {
 	display: inline-flex;
 	align-items: center;
+	text-decoration: none;
+}
+
+.vwppv-settings-nav a {
 	min-height: 40px;
 	padding: 0 .75rem;
 	border: 1px solid #a7aaad;
 	border-radius: .35rem;
 	background: #fff;
-	text-decoration: none;
+}
+
+.vwppv-settings-subnav {
+	margin-top: -.25rem;
+	padding-block-end: .4rem;
+	border-block-end: 1px solid #c3c4c7;
+}
+
+.vwppv-settings-subnav a {
+	min-height: 32px;
+	padding: 0 .55rem;
+	border-radius: .25rem;
+	color: #1d5070;
+	font-size: .8125rem;
+}
+
+.vwppv-settings-subnav a:hover {
+	background: #e8f0f7;
 }
 
 .vwppv-settings-nav a.is-active {
@@ -33,7 +54,8 @@
 }
 
 .vwppv-settings-subnav a[aria-current="page"] {
-	border-color: #2271b1;
+	background: #e1edf6;
+	color: #0a3b59;
 	font-weight: 600;
 }
 
@@ -513,4 +535,64 @@ body.inverted .vwppv-recipe-directory {
 	--vwppv-ink: #f1f5f9;
 	--vwppv-muted: #cfdae8;
 	--vwppv-accent: #91cde8;
+}
+
+.vwppv-recipe-directory.vwppv-recipe-directory--advisors {
+	--vwppv-border: #d7cce1;
+	--vwppv-paper: #fbf8fd;
+	--vwppv-accent: #644377;
+}
+
+.vwppv-recipe-directory.vwppv-recipe-directory--experts {
+	--vwppv-border: #c3dad5;
+	--vwppv-paper: #f5faf9;
+	--vwppv-accent: #126657;
+}
+
+.vwppv-creator-demo .vwppv-recipe-directory {
+	--vwppv-border: #ddcec1;
+	--vwppv-paper: #fcf8f2;
+	--vwppv-accent: #7d4d31;
+}
+
+.vwppv-marketplace-directory {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+	gap: 1rem;
+}
+
+.vwppv-marketplace-card {
+	min-width: 0;
+	overflow: hidden;
+	border: 1px solid #d5c9d9;
+	border-radius: .6rem;
+	background: #fdfafe;
+	color: #39243a;
+}
+
+.vwppv-marketplace-card__image {
+	display: block;
+	width: 100%;
+	height: auto;
+	aspect-ratio: 4 / 3;
+	object-fit: cover;
+	object-position: center 38%;
+}
+
+.vwppv-marketplace-card__body {
+	padding: .8rem 1rem;
+}
+
+.vwppv-marketplace-card__body h3,
+.vwppv-marketplace-card__body p {
+	margin: 0 0 .45rem;
+}
+
+.vwppv-marketplace-card__mode {
+	color: #704770;
+	font-size: .875rem;
+}
+
+.vwppv-marketplace-card summary {
+	cursor: pointer;
 }

@@ -136,6 +136,47 @@ trait Consultations {
 		return (bool) $wpdb->get_var( $wpdb->prepare( "SELECT id FROM %i WHERE room_id=%d AND action='privateRequest' AND answer=1 AND status BETWEEN 3 AND 5 AND ((user_id=%d AND target_id=%d) OR (user_id=%d AND target_id=%d)) LIMIT 1", $table, $roomID, $userID, $peerID, $peerID, $userID ) );
 	}
 
+	/** Match the public request minimum, even when the displayed controls are bypassed. */
+	static function privateRequestFunded( $client, $postID, $options ) {
+		$terms = self::snapshotPrivateTerms( array(), $postID, $options )['billingTermsV1'];
+		if ( $terms['free'] || $terms['rate'] <= 0 ) {
+			return true;
+		}
+		$options['wallet'] = $terms['wallet'];
+		$minimum = max( 0.01, self::balanceLimit( $terms['rate'], 5, $options['ppvMinimum'], $options ) );
+		return $client > 0 && self::balance( $client, true, $options ) >= $minimum;
+	}
+
+	/** Close the durable call and its exact invitation without extending billable presence. */
+	static function closeUnfundedPrivateSession( $session ) {
+		global $wpdb;
+		$table = $wpdb->prefix . 'vw_vmls_actions';
+		$wpdb->query( $wpdb->prepare( "UPDATE %i SET status=7 WHERE room_id=%d AND action='privateRequest' AND status<7 AND ((user_id=%d AND target_id=%d) OR (user_id=%d AND target_id=%d))",
+			$table, $session->rid, $session->pid, $session->cid, $session->cid, $session->pid ) );
+		$table = $wpdb->prefix . 'vw_vmls_private';
+		$wpdb->query( $wpdb->prepare( 'UPDATE %i SET status=1 WHERE id=%d AND status=0', $table, $session->id ) );
+	}
+
+	static function privateSessionFunded( $session, $client, $options, $heartbeat = 0, $performer = false ) {
+		$terms = self::privateTerms( $session, $options );
+		if ( $terms['free'] || $terms['rate'] <= 0 ) {
+			return true;
+		}
+		$options['wallet'] = $terms['wallet'];
+		$minimum = max( 0.01, self::balanceLimit( $terms['rate'], 2, $options['ppvMinInShow'], $options ) );
+		if ( $heartbeat ) {
+			$session = clone $session;
+			if ( $performer ) {
+				$session->psdate = $session->psdate ?: $heartbeat;
+				$session->pedate = $heartbeat;
+			} else {
+				$session->csdate = $session->csdate ?: $heartbeat;
+				$session->cedate = $heartbeat;
+			}
+		}
+		return $client > 0 && self::balance( $client, false, $options ) >= (float) self::privateCharge( $session ) + $minimum;
+	}
+
 	static function privateCharge( $session, $performer = false ) {
 		if ( ! $session || empty( $session->pedate ) || empty( $session->cedate ) ) { return 0; }
 		$terms = self::privateTerms( $session );

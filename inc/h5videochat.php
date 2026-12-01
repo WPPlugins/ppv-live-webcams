@@ -2519,6 +2519,11 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 			$pid = $privateUID;
 		}
 
+		$private_session = array();
+		if ( self::privateSessionUpdate( $session, $post, (bool) $session->broadcaster, $privateUID, $options, 0, $private_session ) || empty( $private_session['id'] ) ) {
+			return array();
+		}
+
 		// parent room mode
 		$room['audioOnly'] = self::is_true( get_post_meta( $post->ID, 'room_audio', true ) );
 		$room['textOnly']  = self::is_true( get_post_meta( $post->ID, 'room_text', true ) );
@@ -2531,6 +2536,10 @@ if ($options['lovenseTipParams'] == 2) $receiveTipCall = 'camExtension.receiveTi
 
 		$sqlS     = $wpdb->prepare("SELECT * FROM $table_private WHERE rid = %d AND pid = %d AND cid = %d AND status = 0 ORDER BY status ASC, id DESC", $post->ID, $pid, $cid);
 		$pSession = $wpdb->get_row( $sqlS );
+
+		if ( ! $pSession ) {
+			return array();
+		}
 
 		if ( $pSession ) {
 			// get session meta for private room
@@ -4666,7 +4675,11 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					//if $room_random
 					} elseif ( $privateUID ?? false ) {
 						//private calln
-						$response['room'] = self::appPrivateRoom( $post, $session, $privateUID, $actionID, $options ); // private room restore
+						$response['room'] = self::appPrivateRoom( $post, $session, $privateUID, $actionID, $options );
+						if ( ! $response['room'] ) {
+							$privateUID = 0;
+							$response['room'] = self::appPublicRoom( $post, $session, $options, '', $public_room, $requestUID );
+						}
 					} else {
 						//public room
 						$response['room'] = self::appPublicRoom( $post, $session, $options, '', $public_room, $requestUID ); // public room or lobby
@@ -6736,6 +6749,14 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 						break;
 					}
 				}
+				if ( ! $readingMeta && 'privateRequest' === $actionS->action && $action_status >= 2 && 1 === $action_answer ) {
+					$client_id = self::isPerformer( $actionS->user_id, $postID ) ? (int) $actionS->target_id : (int) $actionS->user_id;
+					if ( ! self::privateRequestFunded( $client_id, $postID, $options ) ) {
+						$wpdb->query( $wpdb->prepare( 'UPDATE %i SET status=7 WHERE id=%d AND status=%d', $table_actions, $action_ID, $actionS->status ) );
+						$response['warning'] = __( 'You do not have enough credits to request a private show.', 'ppv-live-webcams' );
+						break;
+					}
+				}
 				$transitioned = $wpdb->query( $wpdb->prepare( 'UPDATE %i SET answer = %s, status = %d, mdate = %d WHERE id = %d AND status=%d', $table_actions, $action_answer, $action_status, $ztime, $action_ID, $actionS->status ) );
 				if ( 1 === $transitioned && $readingMeta && 2 === $action_status && 0 === $action_answer ) {
 					Advisor_Requests::close_unstarted_session( $readingMeta );
@@ -6746,6 +6767,12 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 					// static function appPrivateRoom($post, $session, $privateUID, $actionID, $options)
 
 					$response['room'] = self::appPrivateRoom( $post, $session, $actionS->user_id, $action_ID, $options );
+					if ( ! $response['room'] ) {
+						unset( $response['room'] );
+						$response['warning'] = __( 'This private call action is not available to your session.', 'ppv-live-webcams' );
+						break;
+					}
+
 
 					if ( ! $requestUID ) {
 						self::autoMessage( __( 'Accepted private session.', 'ppv-live-webcams' ), $session );
@@ -6777,6 +6804,17 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				}
 				if ( 'privateRequest' === $action_action && Advisor_Requests::is_room( $postID ) ) {
 					self::appFail( __( 'Confirm the reading rate on the advisor’s page before sending a request.', 'ppv-live-webcams' ) );
+				}
+
+				if ( 'privateRequest' === $action_action ) {
+					$sender_performs = self::isPerformer( $action_userID, $postID );
+					if ( ! $action_userID || ! $action_targetID || $action_targetID === $action_userID ||
+						(bool) $sender_performs === (bool) self::isPerformer( $action_targetID, $postID ) ) {
+						self::appFail( __( 'This private call action is not available to your session.', 'ppv-live-webcams' ) );
+					}
+					if ( ! self::privateRequestFunded( $sender_performs ? $action_targetID : $action_userID, $postID, $options ) ) {
+						self::appFail( __( 'You do not have enough credits to request a private show.', 'ppv-live-webcams' ) );
+					}
 				}
 
 				// terminate other similar actions from user to prevent confusion
@@ -7191,13 +7229,17 @@ else $room['welcome'] .=  "\n " . 'On PC: From Safari menu > Preferences ... > A
 				}
 
 				// replying to sender and also moving sender to private room
-				if ( $sqlRow->user_id == $userID && $sqlRow->action == 'privateRequest' && $item['status'] == 3 ) {
+				if ( $sqlRow->user_id == $userID && $sqlRow->action == 'privateRequest' && $item['status'] == 3 && 1 === (int) $sqlRow->answer ) {
 
 					// sender (user_id) execute : move sender to room
-					$response['room'] = self::appPrivateRoom( $post, $session, $sqlRow->target_id, $sqlRow->id, $options );
+					$private_room = self::appPrivateRoom( $post, $session, $sqlRow->target_id, $sqlRow->id, $options );
+					if ( ! $private_room ) {
+						continue;
+					}
+					$response['room'] = $private_room;
 
 					// sender executed (5)
-					$sql = $wpdb->prepare("UPDATE `$table_actions` SET status = %d, mdate = %d WHERE `id` = %d", 5, $ztime, $sqlRow->id);
+					$sql = $wpdb->prepare("UPDATE `$table_actions` SET status = %d, mdate = %d WHERE `id` = %d AND status=3", 5, $ztime, $sqlRow->id);
 					$wpdb->query( $sql );
 				}
 

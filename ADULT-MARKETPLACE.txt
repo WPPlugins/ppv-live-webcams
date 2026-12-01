@@ -1,0 +1,90 @@
+Adult Cam Marketplace development integration
+
+Open PaidVideochat → Settings → Site Setup and preview Adult Cam Marketplace.
+Apply the recipe and optionally create its directory draft. Drafting the recipe
+makes the operations menu available. A WordPress administrator initializes
+the private marketplace tables from that menu. Review the content and
+configuration before publishing the directory.
+
+Performer and studio workflows
+
+A site administrator records each performer's reviewed verification reference
+and expiry. Each performer uses their own account to grant or withdraw
+live-only consent for a room from the performer dashboard. Add approved
+co-performer accounts to the room roster in Marketplace Operations.
+Studio dashboards show identity review and room consent status for their
+assigned performers.
+Financial settlement references and identity evidence remain restricted to
+the appropriate operator roles.
+
+Moderators use the Marketplace Operations queue to open or close live
+coverage, review reports, hold rooms and record decisions. Reopening a case
+supports further review. A room hold stays in force until an administrator
+reviews and releases it. Use vwppv_reconcile_adult_payouts for a dedicated
+finance role or use the WordPress administrator role. Reconcile a native
+PPV payout by ID against an external payment statement. Confirm the
+statement amount, currency and payment reference. A match or full reversal
+requires the amount and recorded currency of the original payout. For a
+legacy record with no original currency or a partial adjustment, record an
+exception. The reconciliation ledger retains the statement amount and
+currency without sending a payment or changing the native balance. References are unique per payout method for
+matched records. A reference remains reserved to its original payout.
+
+Age assurance adapter
+
+On a dedicated, reviewed site, configure VWPPV_ADULT_DEDICATED_SITE,
+VWPPV_ADULT_AGE_START_URL, VWPPV_ADULT_AGE_WEBHOOK_SECRET and
+VWPPV_ADULT_AGE_MARKETS in the protected WordPress configuration.
+The start URL is the HTTPS entry point of your approved provider adapter.
+The markets value is a comma-separated list of uppercase two-letter market
+codes. The shared secret must be a site-specific value of at least 32 bytes.
+The site sends the opaque challenge, site URL and callback to the adapter.
+The adapter performs the contracted age and market checks, then sends a
+server-to-server POST to the supplied callback with JSON fields challenge,
+site, eligible, market and expires_at. The site value includes the trailing
+slash. expires_at is a Unix time within the next 24 hours. Send the Unix
+timestamp in X-VWPPV-Age-Timestamp and the lowercase hexadecimal
+HMAC-SHA256 of timestamp + "." + raw JSON body in X-VWPPV-Age-Signature.
+The WordPress result is scoped to the logged-in viewer's current session.
+The module records an eligibility assertion and expiry. It does not collect
+identity documents. Confirm the adapter's independent verification and
+return path as part of the rollout. Exclude the directory and managed routes
+from any CDN or full-page cache.
+
+Managed media adapter
+
+The module uses an explicit managed route for adult rooms. A qualified Pro
+adapter supplies videowhisper_ppv_adult_transport_ready_v1 and
+videowhisper_ppv_adult_managed_room_url_v1. It must check
+Adult_Marketplace::admission($room_id, 'view' or 'publish') in the current
+authenticated WordPress request before issuing a scoped media grant.
+It must implement videowhisper_ppv_adult_revoke_room_v1,
+videowhisper_ppv_adult_revoke_person_v1 and
+videowhisper_ppv_adult_revoke_marketplace_v1, and
+videowhisper_ppv_adult_revoke_viewer_v1. Wire interruptions to
+revocable delivery and enforce consent, age and staffing expiry on active
+leases, not only new connections. Approval of a user or an open shift alone
+does not authorize a media session. The approved payment/session contract
+also determines paid admissions and settlement.
+
+Dedicated mode blocks the known legacy room, listing and call entry
+points. Use protected storage and media paths from the start. Qualify CDNs,
+existing public media, origin and API access separately before admitting
+adult traffic. The shipped recipe starts with no adult media adapter or
+provider configured.
+
+Verify the first workflow using synthetic users and credits. Check both
+participants' media, independent public-viewer denial, staff stop,
+expiry and exactly one receipt. Validate the appropriate processor and
+operation before accepting real payments.
+
+Development verification, 2026-12-01
+
+The disposable WordPress fixture in development/adult-marketplace-20261201
+passed 55 checks. It exercises signed age results, room and performer
+admission, studio scope, moderation holds and financial audit history. It
+uses test identities and a local transport stub. The separate Pro 0.2.2.2
+review package with MicroPayments 4.30.5.1 and the managed Node runtime
+passed all 17 synthetic local tests, including browser media cutoff and
+wallet settlement. The two suites verify different boundaries. Qualify the
+adult-specific media adapter and approved age provider together before launch.

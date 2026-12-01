@@ -1136,7 +1136,6 @@ trait Options {
 		}
 
 		echo '<section class="vws-admin-panel vws-admin-panel--hero">';
-		echo '<span class="vws-admin-panel__eyebrow">Settings overview / VideoWhisper Paid Videochat</span>';
 		echo '<h2 class="vws-admin-panel__title">' . esc_html( $title ) . '</h2>';
 		echo '<p class="vws-admin-panel__text">' . esc_html( $summary ) . '</p>';
 		if ( $note ) {
@@ -15427,8 +15426,8 @@ echo '</small>';
 									}
 									$display_value = '—';
 									if ( 'file' === ( $parameters['type'] ?? '' ) ) {
-										$file_path = $field_value;
-										if ( $file_path && file_exists( $file_path ) ) {
+										$file_path = Account_Record_Files::existing( $user, $field_name . '_' . $i, $options );
+										if ( $file_path ) {
 											$display_value = '<a class="button button-small" target="_blank" href="' . esc_url( self::path2url( $file_path ) ) . '">' . esc_html__( 'Download file', 'ppv-live-webcams' ) . '</a> ' . esc_html( self::humanSize( filesize( $file_path ) ) ) . ' ' . esc_html( pathinfo( $file_path, PATHINFO_EXTENSION ) );
 										} elseif ( $is_required ) {
 											$display_value = esc_html__( 'Required file missing.', 'ppv-live-webcams' );
@@ -15466,8 +15465,8 @@ echo '</small>';
 							}
 							$display_value = '—';
 							if ( 'file' === ( $parameters['type'] ?? '' ) ) {
-								$file_path = $field_value;
-								if ( $file_path && file_exists( $file_path ) ) {
+								$file_path = Account_Record_Files::existing( $user, $field_name, $options );
+								if ( $file_path ) {
 									$display_value = '<a class="button button-small" target="_blank" href="' . esc_url( self::path2url( $file_path ) ) . '">' . esc_html__( 'Download file', 'ppv-live-webcams' ) . '</a> ' . esc_html( self::humanSize( filesize( $file_path ) ) ) . ' ' . esc_html( pathinfo( $file_path, PATHINFO_EXTENSION ) );
 								} elseif ( $is_required ) {
 									$display_value = esc_html__( 'Required file missing.', 'ppv-live-webcams' );
@@ -15862,6 +15861,7 @@ echo '</small>';
 
 		add_submenu_page( 'live-webcams', 'Settings for Live Webcams', 'Settings', 'manage_options', 'live-webcams', array( 'VWliveWebcams', 'adminOptions' ) );
 		Site_Setup::menu();
+		Room_Import::menu();
 		
 
 		add_submenu_page( 'live-webcams', 'Approve Users', $usersPending ? 'Approve Users' . '<span class="awaiting-mod">' . $usersPending . '</span>' : 'Approve Users', 'promote_users', 'live-webcams-records', array( 'VWliveWebcams', 'adminRecords' ) );
@@ -16027,19 +16027,14 @@ echo '</small>';
 
 						echo '<div class="field"><label for="' . esc_attr($fieldName) . '">' . esc_html($field) . '</label><br>';
 		
-						if ( isset( $_POST[ $fieldName ] ) ) {
-							if ( $current_user->ID == $_POST['profileFor'] ) {
-								update_user_meta( $current_user->ID, 'vwf_' . $fieldName, sanitize_text_field( $_POST[ $fieldName ] ) );
-							}
-						}
 		
 						$fieldValue = htmlspecialchars( get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true ) );
 		
 						switch ( $parameters['type'] ) {
 							case 'file':
-								$filePath  = get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true );
+								$filePath = Account_Record_Files::existing( $current_user, $fieldName, $options );
 								echo '<INPUT class="ui button" size="72" type="file" name="' . esc_attr($fieldName) . '" id="' . esc_attr($fieldName) . '">';
-								if ( file_exists( $filePath ) ) {
+								if ( $filePath ) {
 									echo '<br><a target="_download" href="' . esc_url(self::path2url( $filePath )) . '">' . __( 'Available', 'ppv-live-webcams' ) . '</a> ' . esc_html(self::humanSize( filesize( $filePath ) )) . ' ' . esc_html(pathinfo( $filePath, PATHINFO_EXTENSION )) . '<br>';
 								}
 					
@@ -16090,19 +16085,14 @@ echo '</small>';
 
 				echo '<div class="field"><label for="' . esc_attr($fieldName) . '">' . esc_html($field) . '</label><br>';
 
-				if ( isset( $_POST[ $fieldName ] ) ) {
-					if ( $current_user->ID == $_POST['profileFor'] ) {
-						update_user_meta( $current_user->ID, 'vwf_' . $fieldName, sanitize_text_field( $_POST[ $fieldName ] ) );
-					}
-				}
 
 				$fieldValue = htmlspecialchars( get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true ) );
 
 				switch ( $parameters['type'] ) {
 					case 'file':
-						$filePath  = get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true );
+						$filePath = Account_Record_Files::existing( $current_user, $fieldName, $options );
 						echo '<INPUT class="ui button" size="72" type="file" name="' . esc_attr($fieldName) . '" id="' . esc_attr($fieldName) . '">';
-						if ( file_exists( $filePath ) ) {
+						if ( $filePath ) {
 							echo '<br><a target="_download" href="' . esc_url(self::path2url( $filePath )) . '">' . __( 'Available', 'ppv-live-webcams' ) . '</a> ' . esc_html(self::humanSize( filesize( $filePath ) )) . ' ' . esc_html(pathinfo( $filePath, PATHINFO_EXTENSION )) . '<br>';
 						}
 
@@ -16190,60 +16180,14 @@ echo '</small>';
 				{
 
 					case 'file':
-						$uploadComplete = false;		
-
-						if ( $filename = sanitize_file_name( $_FILES[ $fieldName ]['tmp_name'] ) ) {
-							$deny = false;
-
-							$ext     = strtolower( pathinfo( $_FILES[ $fieldName ]['name'], PATHINFO_EXTENSION ) );
-							$allowed = array( 'jpg', 'jpeg', 'png', 'gif', 'pdf' );
-
-							if ( ! in_array( $ext, $allowed ) ) {
-								$htmlCode .= '<br>' . esc_html( $field ) . ' - ' . esc_html( $filename ) . ': Unsupported file extension! Please use one of these formats: ' . implode( ', ', $allowed );
-								$deny      = true;
-							}
-
-							$maxUpload = intval ($options['maxUpload'] ?? 6000) * 1000;
-							if ( $_FILES[ $fieldName ]['size'] > $maxUpload ) {
-								$htmlCode .= '<br>' . esc_html( $field ) . ': File is too big! Please use a file under ' . $maxUpload . 'kb.';
-								$deny      = true;
-							}
-
-							if ( ! $deny ) {
-								$destination = $options['uploadsPath'] . '/user_' . sanitize_file_name( $current_user->user_nicename ) . '_' . sanitize_file_name( $current_user->ID ) . '/';
-								if ( ! file_exists( $destination ) ) {
-									mkdir( $destination );
-								}
-
-								$newfilename = sanitize_file_name( $fieldName . '_' . time() . '.' . $ext );
-								$newpath     = $destination . $newfilename;
-
-								$errorUp = self::handle_upload( $_FILES[ $fieldName ], $newpath ); // handle trough wp_handle_upload()
-								if ( $errorUp ) {
-									$htmlCode .= '<br>' . 'Error uploading ' . esc_html( $filename . ':' . $errorUp );
-								}
-
-								if ( ! file_exists( $newpath ) ) {
-									$htmlCode .= '<br>' . esc_html( $field ) . ': Error uploading ' . esc_html( $newpath );
-								} else {
-									$oldpath = get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true );
-									if ( $options['recordClean'] ) {
-										if ( file_exists( $oldpath ) ) {
-											unlink( $oldpath );
-										}
-									}
-
-									update_user_meta( $current_user->ID, 'vwf_' . $fieldName, $newpath );
-									$uploadComplete = true;
-								}
-
-							}
+						if ( is_array( $_FILES[ $fieldName ] ?? null ) && ! empty( $_FILES[ $fieldName ]['tmp_name'] ) ) {
+							Account_Record_Files::replace( $current_user, $fieldName, $_FILES[ $fieldName ], $options );
 						}
 						break;
 
 					default:
-						if ( isset( $_POST[ $fieldName ] ) ) {
-							$fieldValue =  sanitize_textarea_field( $_POST[ $fieldName ] );
+						if ( is_string( $_POST[ $fieldName ] ?? null ) ) {
+							$fieldValue =  sanitize_textarea_field( wp_unslash( $_POST[ $fieldName ] ) );
 							update_user_meta( $current_user->ID, 'vwf_' . $fieldName, $fieldValue );
 							// $htmlCode .= '<br>' . $field . ': '.  sanitize_text_field($_POST[$fieldName]);
 						}

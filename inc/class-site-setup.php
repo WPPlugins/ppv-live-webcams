@@ -152,6 +152,14 @@ final class Site_Setup {
 				'intro' => __( 'Browse areas of expertise and choose an expert to book a session.', 'ppv-live-webcams' ),
 				'shortcode' => '[videowhisper_webcams id="ppvExpertDirectory" directory="experts" layout="list" menu="0" select_category="1" select_status="1" select_tags="0" select_filters="0" persistent_off="1"]',
 			),
+			Adult_Marketplace::RECIPE => array(
+				'label' => __( 'Adult Cam Marketplace', 'ppv-live-webcams' ),
+				'description' => __( 'Prepare a protected directory and operations dashboard for age assurance, room consent, moderation and payout review.', 'ppv-live-webcams' ),
+				'listing' => __( 'Gated directory. Rooms require separately configured age assurance and a qualified managed media integration.', 'ppv-live-webcams' ),
+				'title' => __( 'Adult Marketplace Directory', 'ppv-live-webcams' ),
+				'intro' => __( 'Verified adults can browse available rooms.', 'ppv-live-webcams' ),
+				'shortcode' => '[videowhisper_adult_marketplace]',
+			),
 			Creator_Live::RECIPE => array(
 				'label' => __( 'Single-Creator Live Site', 'ppv-live-webcams' ),
 				'description' => __( 'Feature one public room on a branded landing page with live status, a weekly schedule and a follow action for offline visitors.', 'ppv-live-webcams' ),
@@ -513,6 +521,9 @@ JS
 		if ( 'generic_videochat' === $recipe ) {
 			$links[ __( 'Review chat modes', 'ppv-live-webcams' ) ] = admin_url( 'admin.php?page=live-webcams&tab=group' );
 		}
+		if ( Adult_Marketplace::RECIPE === $recipe ) {
+			$links[ __( 'Open marketplace operations', 'ppv-live-webcams' ) ] = admin_url( 'admin.php?page=' . Adult_Marketplace::PAGE );
+		}
 		$links[ __( 'Review call rates', 'ppv-live-webcams' ) ] = admin_url( 'admin.php?page=live-webcams&tab=ppv' );
 		?>
 		<div class="vwppv-setup-next">
@@ -521,6 +532,8 @@ JS
 				<p><?php esc_html_e( 'Choose a published booking page in each expert room. Enable instant consultations for rooms that offer them.', 'ppv-live-webcams' ); ?></p>
 			<?php elseif ( 'psychic_readings' === $recipe ) : ?>
 				<p><?php esc_html_e( 'Have an approved advisor select Psychic Readings in Go Live and test both enabled call actions before publishing.', 'ppv-live-webcams' ); ?></p>
+			<?php elseif ( Adult_Marketplace::RECIPE === $recipe ) : ?>
+				<p><?php esc_html_e( 'Initialize operations, review the roster and connect an approved age provider and managed media adapter before publishing a directory.', 'ppv-live-webcams' ); ?></p>
 			<?php elseif ( Creator_Live::RECIPE === $recipe ) : ?>
 				<p><?php esc_html_e( 'Add a featured image and room description. Review the landing page, then publish it and choose it as your home page if desired. To test a paid private request, use HTML5 Videochat and set up the wallet and rates. The Free app uses the Simple layout.', 'ppv-live-webcams' ); ?></p>
 			<?php else : ?>

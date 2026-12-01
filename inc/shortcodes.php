@@ -2844,50 +2844,10 @@ $password = sanitize_text_field( $_POST['password'] ?? '' );
 									switch ( $parameters['type'] ) {
 										case 'file':
 											$uploadSuccess = false;
-											if ( $_FILES[ $fieldName ]['tmp_name'] ?? false && $filename =  $_FILES[ $fieldName ]['tmp_name'] ) {
-												$deny = false;
-
-												$ext     = strtolower( pathinfo( $_FILES[ $fieldName ]['name'] , PATHINFO_EXTENSION  ) );
-												$allowed = array( 'jpg', 'jpeg', 'png', 'gif', 'pdf' );
-
-												if ( ! in_array( $ext, $allowed ) ) {
-													$error2 .= '<br>' . $fieldName . ' - ' . $filename . ': ' . sprintf( /* translators: %s: list of allowed file extensions */ __( 'Unsupported file extension! Please use one of these formats: %s', 'ppv-live-webcams' ), implode( ', ', $allowed ) );
-													$deny    = true;
-												}
-
-												$maxUpload = intval ($options['maxUpload'] ?? 6000) * 1000;
-												if ( $_FILES[ $fieldName ]['size'] > $maxUpload ) {
-													$error2 .= '<br>' . esc_html( $fieldName ) . ': ' . sprintf( /* translators: %s: maximum upload size in kb */ __( 'File is too big! Please use a file under %s kb.', 'ppv-live-webcams' ), $maxUpload );
-													$deny      = true;
-												}
-
-												if ( ! $deny ) {
-													$destination = $options['uploadsPath'] . '/user_' .  $user->user_nicename . '_' .  $user->ID  . '/';
-													if ( ! file_exists( $destination ) ) {
-														mkdir( $destination );
-													}
-
-													$newfilename = $fieldName . '_' . time() . '.' . $ext ;
-													$newpath     = $destination . $newfilename;
-
-													$errorUp = self::handle_upload( $_FILES[ $fieldName ], $newpath ); // handle trough wp_handle_upload()
-													if ( $errorUp ) {
-														$error2 .= '<br>' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $filename . ':' . $errorUp );
-													}
-
-													if ( ! file_exists( $newpath ) ) {
-														$error2 .= '<br>' . esc_html( $fieldName ) . ': ' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $newpath );
-													} else {
-														$oldpath = get_user_meta( $user->ID, 'vwf_' . $fieldName, true );
-														if ( $options['recordClean'] ) {
-															if ( file_exists( $oldpath ) ) {
-																unlink( $oldpath );
-															}
-														}
-
-														update_user_meta( $user->ID, 'vwf_' . $fieldName, $newpath );
-														$uploadSuccess = true;
-													}
+											if ( is_array( $_FILES[ $fieldName ] ?? null ) && ! empty( $_FILES[ $fieldName ]['tmp_name'] ) ) {
+												$uploadSuccess = Account_Record_Files::replace( $user, $fieldName, $_FILES[ $fieldName ], $options );
+												if ( ! $uploadSuccess ) {
+													$error2 .= '<br>' . esc_html( $fieldName ) . ': ' . esc_html__( 'Error uploading', 'ppv-live-webcams' );
 												}
 											}
 
@@ -3514,6 +3474,12 @@ jQuery(".ui.checkbox").checkbox();
 	// DASHBOARD
 
 	// ! Account Status and Records
+	private static function dashboard_post_authorized( string $action, string $field ): bool {
+		$nonce = $_POST[ $field ] ?? null;
+		return 'POST' === ( $_SERVER['REQUEST_METHOD'] ?? '' ) && is_string( $nonce ) &&
+			(bool) wp_verify_nonce( sanitize_text_field( wp_unslash( $nonce ) ), $action );
+	}
+
 	static function videowhisper_account_records( $atts ) {
 
 		$options = self::getOptions();
@@ -3527,7 +3493,7 @@ jQuery(".ui.checkbox").checkbox();
 
 		// ! update account records
 
-		$updateRecords = sanitize_text_field( $_GET['updateRecords'] ?? '' );
+		$updateRecords = sanitize_key( $_GET['updateRecords'] ?? '' );
 
 		$verified       = get_user_meta( $current_user->ID, 'vwVerified', true );
 		$adminSuspended = get_user_meta( $current_user->ID, 'vwSuspended', true );
@@ -3564,7 +3530,7 @@ jQuery(".ui.checkbox").checkbox();
 		switch ( $updateRecords ) {
 
 			case 'form':
-				$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' form segment"><form method="post" enctype="multipart/form-data" action="' . add_query_arg( array( 'updateRecords' => 'update' ), $this_page ) . '" name="accountForm" class="w-actionbox">';
+				$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' form segment"><form method="post" enctype="multipart/form-data" action="' . esc_url( add_query_arg( 'updateRecords', 'update', $this_page ) ) . '" name="accountForm" class="w-actionbox">' . wp_nonce_field( 'vwlw_records_' . $current_user->ID, 'vwlw_records_nonce', false, false );
 
 				$htmlCode .= '<H4 class="ui ' . $options['interfaceClass'] . ' header">' . __( 'Account Administrative Records', 'ppv-live-webcams' ) . ': ' . $current_user->user_login . '</H4> ' . __( 'These details are required by administrators for account approval and administrative operations.', 'ppv-live-webcams' );
 
@@ -3643,12 +3609,6 @@ jQuery(".ui.checkbox").checkbox();
 
 								$htmlCode .= '<div class="field"' . $htmlInstructions . '><label for="' . $fieldName . '">' . $field . $htmlIcons . '</label>';
 
-								if ( isset( $_POST[ $fieldName ] ) ) {
-									if ( $current_user->ID == $_POST['profileFor'] ) {
-										$fieldValue = sanitize_text_field( $_POST[ $fieldName ] );
-										update_user_meta( $current_user->ID, 'vwf_' . $fieldName, $fieldValue );
-									}
-								}
 
 								$fieldValue = htmlspecialchars( get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true ) );
 								if ($parameters['required'] ?? false) if (!$fieldValue) $error .=  esc_html( $field ) . ': ' . __( 'Required field is empty!', 'ppv-live-webcams' ) . ' ' . $i . '/' . $persons . '<br>';
@@ -3656,9 +3616,9 @@ jQuery(".ui.checkbox").checkbox();
 								switch ( $parameters['type'] ) {
 									case 'file':
 										$htmlCode .= '<INPUT class="ui button" type="file" name="' . $fieldName . '" id="' . $fieldName . '">';
-										$filePath  = get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true );
-										if ( file_exists( $filePath ) ) {
-											$htmlCode .= '<a target="_download" href="' . self::path2url( $filePath ) . '">' . __( 'Available', 'ppv-live-webcams' ) . '</a> ' . self::humanSize( filesize( $filePath ) ) . ' ' . pathinfo( $filePath, PATHINFO_EXTENSION ) . '<br>';
+										$filePath = Account_Record_Files::existing( $current_user, $fieldName, $options );
+										if ( $filePath ) {
+											$htmlCode .= '<a target="_download" href="' . esc_url( self::path2url( $filePath ) ) . '">' . __( 'Available', 'ppv-live-webcams' ) . '</a> ' . self::humanSize( filesize( $filePath ) ) . ' ' . pathinfo( $filePath, PATHINFO_EXTENSION ) . '<br>';
 										}
 										break;
 
@@ -3710,12 +3670,6 @@ jQuery(".ui.checkbox").checkbox();
 
 						$htmlCode .= '<div class="field"' . $htmlInstructions . '><label for="' . $fieldName . '">' . $field . $htmlIcons . '</label>';
 
-						if ( isset( $_POST[ $fieldName ] ) ) {
-							if ( $current_user->ID == $_POST['profileFor'] ) {
-								$fieldValue = sanitize_text_field( $_POST[ $fieldName ] );
-								update_user_meta( $current_user->ID, 'vwf_' . $fieldName, $fieldValue );
-							}
-						}
 
 						$fieldMeta = get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true );
 						if (is_array($fieldMeta)) 
@@ -3730,9 +3684,9 @@ jQuery(".ui.checkbox").checkbox();
 						switch ( $parameters['type'] ) {
 							case 'file':
 								$htmlCode .= '<INPUT class="ui button" type="file" name="' . $fieldName . '" id="' . $fieldName . '">';
-								$filePath  = get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true );
-								if ( file_exists( $filePath ) ) {
-									$htmlCode .= '<a target="_download" href="' . self::path2url( $filePath ) . '">' . __( 'Available', 'ppv-live-webcams' ) . '</a> ' . self::humanSize( filesize( $filePath ) ) . ' ' . pathinfo( $filePath, PATHINFO_EXTENSION ) . '<br>';
+								$filePath = Account_Record_Files::existing( $current_user, $fieldName, $options );
+								if ( $filePath ) {
+									$htmlCode .= '<a target="_download" href="' . esc_url( self::path2url( $filePath ) ) . '">' . __( 'Available', 'ppv-live-webcams' ) . '</a> ' . self::humanSize( filesize( $filePath ) ) . ' ' . pathinfo( $filePath, PATHINFO_EXTENSION ) . '<br>';
 								}
 								break;
 
@@ -3770,7 +3724,10 @@ jQuery(".ui.checkbox").checkbox();
 				break;
 
 			case 'update':
-				// var_dump($_POST);
+				if ( ! self::dashboard_post_authorized( 'vwlw_records_' . $current_user->ID, 'vwlw_records_nonce' ) ||
+					! is_scalar( $_POST['profileFor'] ?? null ) || (string) $current_user->ID !== (string) $_POST['profileFor'] ) {
+					return $htmlCode . esc_html__( 'Incorrect profileFor.', 'ppv-live-webcams' );
+				}
 
 				$persons = 1;
 				if ($options['multiPerson'])
@@ -3789,7 +3746,6 @@ jQuery(".ui.checkbox").checkbox();
 				}
 
 				if ( is_array( $options['recordFields'] ) ) {
-					if ( $current_user->ID == $_POST['profileFor'] ) {
 						$htmlCode .= '<div class="ui ' . $options['interfaceClass'] . ' form segment">';
 
 						// var_dump($options['recordFields']);
@@ -3811,64 +3767,20 @@ jQuery(".ui.checkbox").checkbox();
 
 								case 'file':
 									$uploadComplete = false;
-									$uploadExists = false;
-
-									if ( $filename = $_FILES[ $fieldName ]['tmp_name'] ) {
-										$deny = false;
-
-										$ext     = strtolower( pathinfo( $_FILES[ $fieldName ]['name'], PATHINFO_EXTENSION ) );
-										$allowed = array( 'jpg', 'jpeg', 'png', 'gif', 'pdf' );
-
-										if ( ! in_array( $ext, $allowed ) ) {
-											$htmlCode .= '<br>' . esc_html( $field ) . ' - ' . esc_html( $filename ) . ': ' . sprintf( /* translators: %s: list of allowed file extensions */ __( 'Unsupported file extension! Please use one of these formats: %s', 'ppv-live-webcams' ), implode( ', ', $allowed ) );
-											$deny      = true;
-										}
-
-										$maxUpload = intval ($options['maxUpload'] ?? 6000) * 1000;
-										if ( $_FILES[ $fieldName ]['size'] > $maxUpload ) {
-											$htmlCode .= '<br>' . esc_html( $field ) . ': ' . sprintf( /* translators: %s: maximum upload size in kb */ __( 'File is too big! Please use a file under %s kb.', 'ppv-live-webcams' ), $maxUpload );
-											$deny      = true;
-										}
-
-										if ( ! $deny ) {
-											$destination = $options['uploadsPath'] . '/user_' .  $current_user->user_nicename . '_' .  $current_user->ID  . '/';
-											if ( ! file_exists( $destination ) ) {
-												mkdir( $destination );
-											}
-
-											$newfilename =  $fieldName . '_' . time() . '.' . $ext ;
-											$newpath     = $destination . $newfilename;
-
-											$errorUp = self::handle_upload( $_FILES[ $fieldName ], $newpath ); // handle trough wp_handle_upload()
-											if ( $errorUp ) {
-												$htmlCode .= '<br>' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $filename . ':' . $errorUp );
-											}
-
-											if ( ! file_exists( $newpath ) ) {
-												$htmlCode .= '<br>' . esc_html( $field ) . ': ' . esc_html__( 'Error uploading', 'ppv-live-webcams' ) . ' ' . esc_html( $newpath );
-											} else {
-												$oldpath = get_user_meta( $current_user->ID, 'vwf_' . $fieldName, true );
-												if ( $options['recordClean'] ) {
-													if ( file_exists( $oldpath ) ) {
-														unlink( $oldpath );
-													}
-												}
-
-												update_user_meta( $current_user->ID, 'vwf_' . $fieldName, $newpath );
-												$uploadComplete = true;
-											}
-
+									if ( is_array( $_FILES[ $fieldName ] ?? null ) && ! empty( $_FILES[ $fieldName ]['tmp_name'] ) ) {
+										$uploadComplete = Account_Record_Files::replace( $current_user, $fieldName, $_FILES[ $fieldName ], $options );
+										if ( ! $uploadComplete ) {
+											$htmlCode .= '<br>' . esc_html( $fieldName ) . ': ' . esc_html__( 'Error uploading', 'ppv-live-webcams' );
 										}
 									}
-
-									if (!$uploadComplete) if (get_user_meta($current_user->ID, 'vwf_' . $fieldName, true)) $uploadExists = true;
+									$uploadExists = (bool) Account_Record_Files::existing( $current_user, $fieldName, $options );
 
 									if ($parameters['required'] ?? false) if (!$uploadComplete && !$uploadExists) $error .= esc_html( $field ) . ': ' . __( 'Required file missing!', 'ppv-live-webcams' ). ' ' . $pi . '/' . $persons . '<br>' ;
 									break;
 
 								default:
-									if ( isset( $_POST[ $fieldName ] ) ) {
-										$fieldValue =  sanitize_textarea_field( $_POST[ $fieldName ] );
+									if ( is_string( $_POST[ $fieldName ] ?? null ) ) {
+										$fieldValue = sanitize_textarea_field( wp_unslash( $_POST[ $fieldName ] ) );
 										update_user_meta( $current_user->ID, 'vwf_' . $fieldName, $fieldValue );
 										// $htmlCode .= '<br>' . $field . ': '.  sanitize_text_field($_POST[$fieldName]);
 
@@ -3891,9 +3803,6 @@ jQuery(".ui.checkbox").checkbox();
 
 						// end records
 
-					} else {
-						$htmlCode .= esc_html__( 'Incorrect profileFor.', 'ppv-live-webcams' );
-					}
 				}
 				break;
 		}
@@ -3973,6 +3882,10 @@ jQuery(".ui.checkbox").checkbox();
 			return $htmlCode . __( 'Your account is not currently enabled. Update your account records and wait for site admins to approve your account.', 'ppv-live-webcams' );
 		}
 
+		if ( ! $tab || 'performers' === $tab ) {
+			$htmlCode .= Adult_Marketplace::studio_panel( (int) $current_user->ID );
+		}
+
 		// updating records
 		if ( $_GET['updateRecords'] ?? false ) {
 			if ( $_GET['updateRecords'] != 'update' ) {
@@ -4011,33 +3924,11 @@ jQuery(".ui.checkbox").checkbox();
 
 		if ( $tab == 'performers' ) {
 
-			if ( $collectID = intval( $_GET['collect'] ?? 0 ) ) {
-				$studioID = get_user_meta( $collectID, 'studioID', true );
-
-				if ( $studioID == $current_user->ID || $collectID == $current_user->ID ) {
-					$balance = self::balance( $collectID, false, $options );
-
-					if ( $balance > 0 ) {
-
-						$performer = get_userdata( $collectID );
-						$studio    = get_userdata( $studioID );
-
-						$collectLast  = floatval( get_user_meta( $collectID, 'studioCollectLast', true ) );
-						$collectTotal = floatval( get_user_meta( $collectID, 'studioCollectTotal', true ) );
-
-						self::transaction( 'collect_performer', $collectID, -$balance, sprintf( /* translators: %s: studio login name */ __( 'Studio %s collected balance.', 'ppv-live-webcams' ), $studio->user_login ), null, null, $options );
-						self::transaction( 'collect_studio', $studioID, $balance, sprintf( /* translators: %s: performer login name */ __( 'Collected balance from %s.', 'ppv-live-webcams' ), $performer->user_login ), null, null, $options );
-
-						update_user_meta( $collectID, 'studioCollectLast', $balance );
-						update_user_meta( $collectID, 'studioCollectTotal', $balance + $collectTotal );
-
-						$contents .= '<div class="ui segment">' . __( 'Collected user ballance.', 'ppv-live-webcams' ) . '<br>' . $balance . ' : ' . $performer->user_login . ' - ' . $studio->user_login . '<div>';
-					} else {
-						$contents .= '<BR>' . __( 'No balance to collect!', 'ppv-live-webcams' );
-					}
-				} else {
-					$contents .= '<BR>' . __( 'You are not allowed to collect for this user!', 'ppv-live-webcams' );
-				}
+			$collect_id = ctype_digit( (string) ( is_scalar( $_POST['vwlw_collect'] ?? null ) ? $_POST['vwlw_collect'] : '' ) ) ? (int) $_POST['vwlw_collect'] : 0;
+			if ( $collect_id && self::dashboard_post_authorized( 'vwlw_collect_' . $collect_id, 'vwlw_studio_nonce' ) ) {
+				$result = Studio_Collection::collect( $collect_id, $current_user, $options );
+				$contents .= '<div class="ui segment">' . ( is_wp_error( $result ) ? esc_html( $result->get_error_message() ) :
+					esc_html__( 'Collected user ballance.', 'ppv-live-webcams' ) . '<br>' . esc_html( $result ) ) . '</div>';
 			}
 
 			// Transactions Log
@@ -4076,7 +3967,7 @@ background-color: #EEE;
 				}
 			}
 
-			switch ( $_GET['view'] ) {
+			switch ( sanitize_key( $_GET['view'] ?? '' ) ) {
 				case 'form':
 					$contents .= '<h4>' . __( 'Create Performer Account', 'ppv-live-webcams' ) . '</h4>';
 
@@ -4088,6 +3979,8 @@ background-color: #EEE;
 						$this_page
 					);
 
+					$action = esc_url( $action );
+					$studio_nonce = wp_nonce_field( 'vwlw_studio_create', 'vwlw_studio_nonce', false, false );
 					$clarificationsMsg = __( 'After setting up performer account you will also receive password to communicate to performer for quick access. Account password should be changed by performer. Warning: Make sure you fill details correctly. Only administrator can delete incorrect accounts.', 'ppv-live-webcams' );
 					$saveMsg           = __( 'Save', 'ppv-live-webcams' );
 					$usernameMsg       = esc_html__( 'Username', 'ppv-live-webcams' );
@@ -4095,6 +3988,7 @@ background-color: #EEE;
 
 					$contents .= <<<HTMLCODE
 <form class="ui form" method="post" enctype="multipart/form-data" action="$action" name="adminForm" class="w-actionbox">
+$studio_nonce
 <table class="ui table striped" width="500px">
 <tr><td>$usernameMsg</td><td><input size="32" type="text" name="performer_username" id="performer_username" value=""></td></tr>
 <tr><td>$emailMsg</td><td><input size="32" type="text" name="performer_email" id="performer_email" value=""></td></tr>
@@ -4106,12 +4000,15 @@ HTMLCODE;
 					break;
 
 				case 'insert':
+					if ( ! self::dashboard_post_authorized( 'vwlw_studio_create', 'vwlw_studio_nonce' ) ) {
+						break;
+					}
 					$contents .= '<h4>' . __( 'Adding Performer Account', 'ppv-live-webcams' ) . '</h4>';
 
 					$error = '';
 
-					$performer_username = sanitize_text_field( $_POST['performer_username'] );
-					$performer_email    = sanitize_text_field( $_POST['performer_email'] );
+					$performer_username = sanitize_user( wp_unslash( $_POST['performer_username'] ?? '' ) );
+					$performer_email    = sanitize_email( wp_unslash( $_POST['performer_email'] ?? '' ) );
 
 					if ( username_exists( $performer_username ) ) {
 						$error = __( 'Username already in use!', 'ppv-live-webcams' );
@@ -4137,7 +4034,7 @@ HTMLCODE;
 					} else {
 						$random_password = wp_generate_password( $length = 12, $include_standard_special_chars = false );
 						$user_id         = wp_create_user( $performer_username, $random_password, $performer_email );
-						if ( $user_id > 0 ) {
+						if ( ! is_wp_error( $user_id ) && $user_id > 0 ) {
 							$contents .= __( 'Performer account was created', 'ppv-live-webcams' ) . ': <BR>' . __( 'Username', 'ppv-live-webcams' ) . ': ' . $performer_username . '<BR>' . __( 'Password', 'ppv-live-webcams' ) . ': ' . $random_password . '<BR>' . __( 'Email', 'ppv-live-webcams' ) . ': ' . $performer_email;
 
 							// assign to studio
@@ -4182,27 +4079,19 @@ HTMLCODE;
 					$performersList = 1;
 			}
 
-			//disable/enable
-			if ( $user_id = intval( $_GET['performer_disable'] ?? 0 ) ) {
-				$studioID = get_user_meta( $user_id, 'studioID', true );
-
-				if ( $studioID == $current_user->ID ) {
-					update_user_meta( $user_id, 'studioDisabled', 1 );
+			// Update the state of a performer assigned to this studio.
+			$performer_id = is_string( $_POST['vwlw_studio_performer'] ?? null ) && ctype_digit( $_POST['vwlw_studio_performer'] ) ? (int) $_POST['vwlw_studio_performer'] : 0;
+			$studio_action = $_POST['vwlw_studio_status'] ?? '';
+			if ( $performer_id && in_array( $studio_action, array( 'enable', 'disable' ), true ) &&
+				self::dashboard_post_authorized( 'vwlw_studio_' . $studio_action . '_' . $performer_id, 'vwlw_studio_nonce' ) ) {
+				if ( (int) get_user_meta( $performer_id, 'studioID', true ) !== $current_user->ID ) {
+					$contents .= esc_html__( 'That performer is not assigned to this studio!', 'ppv-live-webcams' );
+				} elseif ( 'disable' === $studio_action ) {
+					update_user_meta( $performer_id, 'studioDisabled', 1 );
 				} else {
-					$contents .= __( 'That performer is not assigned to this studio!', 'ppv-live-webcams' );
+					delete_user_meta( $performer_id, 'studioDisabled' );
 				}
 			}
-
-				if ( $user_id = intval( $_GET['performer_enable'] ?? 0 ) ) {
-				$studioID = get_user_meta( $user_id, 'studioID', true );
-
-				if ( $studioID == $current_user->ID ) {
-					delete_user_meta( $user_id, 'studioDisabled' );
-				} else {
-					$contents .= __( 'That performer is not assigned to this studio!', 'ppv-live-webcams' );
-				}
-			}
-
 
 
 		} else {
@@ -4246,13 +4135,11 @@ HTMLCODE;
 						),
 						$this_page
 					) . '">' . self::balance( $performer->ID ) . '</a> ';
-					$contents .= '<a class="ui compact tiny button" href="' . add_query_arg(
-						array(
-							'tab'     => 'performers',
-							'collect' => $performer->ID,
-						),
-						$this_page
-					) . '">' . __( 'Collect', 'ppv-live-webcams' ) . '</a>';
+					$studio_page = add_query_arg( 'tab', 'performers', $this_page );
+					$contents .= '<form method="post" action="' . esc_url( $studio_page ) . '">' .
+						wp_nonce_field( 'vwlw_collect_' . $performer->ID, 'vwlw_studio_nonce', false, false ) .
+						'<button class="ui compact tiny button" type="submit" name="vwlw_collect" value="' . esc_attr( $performer->ID ) . '">' .
+						esc_html__( 'Collect', 'ppv-live-webcams' ) . '</button></form>';
 					$contents .= '</td><td>';
 
 					$collectLast  = floatval( get_user_meta( $performer->ID, 'studioCollectLast', true ) );
@@ -4263,23 +4150,12 @@ HTMLCODE;
 
 					$disabled = get_user_meta( $performer->ID, 'studioDisabled', true );
 
-					if ( ! $disabled ) {
-						$contents .= '<a class="ui compact tiny button" href="' . add_query_arg(
-							array(
-								'tab'      => 'performers',
-								'performer_disable'  => $performer->ID,
-							),
-							$this_page
-						) . '">' . __( 'Enabled', 'ppv-live-webcams' ) . '</a>';
-					} else {
-						$contents .= '<a class="ui compact tiny button grey" href="' . add_query_arg(
-							array(
-								'tab'      => 'performers',
-								'performer_enable'  => $performer->ID,
-							),
-							$this_page
-						) . '">' . __( 'Disabled', 'ppv-live-webcams' ) . '</a>';
-					}
+					$studio_action = $disabled ? 'enable' : 'disable';
+					$contents .= '<form method="post" action="' . esc_url( $studio_page ) . '">' .
+						wp_nonce_field( 'vwlw_studio_' . $studio_action . '_' . $performer->ID, 'vwlw_studio_nonce', false, false ) .
+						'<input type="hidden" name="vwlw_studio_performer" value="' . esc_attr( $performer->ID ) . '">' .
+						'<button type="submit" name="vwlw_studio_status" value="' . esc_attr( $studio_action ) . '" class="ui compact tiny button' . ( $disabled ? ' grey' : '' ) . '">' .
+						( $disabled ? esc_html__( 'Disabled', 'ppv-live-webcams' ) : esc_html__( 'Enabled', 'ppv-live-webcams' ) ) . '</button></form>';
 
 					$contents .= '</td><td> <div class="ui label mini basic">';
 
@@ -4765,7 +4641,7 @@ background-color: #EEE;
 
 		// semantic ui : performer dashboard
 		self::enqueueUI();
-		$htmlCode = '';
+		$htmlCode = Adult_Marketplace::performer_panel();
 		$htmlCode .= '<style>
 		.performerDashboardToolbar{position:sticky;top:0;z-index:30;margin-bottom:1rem;}
 		.performerDashboardToolbar .segments{box-shadow:none;}
@@ -5594,9 +5470,15 @@ HTMLCODE;
 				// end room update
 
 				// ! Go Live
-		if ( isset( $_POST['go-live'] ) || isset( $_GET['livemode'] ) ) {
+		$go_live = isset( $_POST['go-live'] ) && self::dashboard_post_authorized( 'vwlw_go_live_' . $postID, 'vwlw_go_live_nonce' );
+		$mode_input = $_POST['groupMode'] ?? '';
+		$valid_mode = is_string( $mode_input ) && ( '' === $mode_input || isset( $options['groupModes'][ wp_unslash( $mode_input ) ] ) );
+		$live_post = $go_live ? get_post( $postID ) : null;
+		$go_live = $live_post && $live_post->post_type === $options['custom_post'] && ! Meeting_Sessions::room( $postID ) &&
+			( (int) $live_post->post_author === $current_user->ID || in_array( $current_user->ID, array_map( 'absint', get_post_meta( $postID, 'performerID', false ) ), true ) );
+		if ( $go_live && $valid_mode ) {
 			// name fix
-			$webcamPost = get_post( $postID );
+			$webcamPost = $live_post;
 			if ( $webcamPost->post_title != sanitize_text_field( $webcamPost->post_title ) ) {
 				wp_update_post(
 					array(
@@ -5623,11 +5505,7 @@ HTMLCODE;
 			if ($options['debugMode']) $htmlCode .= '<BR>' . __( 'Room Name', 'ppv-live-webcams' ) . ': ' . $webcamPost->post_title;
 			if ($options['debugMode']) $htmlCode .= '<BR>' . __( 'Room ID', 'ppv-live-webcams' ) . ': ' . $postID;
 
-			if ( $_GET['livemode'] ?? false ) {
-				$mode = sanitize_text_field( $_GET['livemode'] );
-			} else {
-				$mode = sanitize_text_field( $_POST['groupMode'] ?? '' );
-			}
+			$mode = wp_unslash( $mode_input );
 
 			$modeRoomInterface = '';
 			$advisorPreset = array();
@@ -5785,7 +5663,7 @@ HTMLCODE;
 					}
 				} else $selectedPerformers = []; //for current performer
 
-				if ( $performersCSV = sanitize_text_field( $_POST['performersCSV'] ) ) {
+				if ( $performersCSV = sanitize_text_field( wp_unslash( $_POST['performersCSV'] ?? '' ) ) ) {
 
 					$performers = explode( ',', $performersCSV );
 					if ( count( $performers ) ) {
@@ -5916,7 +5794,11 @@ HTMLCODE;
 
 				foreach ( $options['groupModes'] as $groupMode => $modeParameters ) {
 					$htmlCode .= '<tr><td>';
-					$htmlCode .= '<a href="' . esc_url( add_query_arg( 'livemode', $groupMode, $this_page ) ) . '" class="ui icon right labeled button fluid" > ' . esc_html( self::recipeRoomModeLabel( $groupMode ) ) . ' <i class="play icon"></i></a> </td><td> <small>' . self::roomModeDescription( $modeParameters ) . '</small> ';
+					$htmlCode .= '<form method="post" action="' . esc_url( $this_page ) . '">' .
+						wp_nonce_field( 'vwlw_go_live_' . $postID, 'vwlw_go_live_nonce', false, false ) .
+						'<input type="hidden" name="groupMode" value="' . esc_attr( $groupMode ) . '">' .
+						'<button type="submit" name="go-live" value="go-live" class="ui icon right labeled button fluid">' .
+						esc_html( self::recipeRoomModeLabel( $groupMode ) ) . ' <i class="play icon"></i></button></form></td><td> <small>' . self::roomModeDescription( $modeParameters ) . '</small> ';
 					if ( $modeParameters['cpm'] ) {
 						$htmlCode .= '<small> ' . __( 'Paid Mode', 'ppv-live-webcams' ) . ': ' . $modeParameters['cpm'] . htmlspecialchars( $options['currencypm'] ) . '</small>';
 					}
@@ -6067,7 +5949,8 @@ HTMLCODE;
 			}
 
 			$htmlCode .= '
-<form method="post" enctype="multipart/form-data" action="' . $this_page . '" name="goLiveForm" class="">
+<form method="post" enctype="multipart/form-data" action="' . esc_url( $this_page ) . '" name="goLiveForm" class="">' .
+wp_nonce_field( 'vwlw_go_live_' . $postID, 'vwlw_go_live_nonce', false, false ) . '
 <div class="ui form">
 <div class="ui field"><button class="ui icon right labeled button big green" type="submit" name="go-live" id="go-live" value="go-live" > ' . __( 'Go Live', 'ppv-live-webcams' ) . ' <i class="play icon"></i> </button> </div>
 <div class="ui field">' . $modeCode . $modeDetails . '</div>
@@ -11137,7 +11020,7 @@ HTMLCODE;
 		$jsPreviewNotice  = wp_json_encode( __( 'This browser-local preview expires after 24 hours and returns to current site defaults.', 'ppv-live-webcams' ) );
 
 		$ajaxurl_json = wp_json_encode( $ajaxurl, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT );
-		$recipe_class = $directory ? ' vwppv-recipe-directory' : '';
+		$recipe_class = $directory ? ' vwppv-recipe-directory vwppv-recipe-directory--' . esc_attr( $directory ) : '';
 		$htmlCode .= <<<HTMLCODE
 <script>
 var aurl$id = $ajaxurl_json;
@@ -14103,19 +13986,14 @@ echo '<option value="-">' . esc_html(self::label( 'Any', __( 'Any', 'ppv-live-we
 		);
 
 		// has thumb
-		if ( $options['listingsThumbsOnly'] && ! $directoryMode )
-		$meta_query['hasThumb'] = array(
-			'relation' => 'OR',
-			array(
-				'key'   => 'hasSnapshot',
-				'value' => '1',
-			),
-			/*
-			array(
-				'key'   => 'hasPicture',
-				'value' => '1',
-			),*/
-		);
+		if ( $options['listingsThumbsOnly'] && ! $directoryMode ) {
+			$meta_query['hasThumb'] = array(
+				'relation' => 'OR',
+				array( 'key' => 'hasSnapshot', 'value' => '1' ),
+				array( 'key' => 'hasPicture', 'value' => '1' ),
+				array( 'key' => '_thumbnail_id', 'value' => 0, 'compare' => '>', 'type' => 'NUMERIC' ),
+			);
+		}
 
 		if ($options['sightengine'] ?? false) $meta_query['suspended'] = array(
 			'key'     => 'vwSuspended',

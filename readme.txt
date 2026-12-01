@@ -10,7 +10,7 @@ Tags: videochat, webcam, pay per minute, video call, pay per view
 Requires at least: 6.9
 Requires PHP: 8.2
 Tested up to: 7.2
-Stable tag: 8.1.4.8
+Stable tag: 8.1.4.10
 Build a WordPress site for live videochat, private readings or expert consultations with optional pay-per-minute calls.
 
 == Description ==
@@ -21,6 +21,8 @@ Launch a branded videochat site with your own domain, rooms and member accounts.
 * **Psychic Readings** lets advisors appear by specialty and offer private microphone or text readings. **Talk Now** and **Chat Now** show the configured rate before the client requests a session.
 * **Live Experts** organizes experts by specialty. With optional VideoWhisper Appointment Booking, offer scheduled video, audio or text calls for free or at pay-per-minute rates through MicroPayments.
 * **Single-Creator Live Site** features one public room on an editable landing page with its featured image, live status and weekly start times. Offline visitors can sign in and choose to follow.
+
+* **Adult Cam Marketplace** adds a gated room directory, performer consent, a staffed moderation queue and payout reconciliation. See `ADULT-MARKETPLACE.txt` for age assurance and managed media adapter requirements. [View the fictional room preview](https://demo.paidvideochat.com/adult-marketplace-preview/).
 
 The recipes use the existing WordPress roles, room settings and optional wallet integrations. Live broadcasts and regular video calls require compatible streaming infrastructure.
 
@@ -199,6 +201,22 @@ Before trying to install, make sure you have all Hosting Requirements. Then see 
 * For paid calls, install and configure a supported wallet such as MicroPayments, myCRED or TeraWallet. Check the rate, introduction time and minimum balance before opening the site.
 * From Appearance > Menus add Webcams and optionally the Performer Dashboard pages to main site menu
 
+= Import room listings =
+
+Open PaidVideochat → Import Rooms and paste a JSON object with a `rooms` array.
+Each room needs a `title` and an integer `owner_id` for an existing performer.
+Optional fields are `slug`, `brief`, `description`, `recipe`, `group_mode`,
+`category_ids` and `photo_url`. Import up to eight rooms at a time. Use
+`psychic_readings` or `live_experts` to match their directory filters, or set
+`group_mode` to a mode already configured on the site. `category_ids` takes a
+list of existing WordPress category IDs. `photo_url` accepts a Media Library
+image URL or a direct public HTTPS JPEG, PNG or WebP up to 5 MB.
+
+New rooms are drafts by default. An administrator can choose to publish the
+batch immediately. Existing room titles or slugs are skipped on subsequent
+imports. Marketplace age assurance, room consent and moderation follow the
+normal site workflows.
+
 == Screenshots ==
 1. Simple Video Call - Webcam App
 2. Simple Broadcast - Webcam App
@@ -280,7 +298,7 @@ registered by this migration.
 
 The plugin includes these translations: Romanian (ro_RO), Spanish (es_ES), German (de_DE), French (fr_FR), Brazilian Portuguese (pt_BR), Japanese (ja), Italian (it_IT), Dutch (nl_NL), Polish (pl_PL), Turkish (tr_TR) and Arabic (ar). WordPress selects the site language for visitors and each user’s chosen language for the dashboard. WordPress.org language packs take precedence when installed. Saved custom email and message texts and option defaults are shown as saved; they are not translated automatically.
 
-**Translation disclaimer:** bundled translations may be generated or reviewed by AI agents and are provided as a starting point. Review them for your site, especially billing, access and consent wording. Corrections and new languages are welcome through the support channels. The new Wowza compatibility notice is currently available in English.
+**Translation disclaimer:** bundled translations may be generated or reviewed by AI agents and are provided as a starting point. Review them for your site, especially billing, access and consent wording. Corrections and new languages are welcome through the support channels. New interface strings in this release use English until their translations are updated.
 
 
 
@@ -294,6 +312,12 @@ After consent, status/verification requests send the existing private account cr
 Eligible performers can open **Performer Dashboard → Meeting sessions** to create an immediate meeting or schedule one with free named reservations using [Appointment Booking](https://wordpress.org/plugins/videowhisper-appointment-booking/) 0.14.0 or later. Select [Video Conference](https://wordpress.org/plugins/videowhisper-video-conference/) 0.8.1 or later for a four-person conference with up to three attendee seats. The existing HTML5 Videochat and Webcam WebRTC interfaces support one booked attendee per session. Share the Registration link, optionally list the event on the site, and use Manage seats to view or cancel a confirmed reservation. Attendees open their room from My Bookings during the booked window.
 
 == Changelog ==
+
+= 8.1.4.10 =
+* Security hardening for private show admission and continuation, account record files, performer go-live actions, and studio actions. Thanks to 0xbaaba for the responsible disclosure.
+* Add the Adult Cam Marketplace recipe, consent and moderation workflows, and a read-only fictional room preview.
+* Add JSON room import with draft defaults, recipe filters and featured image support.
+* Make child settings tabs more compact and remove the duplicate settings label.
 
 = 8.1.4.8 =
 * Add Meeting sessions to the Performer Dashboard for immediate rooms and scheduled sessions with free reservations.
